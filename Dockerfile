@@ -1,78 +1,57 @@
-# ============================================================
-# Stage 1: Dependencies
-# ============================================================
-FROM node:22-alpine AS deps
+# syntax=docker/dockerfile:1
+FROM node:22-alpine AS base
 
 WORKDIR /app
 
-# Install system dependencies needed for native modules
 RUN apk add --no-cache libc6-compat python3 make g++
 
-# Copy package files
-COPY package.json package-lock.json* yarn.lock* pnpm-lock.yaml* ./
+# ---------------------------------------------------------------------------
+FROM base AS deps
 
-# Install dependencies based on lockfile present
-RUN \
-  if [ -f yarn.lock ]; then yarn install --frozen-lockfile; \
-  elif [ -f package-lock.json ]; then npm ci; \
-  elif [ -f pnpm-lock.yaml ]; then corepack enable pnpm && pnpm install --frozen-lockfile; \
-  else echo "No lockfile found." && exit 1; \
-  fi
+COPY package.json yarn.lock ./
+RUN yarn install --frozen-lockfile
 
+# ---------------------------------------------------------------------------
+FROM base AS builder
 
-# ============================================================
-# Stage 2: Builder
-# ============================================================
-FROM node:22-alpine AS builder
+ARG NUXT_PUBLIC_APP_NAME
+ARG NUXT_PUBLIC_API_BASE
+ARG NUXT_PUBLIC_APP_BASE
+ARG NUXT_APP_NAME
 
-WORKDIR /app
+ENV NODE_ENV=production \
+    NITRO_PRESET=node-server \
+    NUXT_PUBLIC_APP_NAME=$NUXT_PUBLIC_APP_NAME \
+    NUXT_PUBLIC_API_BASE=$NUXT_PUBLIC_API_BASE \
+    NUXT_PUBLIC_APP_BASE=$NUXT_PUBLIC_APP_BASE \
+    NUXT_APP_NAME=$NUXT_APP_NAME
 
-# Copy installed node_modules from deps stage
 COPY --from=deps /app/node_modules ./node_modules
-
-# Copy full source
 COPY . .
+RUN yarn build
 
-# Set production env for build optimizations
-ENV NODE_ENV=production
-ENV NITRO_PRESET=node-server
-
-# Run Nuxt build
-RUN npm run build
-
-
-# ============================================================
-# Stage 3: Production Runner
-# ============================================================
-FROM node:22-alpine AS runner
+# ---------------------------------------------------------------------------
+FROM node:22-alpine AS production
 
 WORKDIR /app
 
-# Install dumb-init for proper signal handling in containers
-RUN apk add --no-cache dumb-init
+RUN apk add --no-cache dumb-init wget \
+    && addgroup --system --gid 1001 nodejs \
+    && adduser --system --uid 1001 nuxt
 
-# Create a non-root user for security
-RUN addgroup --system --gid 1001 nodejs && \
-    adduser --system --uid 1001 nuxt
-
-# Copy only the built output from builder
 COPY --from=builder --chown=nuxt:nodejs /app/.output ./output
 
-# Switch to non-root user
 USER nuxt
 
-# Expose the default Nuxt port
 EXPOSE 3000
 
-# Set runtime environment
-ENV NODE_ENV=production
-ENV PORT=3000
-ENV HOST=0.0.0.0
+ENV NODE_ENV=production \
+    PORT=3000 \
+    HOST=0.0.0.0 \
+    NITRO_PRESET=node-server
 
-# Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
   CMD wget -qO- http://localhost:3000/ || exit 1
 
-# Use dumb-init to handle PID 1 responsibilities and signals
 ENTRYPOINT ["dumb-init", "--"]
 CMD ["node", "output/server/index.mjs"]

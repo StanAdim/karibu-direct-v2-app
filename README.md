@@ -118,16 +118,20 @@ app/
 
 ### Installation
 
+From the **repository root** (preferred):
+
 ```bash
-# Clone the repository
-git clone <repository-url>
-cd app
+cp .env.example .env
+make install
+make up
+make app
+```
 
-# Install dependencies
-npm install
+Or from this directory:
 
-# Start development server
-npm run dev
+```bash
+yarn install
+yarn dev
 ```
 
 ### Environment Variables
