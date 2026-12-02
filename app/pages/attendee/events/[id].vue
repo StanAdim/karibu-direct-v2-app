@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Event, Session, TicketType } from '~/types'
 import { unwrapList } from '~/utils/unwrapApiResource'
-import { getEventCoverImageUrl } from '~/utils/eventImage'
+import { getEventListingImageUrl, getEventWideBannerUrl } from '~/utils/eventImage'
 import EventHero from '~/components/attendee/events/EventHero.vue'
 import TicketSelectionCard from '~/components/attendee/events/TicketSelectionCard.vue'
 import FreeRegistrationForm from '~/components/attendee/events/FreeRegistrationForm.vue'
@@ -199,10 +199,18 @@ function applyPersisted(state: ReturnType<typeof loadBookingSession>): void {
 }
 
 function getEventImage(ev: Event): string {
-  return getEventCoverImageUrl(
-    ev.cover_image,
+  return getEventWideBannerUrl(
+    ev,
     String(config.public.apiBase ?? ''),
-    `https://picsum.photos/seed/event-${ev.id}/1200/675`,
+    `https://picsum.photos/seed/event-${ev.id}/1680/720`,
+  )
+}
+
+function getRelatedEventImage(ev: Event): string {
+  return getEventListingImageUrl(
+    ev,
+    String(config.public.apiBase ?? ''),
+    `https://picsum.photos/seed/event-${ev.id}/800/800`,
   )
 }
 
@@ -649,7 +657,7 @@ async function toggleSavedEv() {
       <RelatedEvents
         :related-events="relatedEvents"
         :loading="relatedLoading"
-        :hero-url="getEventImage"
+        :hero-url="getRelatedEventImage"
         :format-when="formatEventDateTime"
         :price-label="relatedEventPriceLabel"
       />

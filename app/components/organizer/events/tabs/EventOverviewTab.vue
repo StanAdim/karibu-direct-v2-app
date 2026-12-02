@@ -9,7 +9,7 @@ import EventTicketTypesCompact from '~/components/organizer/events/overview/Even
 import type { OverviewTicketRow } from '~/components/organizer/events/overview/EventTicketTypesCompact.vue'
 import type { Event, TicketType } from '~/types'
 import { getFullName } from '~/types'
-import { getEventCoverImageUrl } from '~/utils/eventImage'
+import { getEventWideBannerUrl } from '~/utils/eventImage'
 
 const props = withDefaults(
   defineProps<{
@@ -33,6 +33,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   'edit-event': []
+  'edit-banners': []
 }>()
 
 function formatDate(dateString: string): string {
@@ -102,7 +103,7 @@ function formatOrganizerMoney(amount: number): string {
 }
 
 function getEventImage(event: Event): string {
-  return getEventCoverImageUrl(event.cover_image, String(config.public.apiBase))
+  return getEventWideBannerUrl(event, String(config.public.apiBase))
 }
 
 const sessionsMetric = computed(
@@ -179,17 +180,17 @@ const checkInSummary = computed(() => {
     <section
       class="overflow-hidden rounded-xl border border-gray-200/80 bg-surface-container-lowest shadow-sm dark:border-gray-800"
     >
-      <div class="relative h-36 sm:h-40 md:h-44">
+      <div class="relative aspect-[21/9] min-h-[220px]">
         <img
           v-if="event.cover_image"
           :src="getEventImage(event)"
           :alt="event.title"
-          class="h-full w-full object-cover"
+          class="absolute inset-0 h-full w-full object-cover"
           loading="lazy"
         >
         <div
           v-else
-          class="h-full w-full bg-gradient-to-br from-primary-500 via-primary-400 to-sky-500"
+          class="absolute inset-0 bg-gradient-to-br from-primary-500 via-primary-400 to-sky-500"
         />
         <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/10 dark:from-black/90 dark:via-black/45" />
         <div class="absolute inset-x-0 bottom-0 flex flex-col gap-2 p-4 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
@@ -227,7 +228,7 @@ const checkInSummary = computed(() => {
               color="neutral"
               icon="edit"
               class="mt-2 !border-white/25 !bg-white/15 !text-white hover:!bg-white/25"
-              @click="emit('edit-event')"
+              @click="emit('edit-banners')"
             >
               Edit
             </AppButton>

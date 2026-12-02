@@ -25,11 +25,13 @@ onMounted(() => {
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
       <OrganizerAnalyticsChart
         title="Tickets sold"
-        subtitle="Last 7 days (preview)"
+        subtitle="Last 14 days"
+        :series="(workspace.dashboard?.series || []).map(p => ({ date: p.date, value: p.tickets }))"
       />
       <OrganizerAnalyticsChart
         title="Revenue trend"
-        subtitle="Connect reporting API for live numbers"
+        subtitle="Successful payments"
+        :series="(workspace.dashboard?.series || []).map(p => ({ date: p.date, value: p.revenue }))"
       />
     </div>
 
@@ -37,8 +39,8 @@ onMounted(() => {
       :items="[
         { label: 'Total events', value: workspace.dashboardSummary ? String(workspace.dashboardSummary.totalEvents) : '—', hint: 'Workspace scope' },
         { label: 'Published', value: workspace.dashboardSummary ? String(workspace.dashboardSummary.publishedEvents) : '—', hint: 'Live listings' },
-        { label: 'Tickets (reg.)', value: workspace.dashboardSummary ? String(workspace.dashboardSummary.ticketsSold) : '—', hint: 'Registration count' },
-        { label: 'Upcoming', value: workspace.dashboardSummary ? String(workspace.dashboardSummary.upcomingEvents) : '—', hint: 'Scheduled ahead' },
+        { label: 'Tickets sold', value: workspace.dashboardSummary ? String(workspace.dashboardSummary.ticketsSold) : '—', hint: 'Registration count' },
+        { label: 'Revenue', value: workspace.dashboardSummary?.revenueDisplay ?? '—', hint: 'Successful payments' },
       ]"
     />
   </div>

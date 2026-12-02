@@ -7,6 +7,8 @@ export interface Event {
   description: string
   short_description?: string
   cover_image?: string
+  /** Square tile used on event listings; falls back to cover_image when absent. */
+  listing_image?: string
   start_date: string
   end_date: string
   timezone: string
@@ -29,6 +31,8 @@ export interface Event {
   created_at: string
   updated_at: string
   is_saved?: boolean
+  is_featured?: boolean
+  featured_order?: number
   /** Optional aggregates returned by some organizer/event detail endpoints */
   revenue_total?: number
   average_ticket_price?: number
@@ -102,12 +106,32 @@ export interface EventCategory {
 
 export type EventExploreSortBy = 'relevancy' | 'date' | 'price_asc' | 'price_desc'
 
+/** Row from anonymous `GET /events/public/featured` (admin-featured landing slider). */
+export interface EventFeaturedHeroItem {
+  id: string
+  title: string
+  slug: string
+  short_description?: string | null
+  cover_image?: string | null
+  listing_image?: string | null
+  start_date: string
+  end_date: string
+  timezone: string
+  venue_name?: string | null
+  venue_city?: string | null
+  venue_label: string
+  venue_type?: string | null
+  registration_url: string
+  featured_order: number
+}
+
 /** Row from anonymous `GET /events/public/browse` (published + public only). */
 export interface EventPublicBrowseItem {
   id: string
   title: string
   slug: string
   cover_image?: string | null
+  listing_image?: string | null
   start_date: string
   end_date: string
   timezone: string
@@ -123,6 +147,7 @@ export interface EventCreateInput {
   description: string
   short_description?: string
   cover_image?: string
+  listing_image?: string
   start_date: string
   end_date: string
   timezone: string

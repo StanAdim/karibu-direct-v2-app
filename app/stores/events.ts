@@ -509,15 +509,7 @@ export const useEventsStore = defineStore('events', () => {
     }
   }
 
-  const uploadEventCover = async (id: string, file: File): Promise<Event> => {
-    const formData = new FormData()
-    formData.append('file', file)
-
-    const raw = await api.post<Event | { data: Event }>(`/events/${id}/cover`, formData, {
-      suppressErrorToast: true
-    })
-    const event = unwrapResource<Event>(raw)
-
+  const applyUploadedEvent = (id: string, event: Event): Event => {
     const index = events.value.findIndex(e => e.id === id)
     if (index !== -1) {
       events.value[index] = event
@@ -530,12 +522,60 @@ export const useEventsStore = defineStore('events', () => {
     return event
   }
 
+  const uploadEventCover = async (id: string, file: File): Promise<Event> => {
+    const formData = new FormData()
+    formData.append('file', file)
+
+    const raw = await api.post<Event | { data: Event }>(`/events/${id}/cover`, formData, {
+      suppressErrorToast: true
+    })
+    return applyUploadedEvent(id, unwrapResource<Event>(raw))
+  }
+
+  const uploadEventListingImage = async (id: string, file: File): Promise<Event> => {
+    const formData = new FormData()
+    formData.append('file', file)
+
+    const raw = await api.post<Event | { data: Event }>(`/events/${id}/listing-image`, formData, {
+      suppressErrorToast: true
+    })
+    return applyUploadedEvent(id, unwrapResource<Event>(raw))
+  }
+
   const publishEvent = async (id: string): Promise<Event> => {
     return updateEvent(id, { status: 'published' })
   }
 
   const cancelEvent = async (id: string): Promise<Event> => {
     return updateEvent(id, { status: 'cancelled' })
+  }
+
+  const applyFeaturedEvent = (event: Event): Event => {
+    const index = events.value.findIndex(e => e.id === event.id)
+    if (index !== -1) {
+      events.value[index] = event
+    }
+    if (currentEvent.value?.id === event.id) {
+      currentEvent.value = event
+    }
+    return event
+  }
+
+  const featureEvent = async (id: string, featuredOrder?: number): Promise<Event> => {
+    const raw = await api.post<Event | { data: Event }>(
+      `/events/${id}/feature`,
+      featuredOrder != null ? { featured_order: featuredOrder } : {}
+    )
+    return applyFeaturedEvent(unwrapResource<Event>(raw))
+  }
+
+  const unfeatureEvent = async (id: string): Promise<Event> => {
+    const raw = await api.post<Event | { data: Event }>(`/events/${id}/unfeature`, {})
+    return applyFeaturedEvent(unwrapResource<Event>(raw))
+  }
+
+  const reorderFeaturedEvents = async (eventIds: string[]): Promise<void> => {
+    await api.put('/events/featured/order', { event_ids: eventIds })
   }
 
   const setPage = (page: number): void => {
@@ -671,8 +711,12 @@ export const useEventsStore = defineStore('events', () => {
     updateEvent,
     deleteEvent,
     uploadEventCover,
+    uploadEventListingImage,
     publishEvent,
     cancelEvent,
+    featureEvent,
+    unfeatureEvent,
+    reorderFeaturedEvents,
     setPage,
     setPerPage,
     clearCurrentEvent,

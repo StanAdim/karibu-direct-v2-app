@@ -36,7 +36,7 @@ defineProps<Props>()
         class="group rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all flex flex-col"
       >
         <div
-          class="h-40 bg-cover bg-center relative"
+          class="relative aspect-square bg-cover bg-center"
           :style="{ backgroundImage: `url('${heroUrl(ev)}')` }"
         >
           <div class="absolute inset-0 bg-gradient-to-t from-slate-950/50 to-transparent" />

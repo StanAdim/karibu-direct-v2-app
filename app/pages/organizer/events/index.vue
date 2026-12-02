@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Event, EventStatus, EventCreateInput, EventUpdateInput } from '~/types'
-import { getEventCoverImageUrl } from '~/utils/eventImage'
+import { getEventListingImageUrl } from '~/utils/eventImage'
 import EventCreateModal from '~/components/events/EventCreateModal.vue'
 import EventEditModal from '~/components/events/EventEditModal.vue'
 import AppButton from '~/components/ui/AppButton.vue'
@@ -21,10 +21,6 @@ const selectedStatus = ref<EventStatus | ''>('')
 const viewMode = ref<'grid' | 'table'>('grid')
 const deleteLoading = ref(false)
 const eventToDelete = ref<Event | null>(null)
-
-const coverFileInputRef = ref<HTMLInputElement | null>(null)
-const pendingCoverEventId = ref<string | null>(null)
-const coverUploadingEventId = ref<string | null>(null)
 
 const showCreateModal = ref(false)
 const showEditModal = ref(false)
@@ -138,38 +134,7 @@ const filteredEvents = computed(() => {
 })
 
 function getEventImage(event: Event): string {
-  return getEventCoverImageUrl(event.cover_image, String(config.public.apiBase))
-}
-
-function openCoverPicker(event: Event) {
-  pendingCoverEventId.value = event.id
-  coverFileInputRef.value?.click()
-}
-
-function onCoverFileSelected(e: InputEvent) {
-  void handleCoverFileSelected(e)
-}
-
-async function handleCoverFileSelected(e: InputEvent) {
-  const input = e.target as HTMLInputElement
-  const file = input.files?.[0]
-  const id = pendingCoverEventId.value
-  pendingCoverEventId.value = null
-  input.value = ''
-
-  if (!file || !id) return
-
-  coverUploadingEventId.value = id
-  try {
-    await eventsStore.uploadEventCover(id, file)
-    notifications.success('Cover image updated')
-  }
-  catch {
-    notifications.error('Failed to upload cover image')
-  }
-  finally {
-    coverUploadingEventId.value = null
-  }
+  return getEventListingImageUrl(event, String(config.public.apiBase))
 }
 
 function getEventDateLabel(event: Event): string {
@@ -287,14 +252,6 @@ onMounted(loadEvents)
 
 <template>
   <div class="space-y-10">
-    <input
-      ref="coverFileInputRef"
-      type="file"
-      accept="image/*"
-      class="sr-only"
-      tabindex="-1"
-      @change="onCoverFileSelected"
-    >
     <!-- Page header -->
     <section class="flex flex-col justify-between gap-6 md:flex-row md:items-end">
       <div>
@@ -400,14 +357,12 @@ onMounted(loadEvents)
         :key="event.id"
         class="group flex flex-col overflow-hidden rounded-[1.75rem] bg-white shadow-xl shadow-slate-900/5 ring-1 ring-slate-100 transition-all hover:-translate-y-1 hover:shadow-2xl dark:bg-slate-900 dark:ring-slate-800"
       >
-        <!-- Cover: click image to upload a new cover -->
-        <div class="relative h-56 overflow-hidden">
+        <div class="relative aspect-square overflow-hidden">
           <button
             type="button"
             class="absolute inset-0 z-0 block w-full cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
-            :aria-label="`Change cover image for ${event.title}`"
-            :disabled="coverUploadingEventId === event.id"
-            @click="openCoverPicker(event)"
+            :aria-label="`Open ${event.title}`"
+            @click="handleViewEvent(event)"
           >
             <img
               :src="getEventImage(event)"
@@ -415,12 +370,6 @@ onMounted(loadEvents)
               class="pointer-events-none h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
             >
           </button>
-          <div
-            v-if="coverUploadingEventId === event.id"
-            class="absolute inset-0 z-[5] flex items-center justify-center bg-black/40 backdrop-blur-[1px]"
-          >
-            <AppLucideIcon name="progress_activity" class="animate-spin text-3xl text-white" />
-          </div>
           <div class="pointer-events-none absolute left-4 top-4 z-10 flex items-center gap-2">
             <span
               v-bind="{}"

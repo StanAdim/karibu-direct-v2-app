@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Event } from '~/types'
-import { getEventCoverImageUrl } from '~/utils/eventImage'
+import { getEventListingImageUrl } from '~/utils/eventImage'
 import AppButton from '~/components/ui/AppButton.vue'
 
 definePageMeta({
@@ -146,10 +146,10 @@ function ticketAvailabilitySummary(ev: Event): string {
 }
 
 function getEventImage(event: Event): string {
-  return getEventCoverImageUrl(
-    event.cover_image,
+  return getEventListingImageUrl(
+    event,
     String(config.public.apiBase ?? ''),
-    `https://picsum.photos/seed/event-${event.id}/800/500`,
+    `https://picsum.photos/seed/event-${event.id}/800/800`,
   )
 }
 
@@ -386,7 +386,7 @@ onMounted(() => {
 
         <div v-if="eventsStore.loading && displayEvents.length === 0" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <div v-for="n in 6" :key="n" class="rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-pulse">
-            <div class="aspect-[16/10] bg-slate-200 dark:bg-slate-800" />
+            <div class="aspect-square bg-slate-200 dark:bg-slate-800" />
             <div class="p-4 space-y-3">
               <div class="h-4 bg-slate-200 dark:bg-slate-800 rounded w-3/4" />
               <div class="h-3 bg-slate-200 dark:bg-slate-800 rounded w-1/2" />
@@ -436,7 +436,7 @@ onMounted(() => {
             @click="handleViewEvent(event)"
             @keydown.enter.prevent="handleViewEvent(event)"
           >
-            <div class="relative aspect-[16/10] overflow-hidden">
+            <div class="relative aspect-square overflow-hidden">
               <img
                 :src="getEventImage(event)"
                 :alt="event.title"

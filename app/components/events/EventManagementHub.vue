@@ -22,6 +22,7 @@ import AddEditTicketTypeModal from '~/components/events/AddEditTicketTypeModal.v
 import EventAdminEditRequestModal from '~/components/events/EventAdminEditRequestModal.vue'
 import EventOrganizerEditGrantModal from '~/components/events/EventOrganizerEditGrantModal.vue'
 import EventEditModal from '~/components/events/EventEditModal.vue'
+import EventBannersModal from '~/components/events/EventBannersModal.vue'
 import ScheduleSessionModal from '~/components/events/ScheduleSessionModal.vue'
 import SessionCreateModal from '~/components/events/SessionCreateModal.vue'
 import SessionEditModal from '~/components/events/SessionEditModal.vue'
@@ -35,7 +36,7 @@ import EventAttendeesTab from '~/components/organizer/events/tabs/EventAttendees
 import EventTicketTypesTab from '~/components/organizer/events/tabs/EventTicketTypesTab.vue'
 import EventAnalyticsTab from '~/components/organizer/events/tabs/EventAnalyticsTab.vue'
 import type { TicketTypeUpsertInput } from '~/stores/ticket_types'
-import { getEventCoverImageUrl } from '~/utils/eventImage'
+import { getEventListingImageUrl } from '~/utils/eventImage'
 
 const props = withDefaults(defineProps<{
   listTo?: string
@@ -62,9 +63,9 @@ const api = useApi()
 const config = useRuntimeConfig()
 
 function eventCoverThumb(ev: Event): string | null {
-  if (!ev.cover_image)
+  if (!ev.listing_image && !ev.cover_image)
     return null
-  return getEventCoverImageUrl(ev.cover_image, String(config.public.apiBase))
+  return getEventListingImageUrl(ev, String(config.public.apiBase))
 }
 
 type AssignSpeakerPayload = {
@@ -74,6 +75,7 @@ type AssignSpeakerPayload = {
 
 const eventId = computed(() => String(route.params.id ?? ''))
 const showEventModal = ref(false)
+const showBannersModal = ref(false)
 const showScheduleModal = ref(false)
 const showSessionCreateModal = ref(false)
 const showSessionEditModal = ref(false)
@@ -298,6 +300,33 @@ async function _cancelEvent() {
   }
 }
 
+const featureLoading = ref(false)
+const canFeatureOnLanding = computed(() =>
+  Boolean(event.value && event.value.status === 'published' && event.value.visibility === 'public')
+)
+
+async function toggleFeaturedOnLanding() {
+  if (!event.value || !isAdminWorkspace.value) return
+  featureLoading.value = true
+  try {
+    if (event.value.is_featured) {
+      await eventsStore.unfeatureEvent(event.value.id)
+      notifications.success('Removed from landing slider')
+    }
+    else {
+      await eventsStore.featureEvent(event.value.id)
+      notifications.success('Featured on the landing page')
+    }
+    await eventsStore.fetchEvent(event.value.id)
+  }
+  catch {
+    notifications.error('Could not update featured status')
+  }
+  finally {
+    featureLoading.value = false
+  }
+}
+
 const statusSelectRoot = ref<HTMLElement | null>(null)
 const statusSelectOpen = ref(false)
 const statusUpdateLoading = ref(false)
@@ -370,6 +399,12 @@ function openEditEventModal() {
   if (!canEditDetails.value)
     return
   showEventModal.value = true
+}
+
+function openBannersModal() {
+  if (!canEditDetails.value)
+    return
+  showBannersModal.value = true
 }
 
 function openScheduleModal() {
@@ -727,6 +762,12 @@ onUnmounted(() => {
                 >
                   {{ event.visibility }}
                 </span>
+                <span
+                  v-if="event.is_featured"
+                  class="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-950/50 dark:text-amber-300"
+                >
+                  Featured
+                </span>
                 <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                   <AppLucideIcon name="users" class="h-3.5 w-3.5" />
                   {{ (event.registered_count ?? 0).toLocaleString() }}
@@ -819,6 +860,21 @@ onUnmounted(() => {
               {{ pendingEditRequest ? 'Edit request pending' : 'Request to Edit' }}
             </AppButton>
             <AppButton
+              v-if="isAdminWorkspace"
+              color="neutral"
+              size="sm"
+              icon="star"
+              :disabled="featureLoading || (!event.is_featured && !canFeatureOnLanding)"
+              class="!shadow-sm !bg-white !text-slate-800 border border-slate-200/80 hover:!bg-[#e8efff]/80 dark:!bg-slate-900 dark:border-slate-700 dark:!text-slate-100"
+              @click="toggleFeaturedOnLanding"
+            >
+              {{ featureLoading
+                ? 'Updating…'
+                : event.is_featured
+                  ? 'Unfeature'
+                  : 'Feature on landing' }}
+            </AppButton>
+            <AppButton
               color="neutral"
               size="sm"
               icon="open_in_new"
@@ -908,6 +964,7 @@ onUnmounted(() => {
               :ticket-types="ticketTypes"
               :can-edit="canEditArea('details')"
               @edit-event="openEditEventModal"
+              @edit-banners="openBannersModal"
             />
             <EventSessionsTab
               v-else-if="activeTab === 'sessions'"
@@ -983,6 +1040,12 @@ onUnmounted(() => {
       v-model="showEventModal"
       :data="event"
       @updated="handleSaveEvent"
+    />
+
+    <EventBannersModal
+      v-if="event"
+      v-model="showBannersModal"
+      :event="event"
     />
 
     <!-- Schedule Session Modal -->

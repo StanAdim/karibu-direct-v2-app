@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Event } from '~/types'
 import { getEventCapacityPercentage } from '~/types'
+import { getEventListingImageUrl } from '~/utils/eventImage'
 
 interface Props {
   events: Event[]
@@ -30,6 +31,12 @@ const columns = [
   { key: 'status', label: 'Status' },
   { key: 'actions', label: 'Action' }
 ]
+
+const config = useRuntimeConfig()
+
+function eventThumb(event: Event): string {
+  return getEventListingImageUrl(event, String(config.public.apiBase ?? ''))
+}
 
 function formatDate(dateString: string): string {
   return new Date(dateString).toLocaleDateString('en-US', {
@@ -132,10 +139,10 @@ function isSelected(event: Event): boolean {
           <!-- Event -->
           <td class="px-4 py-4">
             <div class="flex items-center gap-3">
-              <div class="h-10 w-16 shrink-0 overflow-hidden rounded bg-gray-100 dark:bg-gray-800">
+              <div class="size-10 shrink-0 overflow-hidden rounded bg-gray-100 dark:bg-gray-800">
                 <img
-                  v-if="event.cover_image"
-                  :src="event.cover_image"
+                  v-if="event.listing_image || event.cover_image"
+                  :src="eventThumb(event)"
                   :alt="event.title"
                   class="h-full w-full object-cover"
                 >

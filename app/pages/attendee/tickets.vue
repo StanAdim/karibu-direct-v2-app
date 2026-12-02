@@ -5,7 +5,7 @@ import type { Ticket } from '~/types'
 import { isTicketValid } from '~/types'
 import AppModal from '~/components/common/AppModal.vue'
 import AppButton from '~/components/ui/AppButton.vue'
-import { getEventCoverImageUrl } from '~/utils/eventImage'
+import { getEventListingImageUrl } from '~/utils/eventImage'
 
 definePageMeta({
   layout: 'attendee',
@@ -129,10 +129,10 @@ function formatDateWithTime(dateString: string): string {
 }
 
 function getEventImage(ticket: Ticket): string {
-  return getEventCoverImageUrl(
-    ticket.event?.cover_image,
+  return getEventListingImageUrl(
+    ticket.event,
     String(config.public.apiBase ?? ''),
-    `https://picsum.photos/seed/event-${ticket.event_id}/480/280`,
+    `https://picsum.photos/seed/event-${ticket.event_id}/800/800`,
   )
 }
 
@@ -296,7 +296,7 @@ onMounted(() => {
         :key="ticket.id"
         class="group rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden hover:shadow-lg hover:border-primary-500/25 transition-all duration-300 flex flex-col lg:flex-row"
       >
-        <div class="relative w-full lg:w-64 shrink-0 aspect-[16/10] lg:aspect-auto lg:min-h-[220px] overflow-hidden">
+        <div class="relative w-full lg:w-64 shrink-0 aspect-square overflow-hidden">
           <img
             :src="getEventImage(ticket)"
             :alt="ticket.event?.title || 'Event'"

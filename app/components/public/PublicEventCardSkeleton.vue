@@ -4,7 +4,7 @@
     role="status"
     aria-label="Loading event"
   >
-    <div class="aspect-[4/3] bg-slate-200 dark:bg-slate-800" />
+    <div class="aspect-square bg-slate-200 dark:bg-slate-800" />
     <div class="space-y-3 p-5">
       <div class="h-3 w-24 rounded bg-slate-200 dark:bg-slate-800" />
       <div class="h-5 w-full rounded bg-slate-200 dark:bg-slate-800" />

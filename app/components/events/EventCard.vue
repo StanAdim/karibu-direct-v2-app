@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Event } from '~/types'
 import { getEventCapacityPercentage, isEventLive, isEventUpcoming } from '~/types'
+import { getEventListingImageUrl } from '~/utils/eventImage'
 
 interface Props {
   event: Event
@@ -19,6 +20,10 @@ defineEmits<{
   delete: [event: Event]
 }>()
 
+const config = useRuntimeConfig()
+const listingImage = computed(() =>
+  getEventListingImageUrl(props.event, String(config.public.apiBase ?? ''))
+)
 const capacityPercentage = computed(() => getEventCapacityPercentage(props.event))
 const isLive = computed(() => isEventLive(props.event))
 const isUpcoming = computed(() => isEventUpcoming(props.event))
@@ -53,12 +58,12 @@ function formatTime(dateString: string): string {
       v-if="variant !== 'compact'"
       :class="[
         'relative overflow-hidden',
-        variant === 'horizontal' ? 'sm:w-48 sm:shrink-0' : 'aspect-video'
+        variant === 'horizontal' ? 'sm:w-48 sm:shrink-0 sm:aspect-square' : 'aspect-square'
       ]"
     >
       <img
-        v-if="event.cover_image"
-        :src="event.cover_image"
+        v-if="event.listing_image || event.cover_image"
+        :src="listingImage"
         :alt="event.title"
         class="h-full w-full object-cover"
       >

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Event } from '~/types'
-import { getEventCoverImageUrl } from '~/utils/eventImage'
+import { getEventListingImageUrl } from '~/utils/eventImage'
 
 definePageMeta({
   layout: 'attendee',
@@ -56,10 +56,10 @@ function mapEventToSavedEvent(event: Event): SavedEvent {
     time: start.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }),
     location: location || '—',
     price: getMinTicketPrice(event),
-    image: getEventCoverImageUrl(
-      event.cover_image,
+    image: getEventListingImageUrl(
+      event,
       String(config.public.apiBase ?? ''),
-      `https://picsum.photos/seed/saved-event-${event.id}/800/500`
+      `https://picsum.photos/seed/saved-event-${event.id}/800/800`
     ),
     isUpcoming: start > now,
     isArchived: end < now && event.status !== 'published'
@@ -174,7 +174,7 @@ onMounted(() => {
         class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden hover:shadow-md transition-shadow flex flex-col"
       >
         <NuxtLink :to="`/attendee/events/${event.id}`" class="flex flex-col flex-1">
-          <div class="relative aspect-16/10 overflow-hidden">
+          <div class="relative aspect-square overflow-hidden">
             <img :src="event.image" :alt="event.title" class="h-full w-full object-cover">
             <span class="absolute left-4 bottom-4 rounded-lg bg-primary-600 px-2.5 py-1 text-xs font-bold text-white uppercase tracking-wide">
               <span v-for="item in event.categories" :key="item?.id">{{ item?.name }}</span>

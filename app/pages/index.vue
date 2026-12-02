@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { EventCategory, EventPublicBrowseItem } from '~/types'
-import { getEventCoverImageUrl } from '~/utils/eventImage'
+import type { EventCategory, EventFeaturedHeroItem, EventPublicBrowseItem } from '~/types'
+import { getEventListingImageUrl } from '~/utils/eventImage'
 import { eventCategoryMaterialIcon } from '~/utils/eventCategoryIcon'
 
 definePageMeta({
@@ -28,6 +28,9 @@ const activeCategoryId = ref<'all' | string>('all')
 const featuredLoading = ref(true)
 const featuredError = ref(false)
 const featuredEvents = ref<EventPublicBrowseItem[]>([])
+
+const heroLoading = ref(true)
+const heroEvents = ref<EventFeaturedHeroItem[]>([])
 
 function normalizeCategoriesList(raw: unknown): EventCategory[] {
   const items: Record<string, unknown>[] = []
@@ -107,6 +110,30 @@ async function loadLandingCategories(): Promise<void> {
   }
 }
 
+async function loadHeroFeaturedEvents(): Promise<void> {
+  heroLoading.value = true
+  try {
+    const raw = await api.get<unknown>('/events/public/featured?limit=8', {
+      suppressErrorToast: true
+    })
+    if (Array.isArray(raw)) {
+      heroEvents.value = raw as EventFeaturedHeroItem[]
+    }
+    else if (raw && typeof raw === 'object' && Array.isArray((raw as { data?: unknown }).data)) {
+      heroEvents.value = (raw as { data: EventFeaturedHeroItem[] }).data
+    }
+    else {
+      heroEvents.value = []
+    }
+  }
+  catch {
+    heroEvents.value = []
+  }
+  finally {
+    heroLoading.value = false
+  }
+}
+
 async function loadFeaturedEvents(): Promise<void> {
   featuredLoading.value = true
   featuredError.value = false
@@ -151,15 +178,16 @@ function featuredPrice(item: EventPublicBrowseItem): number | 'Free' {
 }
 
 function featuredCover(item: EventPublicBrowseItem): string {
-  return getEventCoverImageUrl(
-    item.cover_image ?? undefined,
+  return getEventListingImageUrl(
+    item,
     String(config.public.apiBase ?? ''),
-    `https://picsum.photos/seed/home-${item.id}/800/500`
+    `https://picsum.photos/seed/home-${item.id}/800/800`
   )
 }
 
 onMounted(() => {
   void loadLandingCategories()
+  void loadHeroFeaturedEvents()
   void loadFeaturedEvents()
 })
 
@@ -210,11 +238,13 @@ function handleSelectCity(city: string) {
 
 <template>
   <div>
-    <HeroSection
+    <FeaturedEventHero
+      :events="heroEvents"
+      :loading="heroLoading"
+      :fallback-image="`${config.public.appBase}/images/defaults/events-1.png`"
       title="Discover amazing events"
       highlight=" near you"
       subtitle="Find concerts, workshops, and meetups happening in your city — curated for discovery, built for memories."
-      :background-image="`${config.public.appBase}/images/defaults/events-1.png`"
       :show-search="true"
       :show-location-select="true"
       :locations="['Dar es Salaam', 'Arusha', 'Zanzibar', 'Tanga', 'Morogoro', 'Mwanza']"

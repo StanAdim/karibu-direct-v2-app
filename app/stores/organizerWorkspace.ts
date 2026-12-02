@@ -1,5 +1,10 @@
 import { defineStore } from 'pinia'
-import type { OrganizationProfile, OrganizerApplicationLogEntry, OrganizationDocumentKind } from '~/types/organizer'
+import type {
+  OrganizationProfile,
+  OrganizerApplicationLogEntry,
+  OrganizationDocumentKind,
+  OrganizerDashboard
+} from '~/types/organizer'
 import { useOrganizerWorkspaceUpload } from '~/composables/useOrganizerWorkspaceUpload'
 import { unwrapResource } from '~/utils/unwrapApiResource'
 
@@ -8,13 +13,19 @@ type ApiEnvelope<T> = { success?: boolean; data?: T; meta?: Record<string, unkno
 export type OrganizerDashboardSummary = {
   totalEvents: number
   upcomingEvents: number
+  liveEvents: number
   draftEvents: number
   publishedEvents: number
   archivedEvents: number
   ticketsSold: number
+  revenue: number
   revenueDisplay: string
+  revenueTrendPercent: number | null
   pendingCheckIns: number
+  checkedIn: number
+  pendingEditRequests: number
   orgStatusLabel: string
+  organizationName: string | null
 }
 
 export const useOrganizerWorkspaceStore = defineStore('organizerWorkspace', () => {
@@ -28,6 +39,7 @@ export const useOrganizerWorkspaceStore = defineStore('organizerWorkspace', () =
   const savingProfile = ref(false)
   const uploadProgress = ref<Partial<Record<OrganizationDocumentKind, number | null>>>({})
   const dashboardSummary = ref<OrganizerDashboardSummary | null>(null)
+  const dashboard = ref<OrganizerDashboard | null>(null)
   const loadingDashboard = ref(false)
 
   async function fetchProfile(): Promise<OrganizationProfile | null> {
@@ -97,46 +109,34 @@ export const useOrganizerWorkspaceStore = defineStore('organizerWorkspace', () =
     }
   }
 
+  function applyDashboard(data: OrganizerDashboard): void {
+    dashboard.value = data
+    dashboardSummary.value = {
+      totalEvents: data.total_events,
+      upcomingEvents: data.upcoming_events,
+      liveEvents: data.live_events,
+      draftEvents: data.draft_events,
+      publishedEvents: data.published_events,
+      archivedEvents: data.archived_events,
+      ticketsSold: data.tickets_sold,
+      revenue: data.revenue,
+      revenueDisplay: data.revenue_display,
+      revenueTrendPercent: data.revenue_trend_percent,
+      pendingCheckIns: data.pending_check_ins,
+      checkedIn: data.checked_in,
+      pendingEditRequests: data.pending_edit_requests,
+      orgStatusLabel: data.org_status_label,
+      organizationName: data.organization_name ?? null
+    }
+  }
+
   async function refreshDashboardSummary(): Promise<void> {
-    const eventsStore = useEventsStore()
     loadingDashboard.value = true
     try {
-      eventsStore.setPage(1)
-      eventsStore.setPerPage(100)
-      await eventsStore.fetchMyEvents({})
-
-      const rows = eventsStore.events
-      const now = Date.now()
-      const upcoming = rows.filter((e) => {
-        try {
-          return new Date(e.start_date).getTime() >= now && e.status !== 'cancelled'
-        }
-        catch {
-          return false
-        }
+      const raw = await api.get<OrganizerDashboard | { data: OrganizerDashboard }>('/organizer/dashboard', {
+        suppressErrorToast: true
       })
-
-      const draft = rows.filter(e => e.status === 'draft')
-      const published = rows.filter(e => e.status === 'published')
-      const archived = rows.filter(e => e.status === 'completed' || e.status === 'cancelled')
-
-      let tickets = 0
-      for (const e of rows) {
-        const n = (e as { registered_count?: number }).registered_count
-        if (typeof n === 'number' && Number.isFinite(n)) tickets += n
-      }
-
-      dashboardSummary.value = {
-        totalEvents: rows.length,
-        upcomingEvents: upcoming.length,
-        draftEvents: draft.length,
-        publishedEvents: published.length,
-        archivedEvents: archived.length,
-        ticketsSold: tickets,
-        revenueDisplay: '—',
-        pendingCheckIns: 0,
-        orgStatusLabel: profile.value?.status === 'APPROVED' ? 'Verified organizer' : (profile.value?.status ?? '—')
-      }
+      applyDashboard(unwrapResource(raw))
     }
     finally {
       loadingDashboard.value = false
@@ -148,6 +148,7 @@ export const useOrganizerWorkspaceStore = defineStore('organizerWorkspace', () =
     workspaceLogs.value = []
     profileLoaded.value = false
     dashboardSummary.value = null
+    dashboard.value = null
   }
 
   return {
@@ -158,6 +159,7 @@ export const useOrganizerWorkspaceStore = defineStore('organizerWorkspace', () =
     savingProfile,
     uploadProgress,
     dashboardSummary,
+    dashboard,
     loadingDashboard,
     fetchProfile,
     updateProfile,

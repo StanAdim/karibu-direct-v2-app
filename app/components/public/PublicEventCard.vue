@@ -42,7 +42,7 @@ function formatPrice(price: string | number): string {
     @keydown.enter.prevent="emit('click', id)"
     @keydown.space.prevent="emit('click', id)"
   >
-    <div class="relative aspect-[4/3] w-full overflow-hidden">
+    <div class="relative aspect-square w-full overflow-hidden">
       <img
         :src="image"
         :alt="title"

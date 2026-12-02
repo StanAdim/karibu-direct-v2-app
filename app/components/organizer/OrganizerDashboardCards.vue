@@ -8,53 +8,62 @@ const props = defineProps<{
 
 const cards = computed(() => {
   const s = props.summary
+  const trend = s?.revenueTrendPercent
   return [
     {
       id: 'events',
-      label: 'Total Events',
+      label: 'Total events',
       value: s ? String(s.totalEvents) : '—',
-      helper: 'All statuses',
+      helper: s ? `${s.publishedEvents} published · ${s.draftEvents} drafts` : 'All statuses',
       icon: 'event',
+      to: '/organizer/events',
       trend: null as null | { value: string; isNegative?: boolean }
     },
     {
       id: 'upcoming',
-      label: 'Upcoming Events',
+      label: 'Upcoming',
       value: s ? String(s.upcomingEvents) : '—',
-      helper: 'Scheduled ahead',
+      helper: s ? `${s.liveEvents} live now` : 'Scheduled ahead',
       icon: 'event_upcoming',
+      to: '/organizer/events',
       trend: null
     },
     {
       id: 'tickets',
-      label: 'Tickets Sold',
-      value: s ? String(s.ticketsSold) : '—',
-      helper: 'Across your events',
+      label: 'Tickets sold',
+      value: s ? s.ticketsSold.toLocaleString() : '—',
+      helper: s ? `${s.checkedIn.toLocaleString()} checked in` : 'Across your events',
       icon: 'confirmation_number',
+      to: '/organizer/ticket-sales',
       trend: null
     },
     {
       id: 'revenue',
       label: 'Revenue',
       value: s?.revenueDisplay ?? '—',
-      helper: 'Settlement TBD',
+      helper: 'Successful ticket payments',
       icon: 'monetization_on',
-      trend: null
+      to: '/organizer/payments',
+      trend: trend == null
+        ? null
+        : { value: `${trend > 0 ? '+' : ''}${trend.toFixed(1)}%`, isNegative: trend < 0 }
     },
     {
       id: 'checkins',
-      label: 'Pending Check-ins',
+      label: 'Pending check-ins',
       value: s ? String(s.pendingCheckIns) : '—',
-      helper: 'At the door',
+      helper: 'Confirmed tickets not scanned',
       icon: 'how_to_reg',
+      to: '/organizer/participants',
       trend: null
     },
     {
       id: 'org',
-      label: 'Organization Status',
+      label: 'Organization',
       value: s?.orgStatusLabel ?? '—',
-      helper: 'Workspace',
+      helper: s?.organizationName || 'Workspace',
       icon: 'shield',
+      to: '/organizer/organization',
       trend: null
     }
   ]
@@ -65,47 +74,49 @@ const cards = computed(() => {
   <section>
     <div
       v-if="loading"
-      class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"
+      class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
     >
       <div
         v-for="n in 6"
         :key="n"
-        class="h-28 rounded-xl border border-primary-500/10 bg-slate-100/80 dark:bg-slate-800/50 animate-pulse"
+        class="h-28 animate-pulse rounded-xl border border-primary-500/10 bg-slate-100/80 dark:bg-slate-800/50"
       />
     </div>
     <div
       v-else
-      class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"
+      class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
     >
-      <article
+      <NuxtLink
         v-for="metric in cards"
         :key="metric.id"
-        class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-primary-500/10 shadow-sm"
+        :to="metric.to"
+        class="rounded-xl border border-primary-500/10 bg-white p-4 shadow-sm transition hover:border-primary-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-primary-700"
       >
-        <div class="flex justify-between items-start mb-2">
-          <div class="size-11 bg-primary-500/10 rounded-xl flex items-center justify-center text-primary-500">
-            <AppLucideIcon :name="metric.icon" class="text-xl" />
+        <div class="mb-2 flex items-start justify-between">
+          <div class="flex size-11 items-center justify-center rounded-xl bg-primary-500/10 text-primary-500">
+            <AppLucideIcon
+              :name="metric.icon"
+              class="text-xl"
+            />
           </div>
           <span
             v-if="metric.trend"
-            class="text-xs font-bold px-2 py-1 rounded-full"
-            :class="metric.trend.isNegative
-              ? 'text-red-500 bg-red-500/10'
-              : 'text-emerald-500 bg-emerald-500/10'"
+            class="rounded-full px-2 py-1 text-xs font-bold"
+            :class="metric.trend.isNegative ? 'bg-red-500/10 text-red-500' : 'bg-emerald-500/10 text-emerald-500'"
           >
             {{ metric.trend.value }}
           </span>
         </div>
-        <p class="text-slate-500 dark:text-slate-400 text-sm font-medium">
+        <p class="text-sm font-medium text-slate-500 dark:text-slate-400">
           {{ metric.label }}
         </p>
-        <p class="text-xl font-bold mt-0.5 tracking-tight text-slate-900 dark:text-white truncate">
+        <p class="mt-0.5 truncate text-xl font-bold tracking-tight text-slate-900 dark:text-white">
           {{ metric.value }}
         </p>
-        <p class="text-xs text-slate-400 mt-2">
+        <p class="mt-2 text-xs text-slate-400">
           {{ metric.helper }}
         </p>
-      </article>
+      </NuxtLink>
     </div>
   </section>
 </template>

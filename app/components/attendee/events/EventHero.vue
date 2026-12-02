@@ -43,14 +43,14 @@ function badgeForEvent(ev: Event): { label: string; class: string } {
 
 <template>
   <section class="relative overflow-hidden rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-xl">
-    <div class="relative min-h-[220px] sm:min-h-[320px]">
+    <div class="relative aspect-[21/9] min-h-[220px]">
       <div
         class="absolute inset-0 bg-cover bg-center scale-105"
         :style="{ backgroundImage: `url('${heroImageUrl}')` }"
       />
       <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/55 to-slate-950/20" />
 
-      <div class="relative z-[1] p-5 sm:p-8 lg:p-10 flex flex-col justify-end min-h-[220px] sm:min-h-[320px] gap-4">
+      <div class="relative z-[1] flex min-h-[220px] h-full flex-col justify-end gap-4 p-5 sm:p-8 lg:p-10">
         <div class="flex flex-wrap items-center gap-2">
           <span
             v-for="(cat, idx) in (event.categories || []).slice(0, 4)"

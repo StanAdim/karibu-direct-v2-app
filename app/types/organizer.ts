@@ -113,3 +113,64 @@ export interface OrganizerApplicationsPaginationMeta {
   has_next: boolean
   has_prev: boolean
 }
+
+export interface OrganizerDashboardSeriesPoint {
+  date: string
+  revenue: number
+  tickets: number
+}
+
+export interface OrganizerDashboardAction {
+  key: string
+  title: string
+  count: number
+  href: string
+  icon: string
+}
+
+export interface OrganizerDashboardActivity {
+  id: string
+  title: string
+  description: string
+  at: string
+  action: string
+}
+
+export interface OrganizerDashboardUpcoming {
+  id: string
+  title: string
+  start_date: string
+  end_date?: string | null
+  venue_label: string
+  cover_image?: string | null
+  listing_image?: string | null
+  capacity: number
+  registered_count: number
+  revenue: number
+  status: string
+  selling_fast: boolean
+}
+
+export interface OrganizerDashboard {
+  currency: string
+  organization_name?: string | null
+  org_status?: string | null
+  org_status_label: string
+  total_events: number
+  upcoming_events: number
+  live_events: number
+  draft_events: number
+  published_events: number
+  archived_events: number
+  tickets_sold: number
+  revenue: number
+  revenue_display: string
+  revenue_trend_percent: number | null
+  pending_check_ins: number
+  checked_in: number
+  pending_edit_requests: number
+  series: OrganizerDashboardSeriesPoint[]
+  upcoming: OrganizerDashboardUpcoming[]
+  pending_actions: OrganizerDashboardAction[]
+  activity: OrganizerDashboardActivity[]
+}

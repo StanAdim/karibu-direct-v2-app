@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Event, EventStatus } from '~/types'
-import { getEventCoverImageUrl } from '~/utils/eventImage'
+import { getEventListingImageUrl } from '~/utils/eventImage'
 import { getFullName } from '~/types'
 import { format } from 'date-fns'
 
@@ -20,6 +20,8 @@ const emit = defineEmits<{
   approve: [event: Event]
   reject: [event: Event]
   delete: [event: Event]
+  feature: [event: Event]
+  unfeature: [event: Event]
 }>()
 
 function formatSubmitted(iso: string): string {
@@ -141,10 +143,14 @@ function reviewStatus(event: Event): { label: ReviewLabel; dotClass: string; tex
 function canModerate(status: EventStatus): boolean {
   return status === 'draft'
 }
+
+function canFeature(event: Event): boolean {
+  return event.status === 'published' && event.visibility === 'public'
+}
 const config = useRuntimeConfig()
 
 function getEventImage(event: Event): string {
-  return getEventCoverImageUrl(event.cover_image, String(config.public.apiBase))
+  return getEventListingImageUrl(event, String(config.public.apiBase))
 }
 </script>
 
@@ -206,9 +212,9 @@ function getEventImage(event: Event): string {
           >
             <td class="px-5 py-4 align-middle">
               <div class="flex items-center gap-3">
-                <div class="h-12 w-[4.5rem] shrink-0 overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-800">
+                <div class="size-12 shrink-0 overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-800">
                   <img
-                    v-if="event.cover_image"
+                    v-if="event.listing_image || event.cover_image"
                     :src="getEventImage(event)"
                     :alt="event.title"
                     class="h-full w-full object-cover"
@@ -225,8 +231,14 @@ function getEventImage(event: Event): string {
                   </div>
                 </div>
                 <div class="min-w-0">
-                  <p class="font-bold text-slate-900 dark:text-white">
+                  <p class="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
                     {{ event.title }}
+                    <span
+                      v-if="event.is_featured"
+                      class="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
+                    >
+                      Featured
+                    </span>
                   </p>
                   <p class="text-xs font-medium text-slate-500 dark:text-slate-400">
                     {{ venueLine(event) }}
@@ -282,6 +294,19 @@ function getEventImage(event: Event): string {
                     disabled: !canModerate(event.status) || actionLoadingId === `${event.id}-approve`,
                     onSelect: () => emit('approve', event)
                   },
+                  event.is_featured
+                    ? {
+                        label: actionLoadingId === `${event.id}-unfeature` ? 'Removing…' : 'Unfeature',
+                        icon: 'i-lucide-star',
+                        disabled: actionLoadingId === `${event.id}-unfeature`,
+                        onSelect: () => emit('unfeature', event)
+                      }
+                    : {
+                        label: actionLoadingId === `${event.id}-feature` ? 'Featuring…' : 'Feature on landing',
+                        icon: 'i-lucide-star',
+                        disabled: !canFeature(event) || actionLoadingId === `${event.id}-feature`,
+                        onSelect: () => emit('feature', event)
+                      },
                   {
                     label: actionLoadingId === `${event.id}-reject` ? 'Cancelling…' : 'Cancel',
                     icon: 'i-lucide-x',

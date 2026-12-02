@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import type { EventPublicBrowseItem } from '~/types'
-import { getEventCoverImageUrl } from '~/utils/eventImage'
+import { getEventListingImageUrl } from '~/utils/eventImage'
 
 declare const definePageMeta: (meta: Record<string, unknown>) => void
 
@@ -227,10 +227,10 @@ function goToPage(nextPage: number): void {
 }
 
 function browseImage(item: EventPublicBrowseItem): string {
-  return getEventCoverImageUrl(
-    item.cover_image ?? undefined,
+  return getEventListingImageUrl(
+    item,
     String(config.public.apiBase ?? ''),
-    `https://picsum.photos/seed/browse-${item.id}/1200/800`
+    `https://picsum.photos/seed/browse-${item.id}/800/800`
   )
 }
 
@@ -545,7 +545,7 @@ onMounted(() => {
               class="group public-focus-ring block overflow-hidden rounded-[var(--radius-public-card)] border border-slate-200/80 bg-white/95 shadow-[var(--shadow-public-card)] transition-[var(--transition-public-surface)] hover:-translate-y-1 hover:border-primary-200/80 hover:shadow-[var(--shadow-public-card-hover)] dark:border-slate-800/90 dark:bg-slate-900/95 dark:hover:border-primary-500/25"
             >
               <article>
-                <div class="relative aspect-[4/3] overflow-hidden">
+                <div class="relative aspect-square overflow-hidden">
                   <img
                     :src="browseImage(event)"
                     :alt="event.title"

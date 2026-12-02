@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import type { EventVenue } from '~/types'
-import { getEventCoverImageUrl } from '~/utils/eventImage'
+import { getEventWideBannerUrl } from '~/utils/eventImage'
 
 declare const definePageMeta: (meta: Record<string, unknown>) => void
 
@@ -21,6 +21,7 @@ interface PublicEventDetailPayload {
   short_description?: string
   description: string
   cover_image?: string
+  listing_image?: string
   start_date: string
   end_date: string
   timezone: string
@@ -127,10 +128,10 @@ function venueLine(ev: PublicEventDetailPayload): string {
 const heroImage = computed(() => {
   const ev = event.value
   if (!ev) return ''
-  return getEventCoverImageUrl(
-    ev.cover_image,
+  return getEventWideBannerUrl(
+    ev,
     String(config.public.apiBase ?? ''),
-    `https://picsum.photos/seed/browse-${ev.id}/1400/800`
+    `https://picsum.photos/seed/browse-${ev.id}/1680/720`
   )
 })
 </script>

@@ -111,6 +111,39 @@ function filterByCard(status: EventStatus | '') {
   loadEvents()
 }
 
+async function handleFeature(event: Event) {
+  actionLoadingId.value = `${event.id}-feature`
+  try {
+    await eventsStore.featureEvent(event.id)
+    notifications.success({
+      title: 'Featured on landing',
+      description: `${event.title} will appear in the homepage slider.`
+    })
+    await loadEvents()
+  }
+  catch {
+    notifications.error({ title: 'Could not feature this event.' })
+  }
+  finally {
+    actionLoadingId.value = null
+  }
+}
+
+async function handleUnfeature(event: Event) {
+  actionLoadingId.value = `${event.id}-unfeature`
+  try {
+    await eventsStore.unfeatureEvent(event.id)
+    notifications.success({ title: 'Removed from landing slider' })
+    await loadEvents()
+  }
+  catch {
+    notifications.error({ title: 'Could not unfeature this event.' })
+  }
+  finally {
+    actionLoadingId.value = null
+  }
+}
+
 async function handleApprove(event: Event) {
   actionLoadingId.value = `${event.id}-approve`
   try {
@@ -301,6 +334,8 @@ const paginationTo = computed(() => {
       @approve="handleApprove"
       @reject="handleReject"
       @delete="handleDelete"
+      @feature="handleFeature"
+      @unfeature="handleUnfeature"
     />
 
     <div class="mt-6">

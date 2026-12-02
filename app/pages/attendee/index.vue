@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import RecentActivityCard from '~/components/dashboard/RecentActivityCard.vue'
 import AppButton from '~/components/ui/AppButton.vue'
-import { getEventCoverImageUrl } from '~/utils/eventImage'
+import { getEventListingImageUrl } from '~/utils/eventImage'
 import { watch } from 'vue'
 import type { Event, Ticket } from '~/types'
 
@@ -82,8 +82,8 @@ const upcomingEvents = computed(() => {
       location: location || '—',
       time: `${startDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })} – ${endDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })}`,
       isSaved: Boolean(event.is_saved) || eventsStore.isEventSaved(event.id),
-      image: getEventCoverImageUrl(
-        event.cover_image,
+      image: getEventListingImageUrl(
+        event,
         String(config.public.apiBase ?? ''),
         `${config.public.appBase}/images/defaults/events-0.png`,
       ),
@@ -367,7 +367,7 @@ onNuxtReady(() => {
 
         <div v-if="!dashboardReady" class="grid gap-4 sm:grid-cols-2">
           <div v-for="n in 4" :key="n" class="rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-pulse">
-            <div class="aspect-16/10 bg-slate-200 dark:bg-slate-800" />
+            <div class="aspect-square bg-slate-200 dark:bg-slate-800" />
             <div class="p-4 space-y-2">
               <div class="h-4 bg-slate-200 dark:bg-slate-800 rounded w-3/4" />
               <div class="h-3 bg-slate-200 dark:bg-slate-800 rounded w-1/2" />
@@ -382,7 +382,7 @@ onNuxtReady(() => {
             class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 flex flex-col"
           >
             <NuxtLink :to="`/attendee/events/${event.id}`" class="flex flex-col flex-1">
-              <div class="relative aspect-16/10 overflow-hidden shrink-0">
+              <div class="relative aspect-square overflow-hidden shrink-0">
                 <img
                   :src="event.image"
                   :alt="event.title"
