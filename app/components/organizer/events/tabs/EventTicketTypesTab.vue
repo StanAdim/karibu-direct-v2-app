@@ -2,15 +2,16 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import AppButton from '~/components/ui/AppButton.vue'
 import ConfirmModal from '~/components/common/ConfirmModal.vue'
-import type { TicketType } from '~/stores/ticket_types'
+import type { TicketType } from '~/types'
 
 const props = withDefaults(
   defineProps<{
     eventId: string
     ticketTypes: TicketType[]
     loading?: boolean
+    canEdit?: boolean
   }>(),
-  { loading: false }
+  { loading: false, canEdit: true }
 )
 
 const emit = defineEmits<{
@@ -138,6 +139,7 @@ function confirmDelete() {
           Refresh
         </AppButton>
         <AppButton
+          v-if="canEdit"
           icon="add"
           class="shrink-0 self-start !px-8 !py-3.5 !text-sm !font-bold !shadow-xl !shadow-primary-500/30 lg:self-auto"
           @click="emit('add')"
@@ -196,7 +198,7 @@ function confirmDelete() {
         title="No ticket types yet"
         description="Add your first ticket type to start selling tickets."
       >
-        <template #actions>
+        <template v-if="canEdit" #actions>
           <AppButton icon="add" @click="emit('add')">
             Add Ticket Type
           </AppButton>
@@ -253,7 +255,7 @@ function confirmDelete() {
               </div>
             </div>
 
-            <div class="flex items-center gap-2 lg:justify-end">
+            <div v-if="canEdit" class="flex items-center gap-2 lg:justify-end">
               <AppButton
                 color="neutral"
                 size="sm"

@@ -151,9 +151,11 @@ const alignmentClasses = {
 
             <th
               v-if="$slots['row-actions'] || $slots['header-actions']"
-              class="w-12 px-3 py-2"
+              class="w-16 px-3 py-2 text-right text-sm font-semibold text-gray-900 dark:text-white"
             >
-              <slot name="header-actions" />
+              <slot name="header-actions">
+                Action
+              </slot>
             </th>
           </tr>
         </thead>

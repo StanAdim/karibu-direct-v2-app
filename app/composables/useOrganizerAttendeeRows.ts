@@ -4,8 +4,7 @@ import {
   flattenParticipantsFromRegistrations,
   organizerTicketSourceToEventTicketType
 } from '~/types'
-import type { TicketType as EventTicketType } from '~/types/event'
-import type { TicketType as OrganizerTicketTypeRow } from '~/stores/ticket_types'
+import type { TicketType } from '~/types'
 
 /**
  * Maps organizer ticket-type rows + event registrations into attendee table rows.
@@ -13,10 +12,10 @@ import type { TicketType as OrganizerTicketTypeRow } from '~/stores/ticket_types
  */
 export function useOrganizerAttendeeRows(
   registrations: Ref<Registration[]>,
-  organizerTicketTypes: Ref<OrganizerTicketTypeRow[]>
+  organizerTicketTypes: Ref<TicketType[]>
 ) {
   const ticketTypeMap = computed(() => {
-    const m = new Map<string, EventTicketType>()
+    const m = new Map<string, TicketType>()
     for (const t of organizerTicketTypes.value) {
       if (!t.id)
         continue

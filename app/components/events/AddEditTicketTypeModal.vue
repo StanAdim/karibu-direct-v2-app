@@ -2,7 +2,8 @@
 import { computed, reactive, watch } from 'vue'
 import AppModal from '~/components/common/AppModal.vue'
 import AppButton from '~/components/ui/AppButton.vue'
-import type { TicketType, TicketTypeStatus, TicketTypeUpsertInput } from '~/stores/ticket_types'
+import type { TicketType, TicketTypeStatus } from '~/types'
+import type { TicketTypeUpsertInput } from '~/stores/ticket_types'
 
 const props = defineProps<{
   modelValue: boolean

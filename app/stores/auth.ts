@@ -30,7 +30,10 @@ export const useAuthStore = defineStore('auth', () => {
 
   const userRole = computed<UserRole | null>(() => resolvePrimaryUserRole())
 
-  const isAdmin = computed<boolean>(() => resolvePrimaryUserRole() === 'Admin')
+  const isAdmin = computed<boolean>(() => {
+    if (user.value?.is_admin) return true
+    return resolvePrimaryUserRole() === 'Admin'
+  })
 
   const isOrganizer = computed<boolean>(() => resolvePrimaryUserRole() === 'Organizer')
 
@@ -183,11 +186,14 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   const getDefaultRoute = (): string => {
+    if (user.value?.is_admin || resolvePrimaryUserRole() === 'Admin') {
+      return '/admin/dashboard'
+    }
     const role = resolvePrimaryUserRole()
     if (!role) return '/'
     switch (role) {
       case 'Admin':
-        return '/admin'
+        return '/admin/dashboard'
       case 'Organizer':
         return '/organizer/dashboard'
       case 'Attendee':

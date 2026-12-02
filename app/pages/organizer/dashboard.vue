@@ -237,7 +237,9 @@ const eventBuckets = computed(() => ({
               <th class="px-4 py-2 text-xs font-bold text-slate-500 uppercase tracking-wider">
                 Status
               </th>
-              <th class="px-4 py-2 text-xs font-bold text-slate-500 uppercase tracking-wider" />
+              <th class="px-4 py-2 text-xs font-bold text-slate-500 uppercase tracking-wider text-right">
+                Action
+              </th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -301,12 +303,13 @@ const eventBuckets = computed(() => ({
                 </span>
               </td>
               <td class="px-4 py-2 text-right">
-                <NuxtLink
-                  :to="`/organizer/events/${event.id}`"
-                  class="text-primary-500 text-sm font-semibold hover:underline"
-                >
-                  Manage
-                </NuxtLink>
+                <TableRowActions
+                  :actions="[
+                    { label: 'Manage', icon: 'i-lucide-settings', to: `/organizer/events/${event.id}` },
+                    { label: 'Attendees', icon: 'i-lucide-users', to: `/organizer/events/${event.id}?tab=attendees` },
+                    { label: 'Analytics', icon: 'i-lucide-chart-line', to: `/organizer/events/${event.id}?tab=analytics` }
+                  ]"
+                />
               </td>
             </tr>
           </tbody>

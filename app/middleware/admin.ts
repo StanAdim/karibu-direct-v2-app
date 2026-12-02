@@ -6,7 +6,7 @@ export default defineNuxtRouteMiddleware(() => {
   }
 
   const primaryRole = authStore.user?.primary_role?.name
-  if (primaryRole !== 'Admin') {
+  if (primaryRole !== 'Admin' && !authStore.user?.is_admin) {
     const notifications = useNotifications()
     notifications.error({
       title: 'Access Denied',

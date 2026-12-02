@@ -92,7 +92,7 @@ function reviewerLabel(row: OrganizationProfile): string {
               Reviewed by
             </th>
             <th class="px-4 py-3 text-right">
-              Actions
+              Action
             </th>
           </tr>
         </thead>
@@ -137,14 +137,11 @@ function reviewerLabel(row: OrganizationProfile): string {
               class="px-4 py-3 text-right"
               @click.stop
             >
-              <AppButton
-                size="sm"
-                color="neutral"
-                type="button"
-                @click="emit('rowClick', row)"
-              >
-                Open
-              </AppButton>
+              <TableRowActions
+                :actions="[
+                  { label: 'Open', icon: 'i-lucide-eye', onSelect: () => emit('rowClick', row) }
+                ]"
+              />
             </td>
           </tr>
           <tr v-if="!loading && rows.length === 0">

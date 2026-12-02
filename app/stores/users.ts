@@ -2,15 +2,16 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import type {
   ActivityLog,
-  PaginatedResponse,
   User,
-  UserCreateInput,
+  UserAdminCreateInput,
+  UserDirectoryStats,
   UserRole,
   UserStatus,
   UserUpdateInput
 } from '~/types'
 import { useApi } from '~/composables/useApi'
-import { unwrapList } from '~/utils/unwrapApiResource'
+import { unwrapList, unwrapResource } from '~/utils/unwrapApiResource'
+import { extractPaginatedRows, normalizePagedMeta, toFiniteNumber } from '~/utils/pagination'
 
 interface UsersState {
   users: User[]
@@ -81,33 +82,28 @@ export const useUsersStore = defineStore('users', () => {
     filters.value = userFilters || {}
 
     try {
-      const toFiniteNumber = (value: unknown, fallback: number): number => {
-        const num = typeof value === 'number' ? value : Number(value)
-        return Number.isFinite(num) ? num : fallback
-      }
-
       const safePage = toFiniteNumber(pagination.value.page, 1)
       const safePerPage = toFiniteNumber(pagination.value.per_page, 10)
 
       const params = new URLSearchParams()
 
       params.append('page', String(safePage))
+      params.append('size', String(safePerPage))
       params.append('per_page', String(safePerPage))
 
       if (userFilters?.role) params.append('role', userFilters.role)
       if (userFilters?.status) params.append('status', userFilters.status)
       if (userFilters?.search) params.append('search', userFilters.search)
 
-      const response = await api.get<PaginatedResponse<User>>(`/users/?${params.toString()}`)
-
-      users.value = response.data
-      const meta = response.meta as Record<string, unknown>
-      pagination.value = {
-        total: toFiniteNumber(meta?.total, pagination.value.total),
-        page: toFiniteNumber(meta?.page ?? meta?.current_page, safePage),
-        per_page: toFiniteNumber(meta?.per_page ?? meta?.perPage, safePerPage),
-        last_page: toFiniteNumber(meta?.last_page ?? meta?.lastPage, 1)
-      }
+      const raw = await api.get<unknown>(`/users/?${params.toString()}`)
+      const { rows, meta } = extractPaginatedRows<User>(raw)
+      users.value = rows
+      pagination.value = normalizePagedMeta(meta, {
+        total: pagination.value.total,
+        page: safePage,
+        per_page: safePerPage,
+        last_page: pagination.value.last_page
+      })
     }
     finally {
       loading.value = false
@@ -118,7 +114,7 @@ export const useUsersStore = defineStore('users', () => {
     loading.value = true
 
     try {
-      const user = await api.get<User>(`/users/${id}`)
+      const user = unwrapResource<User>(await api.get<User | { data: User }>(`/users/${id}`))
 
       currentUser.value = user
       return user
@@ -230,11 +226,29 @@ export const useUsersStore = defineStore('users', () => {
     }
   }
 
-  const createUser = async (input: UserCreateInput): Promise<User> => {
+  const fetchDirectoryStats = async (days = 30): Promise<UserDirectoryStats> => {
+    const raw = await api.get<UserDirectoryStats | { data: UserDirectoryStats }>(
+      `/users/stats?days=${days}`,
+      { suppressErrorToast: true }
+    )
+    return unwrapResource<UserDirectoryStats>(raw)
+  }
+
+  const createUser = async (input: UserAdminCreateInput): Promise<User> => {
     loading.value = true
 
     try {
-      const user = await api.post<User>('/users', input)
+      const user = unwrapResource<User>(await api.post<User | { data: User }>('/users/', {
+        email: input.email,
+        password: input.password,
+        first_name: input.first_name,
+        last_name: input.last_name,
+        phone: input.phone,
+        role_id: input.role_id,
+        is_verified: input.is_verified,
+        is_admin: input.is_admin,
+        status: input.status
+      }))
 
       users.value.unshift(user)
       return user
@@ -244,22 +258,33 @@ export const useUsersStore = defineStore('users', () => {
     }
   }
 
+  const applyUser = (user: User): User => {
+    const index = users.value.findIndex(u => u.id === user.id)
+    if (index !== -1) {
+      users.value[index] = user
+    }
+    if (currentUser.value?.id === user.id) {
+      currentUser.value = user
+    }
+    return user
+  }
+
   const updateUser = async (id: string, input: UserUpdateInput): Promise<User> => {
     loading.value = true
 
     try {
-      const user = await api.patch<User>(`/users/${id}`, input)
-
-      const index = users.value.findIndex(u => u.id === id)
-      if (index !== -1) {
-        users.value[index] = user
-      }
-
-      if (currentUser.value?.id === id) {
-        currentUser.value = user
-      }
-
-      return user
+      const user = unwrapResource<User>(
+        await api.put<User | { data: User }>(`/users/${id}/admin`, {
+          first_name: input.first_name,
+          last_name: input.last_name,
+          phone: input.phone,
+          status: input.status,
+          is_active: input.is_active,
+          is_admin: input.is_admin,
+          is_verified: input.is_verified
+        })
+      )
+      return applyUser(user)
     }
     finally {
       loading.value = false
@@ -284,11 +309,21 @@ export const useUsersStore = defineStore('users', () => {
   }
 
   const suspendUser = async (id: string): Promise<User> => {
-    return updateUser(id, { status: 'suspended' })
+    return updateUser(id, { status: 'suspended', is_active: false })
   }
 
   const activateUser = async (id: string): Promise<User> => {
-    return updateUser(id, { status: 'active' })
+    const user = unwrapResource<User>(
+      await api.post<User | { data: User }>(`/users/${id}/activate`)
+    )
+    return applyUser(user)
+  }
+
+  const deactivateUser = async (id: string): Promise<User> => {
+    const user = unwrapResource<User>(
+      await api.post<User | { data: User }>(`/users/${id}/deactivate`)
+    )
+    return applyUser(user)
   }
 
   const setPage = (page: number): void => {
@@ -315,15 +350,10 @@ export const useUsersStore = defineStore('users', () => {
    */
   const assignUserRole = async (userId: string, roleId: string): Promise<User> => {
     await api.post(`/users/${userId}/roles/${roleId}`, undefined, { suppressErrorToast: true })
-    const user = await api.get<User>(`/users/${userId}`, { suppressErrorToast: true })
-    const index = users.value.findIndex(u => u.id === userId)
-    if (index !== -1) {
-      users.value[index] = user
-    }
-    if (currentUser.value?.id === userId) {
-      currentUser.value = user
-    }
-    return user
+    const user = unwrapResource<User>(
+      await api.get<User | { data: User }>(`/users/${userId}`, { suppressErrorToast: true })
+    )
+    return applyUser(user)
   }
 
   /**
@@ -332,15 +362,10 @@ export const useUsersStore = defineStore('users', () => {
    */
   const setUserPrimaryRole = async (userId: string, roleId: string): Promise<User> => {
     await api.put(`/users/${userId}/primary-role`, { role_id: roleId }, { suppressErrorToast: true })
-    const user = await api.get<User>(`/users/${userId}`, { suppressErrorToast: true })
-    const index = users.value.findIndex(u => u.id === userId)
-    if (index !== -1) {
-      users.value[index] = user
-    }
-    if (currentUser.value?.id === userId) {
-      currentUser.value = user
-    }
-    return user
+    const user = unwrapResource<User>(
+      await api.get<User | { data: User }>(`/users/${userId}`, { suppressErrorToast: true })
+    )
+    return applyUser(user)
   }
 
   return {
@@ -363,6 +388,7 @@ export const useUsersStore = defineStore('users', () => {
     // Actions
     fetchUsers,
     fetchUser,
+    fetchDirectoryStats,
     fetchUserActivityLogs,
     fetchUserActivityLogsPaginated,
     createUser,
@@ -370,6 +396,7 @@ export const useUsersStore = defineStore('users', () => {
     deleteUser,
     suspendUser,
     activateUser,
+    deactivateUser,
     setPage,
     setPerPage,
     clearCurrentUser,

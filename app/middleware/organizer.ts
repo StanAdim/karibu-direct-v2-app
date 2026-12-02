@@ -21,7 +21,7 @@ export default defineNuxtRouteMiddleware(() => {
 function getDefaultRouteForRole(primaryRole?: string): string {
   switch (primaryRole) {
     case 'Admin':
-      return '/admin'
+      return '/admin/dashboard'
     case 'Attendee':
       return '/attendee'
     default:

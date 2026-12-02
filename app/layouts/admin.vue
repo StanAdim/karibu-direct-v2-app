@@ -12,6 +12,7 @@ const isDark = useDark()
 const adminHeaderSearch = useState<string>('adminHeaderSearch', () => '')
 
 const brandName = computed(() => config.public.appName || 'KaribuDirect')
+const adminDashboardPath = '/admin/dashboard'
 
 watch(
   () => route.path,
@@ -24,6 +25,9 @@ watch(
       || path.startsWith('/admin/settings')
       || path.startsWith('/admin/profile')
       || path.startsWith('/admin/organizer-applications')
+      || path.startsWith('/admin/activity')
+      || path.startsWith('/admin/registrations')
+      || path.startsWith('/admin/health')
     if (!keepSearch) {
       adminHeaderSearch.value = ''
     }
@@ -49,18 +53,35 @@ const headerSearchPlaceholder = computed(() => {
   if (route.path.startsWith('/admin/roles')) {
     return 'Search roles...'
   }
-  return 'Search platform data...'
+  if (route.path.startsWith('/admin/activity')) {
+    return 'Filter audit actions...'
+  }
+  if (route.path.startsWith('/admin/registrations')) {
+    return 'Search tickets, attendees, events...'
+  }
+  return 'Search users, events, applications...'
 })
 
-const navigationItems = [
-  { label: 'Dashboard', icon: 'i-lucide-layout-dashboard', to: '/admin' },
-  { label: 'Users', icon: 'i-lucide-users', to: '/admin/users' },
-  { label: 'Events', icon: 'i-lucide-calendar', to: '/admin/events' },
-  { label: 'Organizer Applications', icon: 'i-lucide-building-2', to: '/admin/organizer-applications' },
-  { label: 'Finances', icon: 'i-lucide-wallet', to: '/admin/analytics' },
-  { label: 'Roles', icon: 'i-lucide-check', to: '/admin/roles' },
-  { label: 'System Settings', icon: 'i-lucide-settings', to: '/admin/settings' }
-]
+const adminStore = useAdminStore()
+
+const navigationItems = computed(() => [
+  { label: 'Dashboard', icon: 'i-lucide-layout-dashboard', to: adminDashboardPath, badge: 0 },
+  { label: 'Users', icon: 'i-lucide-users', to: '/admin/users', badge: 0 },
+  { label: 'Events', icon: 'i-lucide-calendar', to: '/admin/events', badge: adminStore.overview.pending_draft_events },
+  { label: 'Organizer Applications', icon: 'i-lucide-building-2', to: '/admin/organizer-applications', badge: adminStore.overview.pending_organizer_applications },
+  { label: 'Finances', icon: 'i-lucide-wallet', to: '/admin/analytics', badge: adminStore.overview.pending_payments },
+  { label: 'Registrations', icon: 'i-lucide-ticket', to: '/admin/registrations', badge: 0 },
+  { label: 'Audit log', icon: 'i-lucide-history', to: '/admin/activity', badge: 0 },
+  { label: 'Roles', icon: 'i-lucide-shield-check', to: '/admin/roles', badge: 0 },
+  { label: 'Health', icon: 'i-lucide-activity', to: '/admin/health', badge: adminStore.settings?.maintenance_mode ? 1 : 0 },
+  { label: 'System Settings', icon: 'i-lucide-settings', to: '/admin/settings', badge: 0 }
+])
+
+onMounted(() => {
+  void adminStore.fetchOverview()
+  void adminStore.fetchSettings()
+  void adminStore.fetchNotifications()
+})
 
 const userMenuItems = computed(() => [
   [{
@@ -89,15 +110,15 @@ const userMenuItems = computed(() => [
 ])
 
 const moderatorSubtitle = computed(() => {
+  if (user.value?.is_admin || user.value?.primary_role?.name === 'Admin') return 'Administrator'
   const role = user.value?.primary_role?.name
-  if (role === 'Admin') return 'Senior moderator'
   if (role === 'Organizer') return 'Organizer'
   return 'Team member'
 })
 
 function isActiveRoute(path: string): boolean {
-  if (path === '/admin') {
-    return route.path === '/admin'
+  if (path === adminDashboardPath) {
+    return route.path === adminDashboardPath || route.path === '/admin'
   }
   return route.path === path || route.path.startsWith(`${path}/`)
 }
@@ -128,7 +149,7 @@ function toggleColorMode() {
     >
       <div class="px-4 pb-4 pt-6">
         <NuxtLink
-          to="/admin"
+          :to="adminDashboardPath"
           class="block"
           @click="closeMobileSidebar"
         >
@@ -159,7 +180,13 @@ function toggleColorMode() {
             :size="20"
             class="opacity-90"
           />
-          {{ item.label }}
+          <span class="min-w-0 flex-1 truncate">{{ item.label }}</span>
+          <span
+            v-if="item.badge"
+            class="ml-auto inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-bold text-white"
+          >
+            {{ item.badge > 99 ? '99+' : item.badge }}
+          </span>
         </NuxtLink>
       </nav>
 
@@ -185,7 +212,7 @@ function toggleColorMode() {
 
         <div class="flex flex-col gap-1 border-t border-slate-100 pt-2 dark:border-slate-800">
           <a
-            href="mailto:support@karibudirect.com"
+            :href="`mailto:${adminStore.settings?.support_email || 'support@karibudirect.com'}`"
             class="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
           >
             <AppLucideIcon
@@ -228,30 +255,11 @@ function toggleColorMode() {
           </div>
 
           <div class="min-w-0 flex-1">
-            <AppSearchInput
-              v-model="adminHeaderSearch"
-              :placeholder="headerSearchPlaceholder"
-              class="w-full max-w-2xl"
-            />
+            <AdminHeaderSearch :placeholder="headerSearchPlaceholder" />
           </div>
 
           <div class="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
-            <div class="relative">
-              <button
-                type="button"
-                class="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                aria-label="Notifications"
-              >
-                <AppLucideIcon
-                  name="i-lucide-bell"
-                  :size="22"
-                />
-              </button>
-              <span
-                class="pointer-events-none absolute right-1 top-1 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-900"
-                aria-hidden="true"
-              />
-            </div>
+            <AdminNotificationsMenu />
 
             <button
               type="button"
@@ -288,6 +296,16 @@ function toggleColorMode() {
         </div>
       </header>
 
+      <div
+        v-if="adminStore.settings?.maintenance_mode"
+        class="border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/40 dark:text-amber-200 sm:px-6"
+      >
+        Maintenance mode is on. Non-admin checkout is paused.
+        <NuxtLink
+          to="/admin/health"
+          class="ml-2 font-bold underline"
+        >Manage</NuxtLink>
+      </div>
       <main class="min-h-[calc(100vh-5rem)] px-4 py-6 sm:px-5 lg:px-8 lg:py-8">
         <slot />
       </main>

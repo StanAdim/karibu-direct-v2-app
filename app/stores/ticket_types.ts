@@ -1,26 +1,8 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { useApi } from '~/composables/useApi'
+import type { TicketType, TicketTypeStatus } from '~/types'
 import { unwrapList, unwrapResource } from '~/utils/unwrapApiResource'
-
-export type TicketTypeStatus = 'available' | 'unavailable' | 'sold_out' | 'hidden' | string
-
-export type TicketType = {
-  id: string
-  event_id?: string
-  name: string
-  description?: string | null
-  price: number
-  currency: string
-  quantity: number
-  max_per_order: number
-  sales_start?: string | null
-  sales_end?: string | null
-  status: TicketTypeStatus
-  deleted_at?: string | null
-  created_at?: string
-  updated_at?: string
-}
 
 export type TicketTypeUpsertInput = {
   name: string
@@ -44,6 +26,8 @@ function asTicketType(raw: unknown): TicketType {
     price: typeof r.price === 'number' ? r.price : Number(r.price ?? 0),
     currency: String(r.currency ?? 'USD'),
     quantity: typeof r.quantity === 'number' ? r.quantity : Number(r.quantity ?? 0),
+    sold_count: typeof r.sold_count === 'number' ? r.sold_count : Number(r.sold_count ?? 0),
+    reserved_count: typeof r.reserved_count === 'number' ? r.reserved_count : undefined,
     max_per_order: typeof r.max_per_order === 'number' ? r.max_per_order : Number(r.max_per_order ?? 10),
     sales_start: (r.sales_start as string | null | undefined) ?? null,
     sales_end: (r.sales_end as string | null | undefined) ?? null,

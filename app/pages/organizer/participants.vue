@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, ref } from 'vue'
 import type { Participant, ParticipantStatus } from '~/types'
 import { getParticipantFullName } from '~/types'
 import AppButton from '~/components/ui/AppButton.vue'
@@ -18,21 +18,6 @@ const notifications = useNotifications()
 const searchQuery = ref('')
 const selectedStatus = ref<ParticipantStatus | 'all'>('all')
 const loading = ref(false)
-const openMenuParticipantId = ref<string | null>(null)
-
-function closeMenus() {
-  openMenuParticipantId.value = null
-}
-
-function onDocumentClick(e: MouseEvent) {
-  const el = e.target as HTMLElement
-  if (!el.closest('[data-participant-menu-root]')) {
-    closeMenus()
-  }
-}
-
-onMounted(() => document.addEventListener('click', onDocumentClick))
-onUnmounted(() => document.removeEventListener('click', onDocumentClick))
 
 const participants = ref<Participant[]>([
   {
@@ -132,7 +117,6 @@ const stats = computed(() => ({
 async function checkInParticipant(participant: Participant) {
   participant.status = 'checked_in'
   participant.checked_in_at = new Date().toISOString()
-  closeMenus()
   notifications.success(`${getParticipantFullName(participant)} checked in`)
 }
 
@@ -278,7 +262,7 @@ function formatDate(dateString: string): string {
               Registered
             </th>
             <th class="px-4 py-3 text-right text-sm font-semibold text-gray-900 dark:text-white">
-              Actions
+              Action
             </th>
           </tr>
         </thead>
@@ -354,78 +338,19 @@ function formatDate(dateString: string): string {
             </td>
 
             <td class="px-4 py-4 text-right">
-              <div class="flex items-center justify-end gap-2">
-                <AppButton
-                  v-if="participant.status !== 'checked_in' && participant.status !== 'cancelled'"
-                  size="sm"
-                  color="success"
-                  icon="check"
-                  class="!px-3 !py-1.5 !text-xs"
-                  @click="checkInParticipant(participant)"
-                >
-                  Check In
-                </AppButton>
-
-                <div
-                  data-participant-menu-root
-                  class="relative inline-flex justify-end"
-                >
-                  <button
-                    type="button"
-                    class="rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800"
-                    aria-label="Row actions"
-                    @click.stop="openMenuParticipantId = openMenuParticipantId === participant.id ? null : participant.id"
-                  >
-                    <AppLucideIcon
-                      name="i-lucide-more-horizontal"
-                      :size="20"
-                    />
-                  </button>
-                  <div
-                    v-if="openMenuParticipantId === participant.id"
-                    class="absolute right-0 top-full z-30 mt-1 w-48 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-slate-900"
-                    role="menu"
-                    @click.stop
-                  >
-                    <button
-                      type="button"
-                      role="menuitem"
-                      class="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
-                      @click="closeMenus()"
-                    >
-                      <AppLucideIcon
-                        name="i-lucide-eye"
-                        :size="16"
-                      />
-                      View Details
-                    </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      class="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
-                      @click="closeMenus()"
-                    >
-                      <AppLucideIcon
-                        name="i-lucide-pencil"
-                        :size="16"
-                      />
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      class="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30"
-                      @click="closeMenus()"
-                    >
-                      <AppLucideIcon
-                        name="i-lucide-x"
-                        :size="16"
-                      />
-                      Cancel Registration
-                    </button>
-                  </div>
-                </div>
-              </div>
+              <TableRowActions
+                :actions="[
+                  {
+                    label: 'Check in',
+                    icon: 'check',
+                    disabled: participant.status === 'checked_in' || participant.status === 'cancelled',
+                    onSelect: () => checkInParticipant(participant)
+                  },
+                  { label: 'View details', icon: 'i-lucide-eye', onSelect: () => notifications.info('Participant details coming soon.') },
+                  { label: 'Edit', icon: 'i-lucide-pencil', onSelect: () => notifications.info('Editing participants is coming soon.') },
+                  { label: 'Cancel registration', icon: 'i-lucide-x', danger: true, onSelect: () => notifications.info('Cancel registration is coming soon.') }
+                ]"
+              />
             </td>
           </tr>
         </tbody>

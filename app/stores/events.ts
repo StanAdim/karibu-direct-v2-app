@@ -1,7 +1,10 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import type {
+  AdminEventEditArea,
   Event,
+  EventAdminEditAccess,
+  EventAdminEditRequest,
   EventCreateInput,
   EventFilters,
   EventStats,
@@ -407,6 +410,37 @@ export const useEventsStore = defineStore('events', () => {
     }
   }
 
+  const fetchPlatformStats = async (): Promise<{
+    total: number
+    draft: number
+    published: number
+    cancelled: number
+    completed: number
+    archived: number
+  } | null> => {
+    try {
+      const raw = await api.get<{
+        total: number
+        draft: number
+        published: number
+        cancelled: number
+        completed: number
+        archived: number
+      } | { data: {
+        total: number
+        draft: number
+        published: number
+        cancelled: number
+        completed: number
+        archived: number
+      } }>('/events/platform-stats', { suppressErrorToast: true })
+      return unwrapResource(raw)
+    }
+    catch {
+      return null
+    }
+  }
+
   const fetchEventStats = async (eventId: string): Promise<EventStats | null> => {
     try {
       const raw = await api.get<EventStats | { data: EventStats }>(`/events/${eventId}/stats`)
@@ -523,6 +557,84 @@ export const useEventsStore = defineStore('events', () => {
     pagination.value.page = 1
   }
 
+  const fetchEventEditAccess = async (eventId: string): Promise<EventAdminEditAccess | null> => {
+    try {
+      const raw = await api.get<EventAdminEditAccess | { data: EventAdminEditAccess }>(
+        `/events/${eventId}/edit-access`,
+        { suppressErrorToast: true }
+      )
+      return unwrapResource<EventAdminEditAccess>(raw)
+    }
+    catch {
+      return null
+    }
+  }
+
+  const fetchEventEditRequests = async (eventId: string): Promise<EventAdminEditRequest[]> => {
+    try {
+      const raw = await api.get<EventAdminEditRequest[] | { data: EventAdminEditRequest[] }>(
+        `/events/${eventId}/edit-requests`,
+        { suppressErrorToast: true }
+      )
+      const data = unwrapResource<EventAdminEditRequest[]>(raw)
+      return Array.isArray(data) ? data : []
+    }
+    catch {
+      return []
+    }
+  }
+
+  const fetchOrganizerEditRequests = async (): Promise<EventAdminEditRequest[]> => {
+    try {
+      const raw = await api.get<EventAdminEditRequest[] | { data: EventAdminEditRequest[] }>(
+        '/organizer/event-edit-requests',
+        { suppressErrorToast: true }
+      )
+      const data = unwrapResource<EventAdminEditRequest[]>(raw)
+      return Array.isArray(data) ? data : []
+    }
+    catch {
+      return []
+    }
+  }
+
+  const createEventEditRequest = async (
+    eventId: string,
+    payload: { areas: AdminEventEditArea[], message?: string }
+  ): Promise<EventAdminEditRequest> => {
+    const raw = await api.post<EventAdminEditRequest | { data: EventAdminEditRequest }>(
+      `/events/${eventId}/edit-requests`,
+      payload
+    )
+    return unwrapResource<EventAdminEditRequest>(raw)
+  }
+
+  const reviewEventEditRequest = async (
+    eventId: string,
+    requestId: string,
+    payload: { action: 'grant' | 'deny', granted_areas?: AdminEventEditArea[], note?: string }
+  ): Promise<EventAdminEditRequest> => {
+    const raw = await api.post<EventAdminEditRequest | { data: EventAdminEditRequest }>(
+      `/events/${eventId}/edit-requests/${requestId}/review`,
+      payload
+    )
+    return unwrapResource<EventAdminEditRequest>(raw)
+  }
+
+  const revokeEventEditRequest = async (eventId: string, requestId: string): Promise<EventAdminEditRequest> => {
+    const raw = await api.post<EventAdminEditRequest | { data: EventAdminEditRequest }>(
+      `/events/${eventId}/edit-requests/${requestId}/revoke`
+    )
+    return unwrapResource<EventAdminEditRequest>(raw)
+  }
+
+  const cancelEventEditRequest = async (eventId: string, requestId: string): Promise<EventAdminEditRequest> => {
+    const raw = await api.post<EventAdminEditRequest | { data: EventAdminEditRequest }>(
+      `/events/${eventId}/edit-requests/${requestId}/cancel`
+    )
+    return unwrapResource<EventAdminEditRequest>(raw)
+  }
+
   return {
     // State
     events,
@@ -554,6 +666,7 @@ export const useEventsStore = defineStore('events', () => {
     isSavingEvent,
     fetchEvent,
     fetchEventStats,
+    fetchPlatformStats,
     createEvent,
     updateEvent,
     deleteEvent,
@@ -563,6 +676,13 @@ export const useEventsStore = defineStore('events', () => {
     setPage,
     setPerPage,
     clearCurrentEvent,
-    clearFilters
+    clearFilters,
+    fetchEventEditAccess,
+    fetchEventEditRequests,
+    fetchOrganizerEditRequests,
+    createEventEditRequest,
+    reviewEventEditRequest,
+    revokeEventEditRequest,
+    cancelEventEditRequest
   }
 })

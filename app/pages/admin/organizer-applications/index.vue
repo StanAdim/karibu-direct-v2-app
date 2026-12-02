@@ -8,6 +8,7 @@ definePageMeta({
 })
 
 const store = useOrganizerApplicationStore()
+const adminStore = useAdminStore()
 const router = useRouter()
 const adminHeaderSearch = useState<string>('adminHeaderSearch', () => '')
 
@@ -63,6 +64,7 @@ watch([statusTab, page, pageSize], () => {
 
 onMounted(() => {
   void load()
+  void adminStore.fetchOverview()
 })
 
 const sortedRows = computed(() => {
@@ -105,6 +107,28 @@ const pagination = computed(() => store.adminPagination)
           Search, filter, and review organization onboarding requests.
         </p>
       </div>
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-3">
+      <AdminStatCard
+        label="Pending + review"
+        :value="adminStore.overview.pending_organizer_applications"
+        icon="i-lucide-inbox"
+        hint="Needs a decision"
+        clickable
+        @click="statusTab = 'PENDING'"
+      />
+      <AdminStatCard
+        label="This page"
+        :value="sortedRows.length"
+        icon="i-lucide-list"
+        hint="Matching current filters"
+      />
+      <AdminStatCard
+        label="Total matching"
+        :value="pagination?.total ?? 0"
+        icon="i-lucide-building-2"
+      />
     </div>
 
     <div class="flex flex-wrap gap-2">

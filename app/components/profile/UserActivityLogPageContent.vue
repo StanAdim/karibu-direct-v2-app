@@ -5,12 +5,15 @@ import { computed, onMounted, ref, watch } from 'vue'
 const props = withDefaults(defineProps<{
   /** Initial and default rows per page (API `size` query). */
   defaultPageSize?: number
+  /** When set, load this user's stream instead of the signed-in account. */
+  userId?: string
 }>(), {
   defaultPageSize: 15
 })
 
 const usersStore = useUsersStore()
 const { user } = useAuth()
+const resolvedUserId = computed(() => props.userId || user.value?.id || '')
 
 const items = ref<ActivityLog[]>([])
 const page = ref(1)
@@ -115,8 +118,21 @@ function statusLabel(log: ActivityLog): string {
   return s ? formatEnumLikeLabel(s) : '—'
 }
 
+const notifications = useNotifications()
+
+function copyText(value: string, label: string): void {
+  if (!value || value === '—') {
+    notifications.info(`No ${label.toLowerCase()} to copy`)
+    return
+  }
+  void navigator.clipboard.writeText(value).then(
+    () => notifications.success(`${label} copied`),
+    () => notifications.error(`Could not copy ${label.toLowerCase()}`)
+  )
+}
+
 async function load(): Promise<void> {
-  const uid = user.value?.id
+  const uid = resolvedUserId.value
   if (!uid) {
     items.value = []
     total.value = 0
@@ -152,7 +168,7 @@ function goPage(p: number): void {
 onMounted(() => void load())
 
 watch(
-  () => user.value?.id,
+  resolvedUserId,
   (id) => {
     if (id) {
       page.value = 1
@@ -175,7 +191,7 @@ watch(perPage, () => {
           Activity log
         </h2>
         <p class="text-sm text-slate-500 dark:text-slate-400">
-          Signed actions and audit events for your account (newest first).
+          Signed actions and audit events (newest first).
         </p>
       </div>
       <div class="flex items-center gap-2">
@@ -289,7 +305,7 @@ watch(perPage, () => {
                 When
               </th>
               <th class="whitespace-nowrap px-5 py-3">
-                Action
+                Activity
               </th>
               <th class="whitespace-nowrap px-5 py-3">
                 Status
@@ -305,6 +321,9 @@ watch(perPage, () => {
               </th>
               <th class="min-w-[160px] px-5 py-3">
                 User agent
+              </th>
+              <th class="whitespace-nowrap px-5 py-3 text-right">
+                Action
               </th>
             </tr>
           </thead>
@@ -339,6 +358,14 @@ watch(perPage, () => {
               </td>
               <td class="max-w-[220px] px-5 py-3.5 text-xs text-slate-600 dark:text-slate-400">
                 <span class="line-clamp-2 break-all">{{ log.user_agent ? String(log.user_agent) : '—' }}</span>
+              </td>
+              <td class="whitespace-nowrap px-5 py-3.5 text-right">
+                <TableRowActions
+                  :actions="[
+                    { label: 'Copy metadata', icon: 'i-lucide-copy', onSelect: () => copyText(formatMeta(log.metadata), 'Metadata') },
+                    { label: 'Copy IP', icon: 'i-lucide-globe', onSelect: () => copyText(log.ip_address ? String(log.ip_address) : '', 'IP') }
+                  ]"
+                />
               </td>
             </tr>
           </tbody>

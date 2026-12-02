@@ -13,6 +13,23 @@ defineProps<{
   tickets: OverviewTicketRow[]
 }>()
 
+const route = useRoute()
+const notifications = useNotifications()
+
+function openTicketTypes(): void {
+  void navigateTo({
+    path: route.path,
+    query: { ...route.query, tab: 'ticket_types' }
+  })
+}
+
+function copyTicketName(name: string): void {
+  void navigator.clipboard.writeText(name).then(
+    () => notifications.success('Ticket name copied'),
+    () => notifications.error('Could not copy ticket name')
+  )
+}
+
 function formatMoney(amount: number, currency: string): string {
   try {
     return new Intl.NumberFormat(undefined, { style: 'currency', currency: currency.toUpperCase() }).format(amount)
@@ -75,6 +92,9 @@ function statusClass(status: string): string {
             <th class="pb-2 font-semibold">
               Status
             </th>
+            <th class="pb-2 text-right font-semibold">
+              Action
+            </th>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
@@ -102,6 +122,14 @@ function statusClass(status: string): string {
               >
                 {{ tt.status.replace(/_/g, ' ') }}
               </span>
+            </td>
+            <td class="py-2 text-right">
+              <TableRowActions
+                :actions="[
+                  { label: 'Manage tickets', icon: 'i-lucide-ticket', onSelect: openTicketTypes },
+                  { label: 'Copy name', icon: 'i-lucide-copy', onSelect: () => copyTicketName(tt.name) }
+                ]"
+              />
             </td>
           </tr>
         </tbody>

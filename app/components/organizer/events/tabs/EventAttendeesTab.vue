@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { refDebounced } from '@vueuse/core'
 import type { Participant } from '~/types'
 import { getParticipantFullName, getStatusLabel } from '~/types'
@@ -17,13 +17,15 @@ const props = withDefaults(
     eventRegistered?: number
     loadingRegistrations?: boolean
     registrationsError?: string
+    canEdit?: boolean
   }>(),
   {
     eventTitle: '',
     eventCapacity: undefined,
     eventRegistered: undefined,
     loadingRegistrations: false,
-    registrationsError: ''
+    registrationsError: '',
+    canEdit: true
   }
 )
 
@@ -41,7 +43,6 @@ const selectedPayment = ref<'all' | 'paid' | 'pending' | 'other'>('all')
 const selectedCheckIn = ref<'all' | 'checked_in' | 'not_checked_in'>('all')
 const currentPage = ref(1)
 const pageSize = 10
-const openMenuId = ref<string | null>(null)
 const detailParticipant = ref<Participant | null>(null)
 const detailOpen = computed({
   get: () => detailParticipant.value != null,
@@ -51,20 +52,6 @@ const detailOpen = computed({
   }
 })
 const checkInBusyId = ref<string | null>(null)
-
-function closeMenus() {
-  openMenuId.value = null
-}
-
-function onDocumentClick(e: MouseEvent) {
-  const el = e.target as HTMLElement
-  if (!el.closest('[data-attendee-menu-root]')) {
-    closeMenus()
-  }
-}
-
-onMounted(() => document.addEventListener('click', onDocumentClick))
-onUnmounted(() => document.removeEventListener('click', onDocumentClick))
 
 const ticketTypeOptions = computed(() => {
   const map = new Map<string, string>()
@@ -238,7 +225,6 @@ function goPage(p: number) {
 }
 
 async function copyEmail(email: string) {
-  closeMenus()
   try {
     await navigator.clipboard.writeText(email)
     notifications.success('Email copied')
@@ -314,12 +300,10 @@ function formatDateShort(iso: string): string {
 }
 
 function openDetail(p: Participant) {
-  closeMenus()
   detailParticipant.value = p
 }
 
 async function manualCheckIn(p: Participant) {
-  closeMenus()
   if (p.status === 'checked_in') {
     notifications.info('Already checked in')
     return
@@ -342,7 +326,6 @@ async function manualCheckIn(p: Participant) {
 }
 
 function resendTicketInfo(p: Participant) {
-  closeMenus()
   notifications.info({
     title: 'Resend ticket',
     description: `Ticket ${p.ticket.ticket_number}. Email delivery depends on your configured notifications and payment provider.`
@@ -543,9 +526,9 @@ function orderReference(p: Participant): string {
                 In
               </th>
               <th
-                class="min-w-[52px] px-6 py-4 text-right text-xs font-extrabold uppercase tracking-widest text-slate-500 dark:text-slate-400 sm:px-8"
+                class="min-w-[72px] px-6 py-4 text-right text-xs font-extrabold uppercase tracking-widest text-slate-500 dark:text-slate-400 sm:px-8"
               >
-                …
+                Action
               </th>
             </tr>
           </thead>
@@ -636,59 +619,19 @@ function orderReference(p: Participant): string {
                   </div>
                 </td>
                 <td class="px-6 py-4 text-right sm:px-8">
-                  <div
-                    data-attendee-menu-root
-                    class="relative inline-flex justify-end"
-                  >
-                    <button
-                      type="button"
-                      class="rounded-full p-2 text-slate-400 opacity-100 transition-opacity hover:bg-[#e8efff] sm:opacity-0 sm:group-hover:opacity-100 dark:hover:bg-slate-800"
-                      aria-label="Row actions"
-                      @click.stop="openMenuId = openMenuId === p.id ? null : p.id"
-                    >
-                      <AppLucideIcon name="more_vert" />
-                    </button>
-                    <div
-                      v-if="openMenuId === p.id"
-                      class="absolute right-0 top-full z-30 mt-1 w-56 overflow-hidden rounded-xl border border-slate-200/80 bg-white py-1 shadow-xl dark:border-slate-700 dark:bg-slate-900"
-                      role="menu"
-                      @click.stop
-                    >
-                      <button
-                        type="button"
-                        role="menuitem"
-                        class="flex w-full px-3 py-2.5 text-left text-sm text-slate-700 hover:bg-[#e8efff] dark:text-slate-200 dark:hover:bg-slate-800"
-                        @click="openDetail(p)"
-                      >
-                        View details
-                      </button>
-                      <button
-                        type="button"
-                        role="menuitem"
-                        class="flex w-full px-3 py-2.5 text-left text-sm text-slate-700 hover:bg-[#e8efff] disabled:opacity-50 dark:text-slate-200 dark:hover:bg-slate-800"
-                        :disabled="checkInBusyId === p.id || p.status === 'checked_in'"
-                        @click="manualCheckIn(p)"
-                      >
-                        {{ checkInBusyId === p.id ? 'Checking in…' : 'Manual check-in' }}
-                      </button>
-                      <button
-                        type="button"
-                        role="menuitem"
-                        class="flex w-full px-3 py-2.5 text-left text-sm text-slate-700 hover:bg-[#e8efff] dark:text-slate-200 dark:hover:bg-slate-800"
-                        @click="resendTicketInfo(p)"
-                      >
-                        Resend ticket info
-                      </button>
-                      <button
-                        type="button"
-                        role="menuitem"
-                        class="flex w-full px-3 py-2.5 text-left text-sm text-slate-700 hover:bg-[#e8efff] dark:text-slate-200 dark:hover:bg-slate-800"
-                        @click="copyEmail(p.email)"
-                      >
-                        Copy email
-                      </button>
-                    </div>
-                  </div>
+                  <TableRowActions
+                    :actions="[
+                      { label: 'View details', icon: 'i-lucide-eye', onSelect: () => openDetail(p) },
+                      {
+                        label: checkInBusyId === p.id ? 'Checking in…' : 'Manual check-in',
+                        icon: 'i-lucide-check',
+                        disabled: checkInBusyId === p.id || p.status === 'checked_in',
+                        onSelect: () => void manualCheckIn(p)
+                      },
+                      { label: 'Resend ticket info', icon: 'i-lucide-mail', onSelect: () => resendTicketInfo(p) },
+                      { label: 'Copy email', icon: 'i-lucide-copy', onSelect: () => void copyEmail(p.email) }
+                    ]"
+                  />
                 </td>
               </tr>
             </template>
@@ -890,6 +833,7 @@ function orderReference(p: Participant): string {
             Close
           </AppButton>
           <AppButton
+            v-if="canEdit"
             size="sm"
             :disabled="detailParticipant.status === 'checked_in'"
             @click="manualCheckIn(detailParticipant)"

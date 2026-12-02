@@ -7,8 +7,7 @@ import EventOrganizerCard from '~/components/organizer/events/overview/EventOrga
 import EventSettingsCard from '~/components/organizer/events/overview/EventSettingsCard.vue'
 import EventTicketTypesCompact from '~/components/organizer/events/overview/EventTicketTypesCompact.vue'
 import type { OverviewTicketRow } from '~/components/organizer/events/overview/EventTicketTypesCompact.vue'
-import type { TicketType as StoreTicketType } from '~/stores/ticket_types'
-import type { Event, TicketType as ApiTicketType } from '~/types'
+import type { Event, TicketType } from '~/types'
 import { getFullName } from '~/types'
 import { getEventCoverImageUrl } from '~/utils/eventImage'
 
@@ -21,12 +20,14 @@ const props = withDefaults(
     /** Fallback when `event.checkpoints_count` is absent from API payload */
     checkpointsCount?: number
     /** Organizer ticket-type cache (same source as Ticket Types tab); falls back to `event.ticket_types` */
-    ticketTypes?: StoreTicketType[] | ApiTicketType[]
+    ticketTypes?: TicketType[]
+    canEdit?: boolean
   }>(),
   {
     sessionsCount: 0,
     checkpointsCount: 0,
-    ticketTypes: undefined
+    ticketTypes: undefined,
+    canEdit: true
   }
 )
 
@@ -77,6 +78,13 @@ const venueLabel = computed(() => {
 })
 
 const config = useRuntimeConfig()
+
+const route = useRoute()
+
+const attendeesHref = computed(() => ({
+  path: route.path,
+  query: { ...route.query, tab: 'attendees' }
+}))
 
 const organizerCheckpointHref = computed(() => `/organizer/checkpoints?event_id=${props.event.id}`)
 
@@ -133,13 +141,11 @@ const descriptionBody = computed(() => {
 })
 
 const overviewTickets = computed<OverviewTicketRow[]>(() => {
-  const list: Array<StoreTicketType | ApiTicketType> = props.ticketTypes?.length
+  const list: TicketType[] = props.ticketTypes?.length
     ? props.ticketTypes
     : (props.event.ticket_types ?? [])
   return list.map((t) => {
-    const sold = typeof (t as ApiTicketType).sold_count === 'number'
-      ? (t as ApiTicketType).sold_count
-      : 0
+    const sold = typeof t.sold_count === 'number' ? t.sold_count : 0
     return {
       id: String(t.id),
       name: t.name,
@@ -216,6 +222,7 @@ const checkInSummary = computed(() => {
               {{ event.timezone }}
             </p>
             <AppButton
+              v-if="canEdit"
               size="sm"
               color="neutral"
               icon="edit"
@@ -383,6 +390,7 @@ const checkInSummary = computed(() => {
           </header>
           <div class="flex flex-col gap-2">
             <AppButton
+              v-if="canEdit"
               block
               size="sm"
               color="neutral"
@@ -396,11 +404,12 @@ const checkInSummary = computed(() => {
               size="sm"
               color="neutral"
               icon="group"
-              :to="`/organizer/events/${event.id}?tab=attendees`"
+              :to="attendeesHref"
             >
               View attendees
             </AppButton>
             <AppButton
+              v-if="canEdit"
               block
               size="sm"
               icon="qr_code_scanner"

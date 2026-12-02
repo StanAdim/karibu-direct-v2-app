@@ -1,13 +1,18 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, toRef, watch } from 'vue'
+import { computed, ref, toRef, watch } from 'vue'
 import { getSessionDuration, isSessionLive, type Session } from '~/types'
 import AppButton from '~/components/ui/AppButton.vue'
 import AppAvatar from '~/components/common/AppAvatar.vue'
 import { useSessionSchedule } from '~/composables/useSessionSchedule'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   sessions: Session[]
-}>()
+  canEdit?: boolean
+  canManageAttendees?: boolean
+}>(), {
+  canEdit: true,
+  canManageAttendees: true
+})
 
 const emit = defineEmits<{
   'schedule-session': []
@@ -25,26 +30,11 @@ const { confirm, isOpen, options, handleConfirm, handleCancel } = useConfirmDial
 
 const deleteLoading = ref(false)
 const sessionToDelete = ref<Session | null>(null)
-const openMenuId = ref<string | null>(null)
 const currentPage = ref(1)
 const pageSize = 8
 
 const sessionsRef = toRef(props, 'sessions')
 const { hasOverlap } = useSessionSchedule(sessionsRef)
-
-function closeMenus() {
-  openMenuId.value = null
-}
-
-function onDocumentClick(e: MouseEvent) {
-  const el = e.target as HTMLElement
-  if (!el.closest('[data-session-actions-root]')) {
-    closeMenus()
-  }
-}
-
-onMounted(() => document.addEventListener('click', onDocumentClick))
-onUnmounted(() => document.removeEventListener('click', onDocumentClick))
 
 const totalSessions = computed(() => props.sessions.length)
 
@@ -123,14 +113,7 @@ watch(
   }
 )
 
-watch(
-  () => props.sessions,
-  () => closeMenus(),
-  { deep: true }
-)
-
 async function handleDeleteSession(session: Session) {
-  closeMenus()
   sessionToDelete.value = session
   const ok = await confirm({
     title: 'Delete session',
@@ -270,6 +253,7 @@ function formatSessionTypeLabel(session: Session): string {
           Filter
         </button>
         <AppButton
+          v-if="canEdit"
           color="neutral"
           size="sm"
           icon="calendar_month"
@@ -279,6 +263,7 @@ function formatSessionTypeLabel(session: Session): string {
           Schedule
         </AppButton>
         <AppButton
+          v-if="canEdit"
           size="sm"
           icon="add"
           class="!px-6 !py-2.5 !font-bold !shadow-xl !shadow-primary-500/30"
@@ -401,7 +386,7 @@ function formatSessionTypeLabel(session: Session): string {
               <th
                 class="px-6 py-4 text-right text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400 sm:px-8"
               >
-                Actions
+                Action
               </th>
             </tr>
           </thead>
@@ -488,75 +473,24 @@ function formatSessionTypeLabel(session: Session): string {
                 </span>
               </td>
               <td class="px-6 py-5 text-right sm:px-8">
-                <div
-                  data-session-actions-root
-                  class="relative flex items-center justify-end gap-1"
-                >
-                  <button
-                    type="button"
-                    class="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition hover:bg-primary-500/10 hover:text-primary-600 dark:hover:text-primary-400"
-                    aria-label="Edit session"
-                    @click.stop="closeMenus(); emit('edit-session', session)"
-                  >
-                    <AppLucideIcon name="edit" class="text-lg" />
-                  </button>
-                  <button
-                    type="button"
-                    class="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400"
-                    aria-label="Delete session"
-                    @click.stop="closeMenus(); void handleDeleteSession(session)"
-                  >
-                    <AppLucideIcon name="delete" class="text-lg" />
-                  </button>
-                  <div class="relative">
-                    <button
-                      type="button"
-                      class="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 dark:hover:bg-slate-800"
-                      :aria-expanded="openMenuId === session.id"
-                      aria-label="More session actions"
-                      @click.stop="openMenuId = openMenuId === session.id ? null : session.id"
-                    >
-                      <AppLucideIcon name="more_vert" class="text-lg" />
-                    </button>
-                    <div
-                      v-if="openMenuId === session.id"
-                      class="absolute right-0 z-30 mt-1 w-52 overflow-hidden rounded-xl border border-slate-200/80 bg-white py-1 shadow-xl dark:border-slate-700 dark:bg-slate-900"
-                      role="menu"
-                      @click.stop
-                    >
-                      <button
-                        type="button"
-                        role="menuitem"
-                        class="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-slate-700 transition hover:bg-[#e8efff] disabled:cursor-not-allowed disabled:opacity-50 dark:text-slate-200 dark:hover:bg-slate-800"
-                        :disabled="session.is_break"
-                        @click="emit('assign-speaker', session); closeMenus()"
-                      >
-                        <AppLucideIcon name="person_add" class="text-base text-slate-500" />
-                        Assign speaker
-                      </button>
-                      <button
-                        type="button"
-                        role="menuitem"
-                        class="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-slate-700 transition hover:bg-[#e8efff] disabled:cursor-not-allowed disabled:opacity-50 dark:text-slate-200 dark:hover:bg-slate-800"
-                        :disabled="session.is_break"
-                        @click="emit('session-register', session); closeMenus()"
-                      >
-                        <AppLucideIcon name="how_to_reg" class="text-base text-slate-500" />
-                        Registration
-                      </button>
-                      <button
-                        type="button"
-                        role="menuitem"
-                        class="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-slate-700 transition hover:bg-[#e8efff] disabled:cursor-not-allowed disabled:opacity-50 dark:text-slate-200 dark:hover:bg-slate-800"
-                        :disabled="session.is_break"
-                        @click="emit('session-checkin', session); closeMenus()"
-                      >
-                        <AppLucideIcon name="qr_code_scanner" class="text-base text-slate-500" />
-                        Check-in
-                      </button>
-                    </div>
-                  </div>
-                </div>
+                <TableRowActions
+                  v-if="canEdit || canManageAttendees"
+                  :actions="[
+                    ...(canEdit
+                      ? [
+                          { label: 'Edit', icon: 'edit', onSelect: () => emit('edit-session', session) },
+                          { label: 'Assign speaker', icon: 'person_add', disabled: session.is_break, onSelect: () => emit('assign-speaker', session) },
+                          { label: 'Delete', icon: 'delete', danger: true, onSelect: () => void handleDeleteSession(session) }
+                        ]
+                      : []),
+                    ...(canManageAttendees
+                      ? [
+                          { label: 'Registration', icon: 'how_to_reg', disabled: session.is_break, onSelect: () => emit('session-register', session) },
+                          { label: 'Check-in', icon: 'qr_code_scanner', disabled: session.is_break, onSelect: () => emit('session-checkin', session) }
+                        ]
+                      : [])
+                  ]"
+                />
               </td>
             </tr>
           </tbody>

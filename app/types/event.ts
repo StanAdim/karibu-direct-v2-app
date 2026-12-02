@@ -54,19 +54,25 @@ export interface EventVenue {
   virtual_platform?: string
 }
 
+export type TicketTypeStatus = 'available' | 'unavailable' | 'sold_out' | 'expired' | 'hidden' | string
+
 export interface TicketType {
   id: string
+  event_id?: string
   name: string
-  description?: string
+  description?: string | null
   price: number
   currency: string
   quantity: number
-  sold_count: number
+  sold_count?: number
   reserved_count?: number
   max_per_order: number
-  sales_start: string
-  sales_end: string
-  status: 'available' | 'sold_out' | 'expired' | 'hidden'
+  sales_start?: string | null
+  sales_end?: string | null
+  status: TicketTypeStatus
+  deleted_at?: string | null
+  created_at?: string
+  updated_at?: string
 }
 
 export interface EventSettings {
@@ -91,6 +97,7 @@ export interface EventCategory {
   id: string
   name: string
   slug?: string
+  description?: string
 }
 
 export type EventExploreSortBy = 'relevancy' | 'date' | 'price_asc' | 'price_desc'
@@ -184,4 +191,39 @@ export function isEventPast(event: Event): boolean {
 export function getEventCapacityPercentage(event: Event): number {
   if (event.capacity === 0) return 0
   return Math.round((event.registered_count / event.capacity) * 100)
+}
+
+export type AdminEventEditArea = 'details' | 'sessions' | 'ticket_types' | 'checkpoints' | 'attendees'
+
+export type AdminEventEditRequestStatus = 'pending' | 'granted' | 'denied' | 'revoked' | 'cancelled'
+
+export const ADMIN_EVENT_EDIT_AREA_OPTIONS: Array<{ id: AdminEventEditArea, label: string, hint: string }> = [
+  { id: 'details', label: 'Event details', hint: 'Title, description, venue, schedule, cover, settings' },
+  { id: 'sessions', label: 'Sessions', hint: 'Agenda, speakers, and session content' },
+  { id: 'ticket_types', label: 'Ticket types', hint: 'Prices, quantities, and sales windows' },
+  { id: 'checkpoints', label: 'Checkpoints', hint: 'Entry points and scan locations' },
+  { id: 'attendees', label: 'Attendees', hint: 'Check-in and attendee list actions' }
+]
+
+export interface EventAdminEditRequest {
+  id: string
+  event_id: string
+  event_title: string
+  requested_by_id: string
+  requester_name?: string | null
+  requester_email?: string | null
+  requested_areas: AdminEventEditArea[]
+  granted_areas: AdminEventEditArea[]
+  status: AdminEventEditRequestStatus
+  message?: string | null
+  organizer_note?: string | null
+  reviewed_at?: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface EventAdminEditAccess {
+  is_organizer: boolean
+  granted_areas: AdminEventEditArea[]
+  pending: EventAdminEditRequest | null
 }

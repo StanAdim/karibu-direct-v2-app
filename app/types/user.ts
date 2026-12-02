@@ -12,8 +12,23 @@ export interface User {
   permissions?: string[]
   /** From auth payloads (`/auth/me`, login); when omitted, treat as active like legacy ``status``. */
   is_active?: boolean
+  is_admin?: boolean
+  is_verified?: boolean
+  last_login?: string | null
   created_at: string
   updated_at: string
+}
+
+export interface UserDirectoryStats {
+  total: number
+  active: number
+  pending: number
+  inactive: number
+  suspended: number
+  organizer_count: number
+  attendee_count: number
+  admin_count: number
+  registrations_per_day: Array<{ date: string; count: number }>
 }
 
 export type UserRole = 'Admin' | 'Organizer' | 'Attendee'
@@ -22,6 +37,13 @@ export type UserRole = 'Admin' | 'Organizer' | 'Attendee'
 export interface PlatformRole {
   id: string
   name: string
+}
+
+/** Permission row from `GET /api/v1/permissions/` and nested on roles. */
+export interface CatalogPermission {
+  id: string
+  name: string
+  description?: string | null
 }
 
 export type UserStatus = 'active' | 'inactive' | 'pending' | 'suspended'
@@ -56,6 +78,17 @@ export interface UserUpdateInput {
   last_name?: string
   phone?: string
   avatar?: string
+  status?: UserStatus
+  is_active?: boolean
+  is_admin?: boolean
+  is_verified?: boolean
+  role_id?: string
+}
+
+export interface UserAdminCreateInput extends UserCreateInput {
+  role_id?: string
+  is_verified?: boolean
+  is_admin?: boolean
   status?: UserStatus
 }
 

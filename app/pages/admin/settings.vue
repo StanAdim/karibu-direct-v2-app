@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { formatDistanceToNow } from 'date-fns'
+import type { EmailTemplateSetting, EventCategory } from '~/types'
 
 definePageMeta({
   layout: 'admin',
@@ -8,20 +9,18 @@ definePageMeta({
 
 const config = useRuntimeConfig()
 const notifications = useNotifications()
+const adminStore = useAdminStore()
+const categoryStore = useEventCategoryStore()
+const { confirm, isOpen, options, handleConfirm, handleCancel } = useConfirmDialog()
+const adminHeaderSearch = useState<string>('adminHeaderSearch', () => '')
+
 const brand = computed(() => config.public.appName || 'KaribuDirect')
-
 const activeSection = ref<'general' | 'fees' | 'categories' | 'email'>('general')
-
-interface CategoryRow {
-  id: string
-  name: string
-  icon: string
-}
 
 const settings = reactive({
   general: {
-    platformName: config.public.appName as string,
-    supportEmail: 'ops@eventhorizon.com',
+    platformName: brand.value,
+    supportEmail: 'ops@karibudirect.com',
     maintenanceMode: false
   },
   fees: {
@@ -31,47 +30,33 @@ const settings = reactive({
   }
 })
 
-const categories = ref<CategoryRow[]>([
-  { id: '1', name: 'Electronic Music', icon: '🎧' },
-  { id: '2', name: 'Networking', icon: '🤝' },
-  { id: '3', name: 'Workshops', icon: '📚' }
-])
+const emailTemplates = ref<EmailTemplateSetting[]>([])
+const editingTemplateId = ref<string | null>(null)
+const lastEditAt = ref<Date | null>(null)
+const lastEditBy = ref('')
 
-const emailTemplates = ref([
-  {
-    id: 't1',
-    title: 'Ticket Confirmation',
-    description: 'Sent immediately after a successful ticket purchase.'
-  },
-  {
-    id: 't2',
-    title: 'Welcome Email',
-    description: 'Onboarding message for new accounts.'
-  },
-  {
-    id: 't3',
-    title: 'Event Reminder',
-    description: 'Scheduled 24 hours before event start.'
-  }
-])
-
-const saving = ref(false)
-const lastEditAt = ref<Date>(new Date(Date.now() - 14 * 60 * 1000))
-const lastEditBy = ref('admin_01')
-
-function serialize(): string {
-  return JSON.stringify({
-    general: { ...settings.general },
-    fees: { ...settings.fees },
-    categories: categories.value.map(c => ({ ...c })),
-    emailTemplates: emailTemplates.value.map(t => ({ id: t.id, title: t.title, description: t.description }))
-  })
+function slugify(name: string): string {
+  const s = name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+  return s || `category-${Date.now()}`
 }
 
-let baseline = ''
+function applyRemote() {
+  const s = adminStore.settings
+  if (!s) return
+  settings.general.platformName = s.platform_name
+  settings.general.supportEmail = s.support_email
+  settings.general.maintenanceMode = s.maintenance_mode
+  settings.fees.mode = s.fee_mode
+  settings.fees.percent = String(s.fee_percent)
+  settings.fees.flat = String(s.fee_flat)
+  emailTemplates.value = s.email_templates.map(t => ({ ...t }))
+  lastEditAt.value = s.updated_at ? new Date(s.updated_at) : null
+  lastEditBy.value = s.updated_by_name || ''
+}
 
-onMounted(() => {
-  baseline = serialize()
+onMounted(async () => {
+  await Promise.all([adminStore.fetchSettings(), categoryStore.fetchCategories()])
+  applyRemote()
 })
 
 function scrollTo(section: typeof activeSection.value) {
@@ -80,58 +65,74 @@ function scrollTo(section: typeof activeSection.value) {
 }
 
 function lastEditedLabel(): string {
-  return `${formatDistanceToNow(lastEditAt.value, { addSuffix: true })} by @${lastEditBy.value}`
+  if (!lastEditAt.value) return 'Not saved yet'
+  const when = formatDistanceToNow(lastEditAt.value, { addSuffix: true })
+  return lastEditBy.value ? `${when} by ${lastEditBy.value}` : when
 }
 
-function discardChanges() {
-  try {
-    const b = JSON.parse(baseline) as {
-      general: typeof settings.general
-      fees: typeof settings.fees
-      categories: CategoryRow[]
-      emailTemplates: Array<{ id: string; title: string; description: string }>
-    }
-    Object.assign(settings.general, b.general)
-    Object.assign(settings.fees, b.fees)
-    categories.value = b.categories.map(c => ({ ...c }))
-    emailTemplates.value = b.emailTemplates.map(t => ({
-      id: t.id,
-      title: t.title,
-      description: t.description
-    }))
-    notifications.info({ title: 'Changes discarded', description: 'Restored last saved configuration.' })
-  }
-  catch {
-    notifications.error({ title: 'Could not discard' })
-  }
+async function discardChanges() {
+  await adminStore.fetchSettings()
+  applyRemote()
+  await categoryStore.fetchCategories()
+  notifications.info({ title: 'Changes discarded', description: 'Restored last saved configuration.' })
 }
 
 async function saveSettings() {
-  saving.value = true
   try {
-    await new Promise(r => setTimeout(r, 600))
-    lastEditAt.value = new Date()
-    baseline = serialize()
-    notifications.success({ title: 'Settings saved', description: 'Configuration has been updated.' })
+    await adminStore.saveSettings({
+      platform_name: settings.general.platformName,
+      support_email: settings.general.supportEmail,
+      maintenance_mode: settings.general.maintenanceMode,
+      fee_mode: settings.fees.mode,
+      fee_percent: Number(settings.fees.percent) || 0,
+      fee_flat: Number(settings.fees.flat) || 0,
+      email_templates: emailTemplates.value
+    })
+    applyRemote()
+    notifications.success({ title: 'Settings saved', description: 'Platform configuration is live.' })
   }
   catch {
-    notifications.error({ title: 'Save failed' })
-  }
-  finally {
-    saving.value = false
+    /* toast from api */
   }
 }
 
-function addCategory() {
-  categories.value.push({
-    id: crypto.randomUUID(),
-    name: 'New category',
-    icon: '✨'
+const newCategoryName = ref('')
+
+async function addCategory() {
+  const name = newCategoryName.value.trim() || 'New category'
+  try {
+    await categoryStore.createCategory({ name, slug: slugify(name) })
+    newCategoryName.value = ''
+    notifications.success({ title: 'Category added' })
+  }
+  catch {
+    /* toast */
+  }
+}
+
+async function persistCategory(row: EventCategory) {
+  if (!row.id) return
+  try {
+    await categoryStore.updateCategory(row.id, {
+      name: row.name,
+      slug: row.slug || slugify(row.name)
+    })
+  }
+  catch {
+    /* toast */
+  }
+}
+
+async function removeCategory(id: string) {
+  const ok = await confirm({
+    title: 'Delete category',
+    message: 'Organizers will no longer see this tag. Existing events keep the old id until edited.',
+    confirmText: 'Delete',
+    variant: 'danger'
   })
-}
-
-function removeCategory(id: string) {
-  categories.value = categories.value.filter(c => c.id !== id)
+  if (!ok) return
+  await categoryStore.deleteCategory(id)
+  notifications.success({ title: 'Category removed' })
 }
 
 const navItems: { id: typeof activeSection.value; label: string }[] = [
@@ -140,6 +141,18 @@ const navItems: { id: typeof activeSection.value; label: string }[] = [
   { id: 'categories', label: 'Event Categories' },
   { id: 'email', label: 'Email Templates' }
 ]
+
+const filteredNav = computed(() => {
+  const q = adminHeaderSearch.value.trim().toLowerCase()
+  if (!q) return navItems
+  return navItems.filter(n => n.label.toLowerCase().includes(q))
+})
+
+watch(filteredNav, (items) => {
+  if (items.length && !items.some(i => i.id === activeSection.value)) {
+    activeSection.value = items[0]!.id
+  }
+})
 </script>
 
 <template>
@@ -154,14 +167,13 @@ const navItems: { id: typeof activeSection.value; label: string }[] = [
     </div>
 
     <div class="lg:grid lg:grid-cols-[minmax(200px,240px)_1fr] lg:gap-10">
-      <!-- Inner nav -->
       <aside class="mb-8 lg:mb-0">
         <nav
-          class="flex flex-row gap-2 overflow-x-auto pb-2 lg:flex-col lg:space-y-1 lg:overflow-visible lg:pb-0 lg:sticky lg:top-24"
+          class="flex flex-row gap-2 overflow-x-auto pb-2 lg:sticky lg:top-24 lg:flex-col lg:space-y-1 lg:overflow-visible lg:pb-0"
           aria-label="Settings sections"
         >
           <button
-            v-for="item in navItems"
+            v-for="item in filteredNav"
             :key="item.id"
             type="button"
             :class="[
@@ -178,34 +190,17 @@ const navItems: { id: typeof activeSection.value; label: string }[] = [
       </aside>
 
       <div class="space-y-8">
-        <!-- General -->
         <section
+          v-show="!adminHeaderSearch || filteredNav.some(i => i.id === 'general')"
           id="settings-general"
           class="scroll-mt-24 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-8"
         >
-          <div class="flex items-start gap-4">
-            <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary-100 text-primary-600 dark:bg-primary-950/50 dark:text-primary-400">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                class="h-6 w-6"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <path d="M12 20h9" />
-                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
-              </svg>
-            </div>
-            <div>
-              <h2 class="text-lg font-bold text-slate-900 dark:text-white">
-                General settings
-              </h2>
-              <p class="mt-1 text-sm font-medium text-slate-500 dark:text-slate-400">
-                Branding, support contacts, and platform availability.
-              </p>
-            </div>
-          </div>
+          <h2 class="text-lg font-bold text-slate-900 dark:text-white">
+            General settings
+          </h2>
+          <p class="mt-1 text-sm font-medium text-slate-500 dark:text-slate-400">
+            Branding, support contacts, and platform availability.
+          </p>
           <div class="mt-8 grid gap-6 sm:grid-cols-2">
             <div>
               <label
@@ -230,7 +225,6 @@ const navItems: { id: typeof activeSection.value; label: string }[] = [
                 v-model="settings.general.supportEmail"
                 type="email"
                 class="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-3 text-sm font-semibold text-slate-900 outline-none ring-primary-500/30 focus:border-primary-500 focus:ring-2 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                placeholder="ops@example.com"
               >
             </div>
           </div>
@@ -240,7 +234,7 @@ const navItems: { id: typeof activeSection.value; label: string }[] = [
                 Maintenance mode
               </p>
               <p class="mt-0.5 text-sm font-medium text-slate-500 dark:text-slate-400">
-                Force all non-admin users to a maintenance screen.
+                Recorded for operations. Pair with a frontend gate when you take the public site offline.
               </p>
             </div>
             <label class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer">
@@ -255,36 +249,17 @@ const navItems: { id: typeof activeSection.value; label: string }[] = [
           </div>
         </section>
 
-        <!-- Fees -->
         <section
+          v-show="!adminHeaderSearch || filteredNav.some(i => i.id === 'fees')"
           id="settings-fees"
           class="scroll-mt-24 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-8"
         >
-          <div class="flex items-start gap-4">
-            <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-pink-100 text-pink-600 dark:bg-pink-950/40 dark:text-pink-400">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                class="h-6 w-6"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z" />
-                <path d="M13 5v2" />
-                <path d="M13 17v2" />
-                <path d="M13 11v2" />
-              </svg>
-            </div>
-            <div>
-              <h2 class="text-lg font-bold text-slate-900 dark:text-white">
-                Fee structure
-              </h2>
-              <p class="mt-1 text-sm font-medium text-slate-500 dark:text-slate-400">
-                Choose how platform fees are calculated on ticket sales.
-              </p>
-            </div>
-          </div>
+          <h2 class="text-lg font-bold text-slate-900 dark:text-white">
+            Fee structure
+          </h2>
+          <p class="mt-1 text-sm font-medium text-slate-500 dark:text-slate-400">
+            Used as the operational default for platform fees on ticket sales.
+          </p>
           <div class="mt-8 grid gap-4 sm:grid-cols-2">
             <button
               type="button"
@@ -296,30 +271,9 @@ const navItems: { id: typeof activeSection.value; label: string }[] = [
               ]"
               @click="settings.fees.mode = 'percent'"
             >
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-sm font-bold text-slate-900 dark:text-white">Percentage fee</span>
-                <span
-                  v-if="settings.fees.mode === 'percent'"
-                  class="flex h-6 w-6 items-center justify-center rounded-full bg-primary-500 text-white"
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="h-3.5 w-3.5"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="3"
-                  >
-                    <path d="M20 6 9 17l-5-5" />
-                  </svg>
-                </span>
-                <span
-                  v-else
-                  class="h-6 w-6 rounded-full border-2 border-slate-300 dark:border-slate-600"
-                />
-              </div>
-              <p class="mt-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-                Deduct a variable portion of each sale. Best for mixed ticket prices.
+              <span class="text-sm font-bold text-slate-900 dark:text-white">Percentage fee</span>
+              <p class="mt-2 text-xs font-medium text-slate-500">
+                Deduct a variable portion of each sale.
               </p>
               <div class="mt-4 flex items-center gap-2">
                 <input
@@ -329,7 +283,7 @@ const navItems: { id: typeof activeSection.value; label: string }[] = [
                   class="w-24 rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold dark:border-slate-700 dark:bg-slate-800"
                   @click.stop
                 >
-                <span class="text-sm font-bold text-slate-600 dark:text-slate-300">%</span>
+                <span class="text-sm font-bold text-slate-600">%</span>
               </div>
             </button>
             <button
@@ -342,33 +296,12 @@ const navItems: { id: typeof activeSection.value; label: string }[] = [
               ]"
               @click="settings.fees.mode = 'flat'"
             >
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-sm font-bold text-slate-900 dark:text-white">Flat fee</span>
-                <span
-                  v-if="settings.fees.mode === 'flat'"
-                  class="flex h-6 w-6 items-center justify-center rounded-full bg-primary-500 text-white"
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="h-3.5 w-3.5"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="3"
-                  >
-                    <path d="M20 6 9 17l-5-5" />
-                  </svg>
-                </span>
-                <span
-                  v-else
-                  class="h-6 w-6 rounded-full border-2 border-slate-300 dark:border-slate-600"
-                />
-              </div>
-              <p class="mt-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-                Fixed currency amount per transaction, regardless of cart size.
+              <span class="text-sm font-bold text-slate-900 dark:text-white">Flat fee</span>
+              <p class="mt-2 text-xs font-medium text-slate-500">
+                Fixed amount per transaction.
               </p>
               <div class="mt-4 flex items-center gap-2">
-                <span class="text-sm font-bold text-slate-600 dark:text-slate-300">$</span>
+                <span class="text-sm font-bold text-slate-600">$</span>
                 <input
                   v-model="settings.fees.flat"
                   type="text"
@@ -381,76 +314,36 @@ const navItems: { id: typeof activeSection.value; label: string }[] = [
           </div>
         </section>
 
-        <!-- Categories -->
         <section
+          v-show="!adminHeaderSearch || filteredNav.some(i => i.id === 'categories')"
           id="settings-categories"
           class="scroll-mt-24 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-8"
         >
           <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div class="flex items-start gap-4">
-              <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-600 dark:bg-violet-950/40 dark:text-violet-400">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  class="h-6 w-6"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <rect
-                    x="3"
-                    y="3"
-                    width="7"
-                    height="7"
-                  />
-                  <rect
-                    x="14"
-                    y="3"
-                    width="7"
-                    height="7"
-                  />
-                  <rect
-                    x="14"
-                    y="14"
-                    width="7"
-                    height="7"
-                  />
-                  <rect
-                    x="3"
-                    y="14"
-                    width="7"
-                    height="7"
-                  />
-                </svg>
-              </div>
-              <div>
-                <h2 class="text-lg font-bold text-slate-900 dark:text-white">
-                  Event categories
-                </h2>
-                <p class="mt-1 text-sm font-medium text-slate-500 dark:text-slate-400">
-                  Tags organizers can assign when publishing events.
-                </p>
-              </div>
+            <div>
+              <h2 class="text-lg font-bold text-slate-900 dark:text-white">
+                Event categories
+              </h2>
+              <p class="mt-1 text-sm font-medium text-slate-500 dark:text-slate-400">
+                Tags organizers can assign when publishing events.
+              </p>
             </div>
-            <button
-              type="button"
-              class="inline-flex items-center gap-2 rounded-xl border border-primary-200 bg-primary-50 px-4 py-2 text-sm font-bold text-primary-700 dark:border-primary-900 dark:bg-primary-950/30 dark:text-primary-300"
-              @click="addCategory"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.5"
+            <div class="flex gap-2">
+              <input
+                v-model="newCategoryName"
+                type="text"
+                placeholder="Name"
+                class="rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold dark:border-slate-700 dark:bg-slate-800"
+                @keydown.enter.prevent="addCategory"
               >
-                <path d="M5 12h14" />
-                <path d="M12 5v14" />
-              </svg>
-              Add new
-            </button>
+              <button
+                type="button"
+                class="inline-flex items-center gap-2 rounded-xl border border-primary-200 bg-primary-50 px-4 py-2 text-sm font-bold text-primary-700 dark:border-primary-900 dark:bg-primary-950/30 dark:text-primary-300"
+                @click="addCategory"
+              >
+                Add
+              </button>
+            </div>
           </div>
           <div class="mt-6 overflow-hidden rounded-xl border border-slate-100 dark:border-slate-800">
             <table class="w-full border-collapse text-left">
@@ -460,16 +353,24 @@ const navItems: { id: typeof activeSection.value; label: string }[] = [
                     Category name
                   </th>
                   <th class="px-4 py-3">
-                    Icon
+                    Slug
                   </th>
                   <th class="px-4 py-3 text-right">
-                    Actions
+                    Action
                   </th>
                 </tr>
               </thead>
               <tbody>
+                <tr v-if="!categoryStore.categories.length">
+                  <td
+                    colspan="3"
+                    class="px-4 py-8 text-center text-sm text-slate-500"
+                  >
+                    No categories yet.
+                  </td>
+                </tr>
                 <tr
-                  v-for="(c, i) in categories"
+                  v-for="(c, i) in categoryStore.categories"
                   :key="c.id"
                   :class="i > 0 ? 'border-t border-slate-100 dark:border-slate-800' : ''"
                 >
@@ -478,54 +379,23 @@ const navItems: { id: typeof activeSection.value; label: string }[] = [
                       v-model="c.name"
                       type="text"
                       class="w-full min-w-[8rem] rounded-lg border border-transparent bg-transparent py-1 text-sm font-bold text-slate-900 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:text-white"
+                      @blur="persistCategory(c)"
                     >
                   </td>
                   <td class="px-4 py-3">
                     <input
-                      v-model="c.icon"
+                      v-model="c.slug"
                       type="text"
-                      maxlength="4"
-                      class="w-16 rounded-lg border border-slate-200 px-2 py-1 text-center text-lg dark:border-slate-700 dark:bg-slate-800"
+                      class="w-full rounded-lg border border-slate-200 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-800"
+                      @blur="persistCategory(c)"
                     >
                   </td>
                   <td class="px-4 py-3 text-right">
-                    <button
-                      type="button"
-                      class="mr-1 inline-flex h-9 w-9 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-                      title="Edit"
-                      @click="notifications.info({ title: 'Category', description: 'Inline editing is enabled in the name field.' })"
-                    >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        class="h-4 w-4"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                      >
-                        <path d="M12 20h9" />
-                        <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
-                      </svg>
-                    </button>
-                    <button
-                      type="button"
-                      class="inline-flex h-9 w-9 items-center justify-center rounded-full text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30"
-                      title="Delete"
-                      @click="removeCategory(c.id)"
-                    >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        class="h-4 w-4"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                      >
-                        <path d="M3 6h18" />
-                        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
-                        <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
-                      </svg>
-                    </button>
+                    <TableRowActions
+                      :actions="[
+                        { label: 'Delete', icon: 'i-lucide-trash-2', danger: true, onSelect: () => removeCategory(c.id) }
+                      ]"
+                    />
                   </td>
                 </tr>
               </tbody>
@@ -533,80 +403,64 @@ const navItems: { id: typeof activeSection.value; label: string }[] = [
           </div>
         </section>
 
-        <!-- Email -->
         <section
+          v-show="!adminHeaderSearch || filteredNav.some(i => i.id === 'email')"
           id="settings-email"
           class="scroll-mt-24 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-8"
         >
-          <div class="flex items-start gap-4">
-            <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                class="h-6 w-6"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
-                <path d="m22 6-10 7L2 6" />
-              </svg>
-            </div>
-            <div>
-              <h2 class="text-lg font-bold text-slate-900 dark:text-white">
-                Email templates
-              </h2>
-              <p class="mt-1 text-sm font-medium text-slate-500 dark:text-slate-400">
-                Transactional messages sent by the platform.
-              </p>
-            </div>
-          </div>
+          <h2 class="text-lg font-bold text-slate-900 dark:text-white">
+            Email templates
+          </h2>
+          <p class="mt-1 text-sm font-medium text-slate-500 dark:text-slate-400">
+            Copy used in transactional messages. Save settings to persist edits.
+          </p>
           <ul class="mt-6 divide-y divide-slate-100 dark:divide-slate-800">
             <li
               v-for="tpl in emailTemplates"
               :key="tpl.id"
-              class="flex flex-col gap-4 py-5 first:pt-0 sm:flex-row sm:items-center sm:justify-between"
+              class="py-5 first:pt-0"
             >
-              <div class="flex items-start gap-3">
-                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="h-5 w-5 text-slate-600 dark:text-slate-400"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    stroke-width="2"
-                  >
-                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
-                    <path d="m22 6-10 7L2 6" />
-                  </svg>
-                </div>
+              <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div>
                   <p class="font-bold text-slate-900 dark:text-white">
                     {{ tpl.title }}
                   </p>
-                  <p class="mt-0.5 text-sm font-medium text-slate-500 dark:text-slate-400">
+                  <p class="mt-0.5 text-sm font-medium text-slate-500">
                     {{ tpl.description }}
                   </p>
                 </div>
+                <button
+                  type="button"
+                  class="shrink-0 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                  @click="editingTemplateId = editingTemplateId === tpl.id ? null : tpl.id"
+                >
+                  {{ editingTemplateId === tpl.id ? 'Close' : 'Customize' }}
+                </button>
               </div>
-              <button
-                type="button"
-                class="shrink-0 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-                @click="notifications.info({ title: 'Template editor', description: 'Rich editor integration coming soon.' })"
+              <div
+                v-if="editingTemplateId === tpl.id"
+                class="mt-4 grid gap-3"
               >
-                Customize
-              </button>
+                <input
+                  v-model="tpl.subject"
+                  type="text"
+                  class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold dark:border-slate-700 dark:bg-slate-800"
+                  placeholder="Subject"
+                >
+                <textarea
+                  v-model="tpl.body"
+                  rows="4"
+                  class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+                  placeholder="Body"
+                />
+              </div>
             </li>
           </ul>
         </section>
       </div>
     </div>
 
-    <!-- Sticky action bar -->
-    <div
-      class="fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200/90 bg-white/95 px-4 py-3 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95 lg:left-[272px]"
-    >
+    <div class="fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200/90 bg-white/95 px-4 py-3 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95 lg:left-[272px]">
       <div class="mx-auto flex max-w-6xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between lg:max-w-none lg:px-6">
         <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">
           Last edited {{ lastEditedLabel() }}
@@ -622,13 +476,24 @@ const navItems: { id: typeof activeSection.value; label: string }[] = [
           <button
             type="button"
             class="rounded-xl bg-primary-500 px-6 py-2.5 text-sm font-bold text-white shadow-md shadow-primary-500/25 transition hover:bg-primary-600 disabled:opacity-50"
-            :disabled="saving"
+            :disabled="adminStore.settingsSaving"
             @click="saveSettings"
           >
-            {{ saving ? 'Saving…' : 'Save changes' }}
+            {{ adminStore.settingsSaving ? 'Saving…' : 'Save changes' }}
           </button>
         </div>
       </div>
     </div>
+
+    <ConfirmModal
+      :open="isOpen"
+      :title="options?.title || ''"
+      :message="options?.message || ''"
+      :confirm-text="options?.confirmText"
+      :variant="options?.variant"
+      @update:open="handleCancel"
+      @confirm="handleConfirm"
+      @cancel="handleCancel"
+    />
   </div>
 </template>

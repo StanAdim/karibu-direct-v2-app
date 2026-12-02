@@ -37,9 +37,15 @@ export function filterPurchasableTicketTypes(types: TicketType[], now: Date): Ti
     const reserved = t.reserved_count || 0
     const remaining = Math.max(0, t.quantity - sold - reserved)
     if (remaining <= 0) return false
-    const start = new Date(t.sales_start)
-    const end = new Date(t.sales_end)
-    return now >= start && now <= end
+    if (t.sales_start) {
+      const start = new Date(t.sales_start)
+      if (!Number.isNaN(start.getTime()) && now < start) return false
+    }
+    if (t.sales_end) {
+      const end = new Date(t.sales_end)
+      if (!Number.isNaN(end.getTime()) && now > end) return false
+    }
+    return true
   })
 }
 

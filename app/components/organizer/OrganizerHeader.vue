@@ -1,9 +1,20 @@
 <script setup lang="ts">
+import type { EventAdminEditRequest } from '~/types'
+
 const props = defineProps<{
   title: string
 }>()
 
 const search = defineModel<string>('search', { default: '' })
+const eventsStore = useEventsStore()
+const pendingRequests = ref<EventAdminEditRequest[]>([])
+const inboxOpen = ref(false)
+
+onMounted(async () => {
+  pendingRequests.value = await eventsStore.fetchOrganizerEditRequests()
+})
+
+const unreadCount = computed(() => pendingRequests.value.length)
 </script>
 
 <template>
@@ -25,14 +36,46 @@ const search = defineModel<string>('search', { default: '' })
     </div>
 
     <div class="flex items-center gap-3 shrink-0">
-      <button
-        type="button"
-        class="size-9 flex items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors relative"
-        aria-label="Notifications"
-      >
-        <AppLucideIcon name="notifications" class="text-slate-600 dark:text-slate-300 text-lg" />
-        <span class="absolute top-2.5 right-2.5 size-2 bg-red-500 rounded-full border-2 border-white dark:border-slate-800" />
-      </button>
+      <div class="relative">
+        <button
+          type="button"
+          class="size-9 flex items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors relative"
+          aria-label="Notifications"
+          @click="inboxOpen = !inboxOpen"
+        >
+          <AppLucideIcon name="notifications" class="text-slate-600 dark:text-slate-300 text-lg" />
+          <span
+            v-if="unreadCount"
+            class="absolute top-2.5 right-2.5 size-2 bg-red-500 rounded-full border-2 border-white dark:border-slate-800"
+          />
+        </button>
+        <div
+          v-if="inboxOpen"
+          class="absolute right-0 z-30 mt-2 w-80 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900"
+        >
+          <p class="border-b border-slate-100 px-4 py-2 text-xs font-bold uppercase tracking-wide text-slate-500 dark:border-slate-800">
+            Edit requests
+          </p>
+          <p
+            v-if="!pendingRequests.length"
+            class="px-4 py-6 text-sm text-slate-500"
+          >
+            No pending admin edit requests.
+          </p>
+          <NuxtLink
+            v-for="req in pendingRequests"
+            :key="req.id"
+            :to="`/organizer/events/${req.event_id}`"
+            class="block border-b border-slate-100 px-4 py-3 text-sm last:border-0 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800"
+            @click="inboxOpen = false"
+          >
+            <span class="font-semibold text-slate-900 dark:text-white">{{ req.event_title }}</span>
+            <span class="mt-0.5 block text-xs text-slate-500">
+              {{ req.requester_name || 'Platform admin' }} · {{ req.requested_areas.join(', ') }}
+            </span>
+          </NuxtLink>
+        </div>
+      </div>
       <slot name="actions" />
     </div>
   </header>

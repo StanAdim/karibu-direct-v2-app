@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import type { CatalogPermission } from '~/types'
+import { unwrapList } from '~/utils/unwrapApiResource'
+import RolePermissionsPicker from '~/components/admin/RolePermissionsPicker.vue'
 
 definePageMeta({
   layout: 'admin',
@@ -10,17 +13,18 @@ const notifications = useNotifications()
 const adminHeaderSearch = useState<string>('adminHeaderSearch', () => '')
 const { confirm, isOpen, options, handleConfirm, handleCancel } = useConfirmDialog()
 
-type RoleStatus = 'active' | 'inactive' | 'pending' | string
+interface RolePermissionTag {
+  id: string
+  name: string
+  description?: string | null
+}
 
 interface RoleRow {
   id: string
   name: string
   description?: string | null
-  status?: RoleStatus | boolean | null
-  permissions?: string[] | null
-  user_count?: number | null
-  users_count?: number | null
-  members_count?: number | null
+  permissions: RolePermissionTag[]
+  users_count: number
 }
 
 type PaginationState = {
@@ -32,6 +36,8 @@ type PaginationState = {
 
 const roles = ref<RoleRow[]>([])
 const rolesLoading = ref(false)
+const catalogPermissions = ref<CatalogPermission[]>([])
+const catalogLoading = ref(false)
 
 const pagination = ref<PaginationState>({
   total: 0,
@@ -42,11 +48,6 @@ const pagination = ref<PaginationState>({
 
 const searchQuery = ref('')
 
-const openActionMenuId = ref<string | null>(null)
-function closeActionMenu() {
-  openActionMenuId.value = null
-}
-
 function safeString(v: unknown): string {
   return v == null ? '' : String(v)
 }
@@ -56,61 +57,53 @@ function safeNumber(v: unknown): number {
   return Number.isFinite(n) ? n : 0
 }
 
+function normalizePermission(row: unknown): RolePermissionTag | null {
+  if (typeof row === 'string' && row.trim()) {
+    return { id: row, name: row }
+  }
+  if (!row || typeof row !== 'object') return null
+  const o = row as Record<string, unknown>
+  const id = o.id != null ? String(o.id) : ''
+  const name = o.name != null ? String(o.name) : ''
+  if (!id && !name) return null
+  return {
+    id: id || name,
+    name: name || id,
+    description: o.description == null ? null : safeString(o.description) || null
+  }
+}
+
 function normalizeRole(row: unknown): RoleRow | null {
   if (!row || typeof row !== 'object') return null
   const o = row as Record<string, unknown>
 
   const idRaw = o.id ?? o.role_id ?? o.uuid
   const nameRaw = o.name ?? o.title ?? o.label
-
   const id = idRaw != null ? String(idRaw) : ''
   const name = nameRaw != null ? String(nameRaw) : ''
   if (!id || !name) return null
 
-  const perms = o.permissions ?? o.permissions_list ?? o.permission_clusters ?? o.permission_tags
-  const permissions = Array.isArray(perms) ? perms.map(String) : null
+  const perms = o.permissions ?? o.permissions_list
+  const permissions = Array.isArray(perms)
+    ? perms.map(normalizePermission).filter((p): p is RolePermissionTag => p != null)
+    : []
 
-  const status = (o.status ?? o.is_active ?? o.state ?? null) as RoleRow['status']
   const descriptionRaw = o.description ?? o.details ?? o.summary
   const description = descriptionRaw == null ? null : safeString(descriptionRaw) || null
-  const userCountRaw = o.user_count ?? o.users_count
-  const user_count = userCountRaw == null ? null : safeNumber(userCountRaw)
-  const users_count = o.users_count == null ? null : safeNumber(o.users_count)
-  const members_count = o.members_count == null ? null : safeNumber(o.members_count)
+  const users_count = safeNumber(o.users_count ?? o.user_count ?? o.members_count)
 
-  return {
-    id,
-    name,
-    description,
-    status,
-    permissions,
-    user_count,
-    users_count,
-    members_count
-  }
+  return { id, name, description, permissions, users_count }
 }
 
-function normalizeRolesResponse(res: unknown): { items: RoleRow[]; total: number; page: number; last_page: number } {
-  if (Array.isArray(res)) {
-    const items = res.map(normalizeRole).filter((r): r is RoleRow => r != null)
-    return { items, total: items.length, page: 1, last_page: 1 }
-  }
-
-  if (res && typeof res === 'object' && 'data' in res && 'meta' in res) {
-    const data = (res as { data: unknown }).data
-    const meta = (res as { meta: any }).meta
-    const items = Array.isArray(data) ? data.map(normalizeRole).filter((r): r is RoleRow => r != null) : []
-    return {
-      items,
-      total: safeNumber(meta?.total),
-      page: safeNumber(meta?.page) || 1,
-      last_page: safeNumber(meta?.last_page) || 1
-    }
-  }
-
-  // Fallback for unexpected API shapes
-  const items: RoleRow[] = []
-  return { items, total: 0, page: 1, last_page: 1 }
+function paginationFromMeta(meta: unknown, itemCount: number): Pick<PaginationState, 'total' | 'page' | 'last_page'> {
+  const m = (meta && typeof meta === 'object') ? meta as Record<string, unknown> : {}
+  const nested = (m.pagination && typeof m.pagination === 'object')
+    ? m.pagination as Record<string, unknown>
+    : m
+  const total = safeNumber(nested.total ?? m.total) || itemCount
+  const page = safeNumber(nested.page ?? m.page) || 1
+  const last = safeNumber(nested.total_pages ?? nested.last_page ?? m.last_page) || 1
+  return { total, page, last_page: last }
 }
 
 function formatCompactCount(n: number): string {
@@ -125,44 +118,9 @@ function roleInitials(name: string): string {
   return out || name.slice(0, 2).toUpperCase()
 }
 
-function getRoleUsersCount(r: RoleRow): number {
-  // Try a few common fields, but never crash if absent.
-  return (
-    safeNumber(r.user_count) ||
-    safeNumber(r.users_count) ||
-    safeNumber(r.members_count)
-  )
-}
-
-function normalizeStatus(status: RoleRow['status']): { kind: 'active' | 'inactive' | 'pending'; label: string } {
-  if (typeof status === 'boolean') {
-    return { kind: status ? 'active' : 'inactive', label: status ? 'Active' : 'Inactive' }
-  }
-  const s = safeString(status).toLowerCase()
-  if (s.includes('pending')) return { kind: 'pending', label: 'Pending' }
-  if (s.includes('inactive') || s.includes('disabled')) return { kind: 'inactive', label: 'Inactive' }
-  if (s.includes('active')) return { kind: 'active', label: 'Active' }
-  // Default: most restrictive state is "inactive"
-  return { kind: 'inactive', label: 'Inactive' }
-}
-
-function statusDotClass(kind: ReturnType<typeof normalizeStatus>['kind']): string {
-  if (kind === 'active') return 'bg-emerald-500'
-  if (kind === 'pending') return 'bg-amber-500'
-  return 'bg-slate-400'
-}
-
-function statusPillClass(kind: ReturnType<typeof normalizeStatus>['kind']): string {
-  if (kind === 'active') return 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
-  if (kind === 'pending') return 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200'
-  return 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
-}
-
 function prettifyPermission(p: string): string {
-  const cleaned = p
-    .replace(/_/g, ' ')
-    .replace(/([a-z])([A-Z])/g, '$1 $2')
-    .trim()
+  const action = p.includes('.') ? p.split('.').slice(1).join(' ') : p
+  const cleaned = action.replace(/[_-]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').trim()
   if (!cleaned) return p
   return cleaned
     .split(/\s+/)
@@ -171,42 +129,18 @@ function prettifyPermission(p: string): string {
     .join(' ')
 }
 
-function getPermissionTags(r: RoleRow): string[] {
-  const perms = Array.isArray(r.permissions) ? r.permissions.filter(Boolean) : []
-  if (perms.length > 0) {
-    const first = perms.slice(0, 2).map(prettifyPermission)
-    const remaining = perms.length - first.length
-    if (remaining > 0) first.push(`+${remaining} more`)
-    return first
-  }
-
-  const name = r.name.toLowerCase()
-  if (name.includes('admin')) return ['All Access', 'Root']
-  if (name.includes('organizer') || name.includes('moderator')) return ['Approve Events', 'Ban Users', '+2 more']
-  if (name.includes('support')) return ['Read User Data', 'Ticketing']
-  if (name.includes('financial') || name.includes('auditor')) return ['View Revenue', 'Export CSV']
-
-  return ['Read Access', 'Write Access']
+function permissionGroupKey(name: string): string {
+  return name.split('.')[0]?.trim().toLowerCase() || 'other'
 }
 
-const pagesToShow = computed(() => {
-  const current = pagination.value.page
-  const last = pagination.value.last_page
-  if (last <= 1) return [1] as (number | 'ellipsis')[]
-  if (last <= 7) return Array.from({ length: last }, (_, i) => i + 1)
-
-  const pages: (number | 'ellipsis')[] = []
-  const push = (p: number | 'ellipsis') => {
-    if (pages.length && pages[pages.length - 1] === p && p === 'ellipsis') return
-    pages.push(p)
-  }
-  push(1)
-  if (current > 3) push('ellipsis')
-  for (let i = Math.max(2, current - 1); i <= Math.min(last - 1, current + 1); i++) push(i)
-  if (current < last - 2) push('ellipsis')
-  push(last)
-  return pages
-})
+function getPermissionTags(r: RoleRow): string[] {
+  const perms = r.permissions.map(p => p.name).filter(Boolean)
+  if (perms.length === 0) return []
+  const first = perms.slice(0, 3).map(prettifyPermission)
+  const remaining = perms.length - first.length
+  if (remaining > 0) first.push(`+${remaining} more`)
+  return first
+}
 
 const paginationFrom = computed(() => {
   const total = pagination.value.total
@@ -222,20 +156,22 @@ const paginationTo = computed(() => {
 async function loadRoles() {
   rolesLoading.value = true
   try {
-    const params = new URLSearchParams()
-    params.append('page', String(pagination.value.page))
-    params.append('per_page', String(pagination.value.per_page))
-    if (searchQuery.value) params.append('search', searchQuery.value)
-
-    const res = await api.get<unknown>(`/roles/?${params.toString()}`, {
-      suppressErrorToast: true
+    const res = await api.get<unknown>('/roles/', {
+      suppressErrorToast: true,
+      params: {
+        page: pagination.value.page,
+        per_page: pagination.value.per_page,
+        ...(searchQuery.value ? { search: searchQuery.value } : {})
+      }
     })
 
-    const normalized = normalizeRolesResponse(res)
-    roles.value = normalized.items
-    pagination.value.total = normalized.total
-    pagination.value.page = normalized.page
-    pagination.value.last_page = normalized.last_page
+    const unwrapped = unwrapList<unknown>(res)
+    const items = unwrapped.data.map(normalizeRole).filter((r): r is RoleRow => r != null)
+    const pageMeta = paginationFromMeta(unwrapped.meta, items.length)
+    roles.value = items
+    pagination.value.total = pageMeta.total
+    pagination.value.page = pageMeta.page
+    pagination.value.last_page = pageMeta.last_page
   }
   catch {
     roles.value = []
@@ -245,6 +181,30 @@ async function loadRoles() {
   }
   finally {
     rolesLoading.value = false
+  }
+}
+
+async function loadCatalogPermissions() {
+  catalogLoading.value = true
+  try {
+    const res = await api.get<unknown>('/permissions/', {
+      suppressErrorToast: true,
+      params: { page: 1, per_page: 100 }
+    })
+    const unwrapped = unwrapList<unknown>(res)
+    catalogPermissions.value = unwrapped.data
+      .map(normalizePermission)
+      .filter((p): p is CatalogPermission => p != null && Boolean(p.id) && Boolean(p.name))
+  }
+  catch {
+    catalogPermissions.value = []
+    notifications.error({
+      title: 'Could not load permissions',
+      description: 'Role details can still be edited. Refresh to try loading the catalog again.'
+    })
+  }
+  finally {
+    catalogLoading.value = false
   }
 }
 
@@ -267,16 +227,16 @@ watch(searchQuery, (q) => {
   if (adminHeaderSearch.value !== q) adminHeaderSearch.value = q
 })
 
-// --- Create/Edit modal ---
 const roleModalOpen = ref(false)
 type RoleModalMode = 'create' | 'edit'
 const roleModalMode = ref<RoleModalMode>('create')
 const roleModalLoading = ref(false)
+const permissionsFocus = ref(false)
 
 const roleForm = reactive({
   name: '',
   description: '',
-  status: 'active' as RoleStatus
+  permissionIds: [] as string[]
 })
 
 const roleForEdit = ref<RoleRow | null>(null)
@@ -284,8 +244,9 @@ const roleForEdit = ref<RoleRow | null>(null)
 function resetRoleForm() {
   roleForm.name = ''
   roleForm.description = ''
-  roleForm.status = 'active'
+  roleForm.permissionIds = []
   roleForEdit.value = null
+  permissionsFocus.value = false
 }
 
 function openCreateRole() {
@@ -294,12 +255,13 @@ function openCreateRole() {
   roleModalOpen.value = true
 }
 
-function openEditRole(r: RoleRow) {
+function openEditRole(r: RoleRow, focusPermissions = false) {
   roleModalMode.value = 'edit'
   roleForEdit.value = r
   roleForm.name = r.name
   roleForm.description = safeString(r.description)
-  roleForm.status = (typeof r.status === 'string' ? r.status : normalizeStatus(r.status).kind) as RoleStatus
+  roleForm.permissionIds = r.permissions.map(p => p.id)
+  permissionsFocus.value = focusPermissions
   roleModalOpen.value = true
 }
 
@@ -312,20 +274,18 @@ async function submitRole() {
 
   roleModalLoading.value = true
   try {
+    const payload = {
+      name,
+      description: roleForm.description.trim() || undefined,
+      permission_ids: roleForm.permissionIds
+    }
+
     if (roleModalMode.value === 'create') {
-      await api.post('/roles/', {
-        name,
-        description: roleForm.description.trim() || undefined,
-        status: roleForm.status
-      }, { suppressErrorToast: false })
-      notifications.success({ title: 'Role created' })
+      await api.post('/roles/', payload, { suppressErrorToast: false })
+      notifications.success({ title: 'Role created', description: `${roleForm.permissionIds.length} permission(s) assigned.` })
     }
     else if (roleModalMode.value === 'edit' && roleForEdit.value) {
-      await api.patch(`/roles/${roleForEdit.value.id}`, {
-        name,
-        description: roleForm.description.trim() || undefined,
-        status: roleForm.status
-      }, { suppressErrorToast: false })
+      await api.put(`/roles/${roleForEdit.value.id}`, payload, { suppressErrorToast: false })
       notifications.success({ title: 'Role updated' })
     }
 
@@ -341,17 +301,15 @@ async function submitRole() {
   }
 }
 
-// --- Delete ---
 const deleteLoading = ref(false)
 const roleToDelete = ref<RoleRow | null>(null)
 
 async function handleDeleteRole(r: RoleRow) {
-  openActionMenuId.value = null
   roleToDelete.value = r
 
   const ok = await confirm({
     title: 'Delete Role',
-    message: `Are you sure you want to delete "${r.name}"? This action cannot be undone.`,
+    message: `Are you sure you want to delete "${r.name}"? Users with this role will lose its permissions.`,
     confirmText: 'Delete',
     variant: 'danger'
   })
@@ -372,49 +330,58 @@ async function handleDeleteRole(r: RoleRow) {
   }
 }
 
-// --- Stats ---
 const stats = computed(() => {
   const totalRoles = pagination.value.total || roles.value.length
-  const active = roles.value.filter(r => normalizeStatus(r.status).kind === 'active').length
-  const pending = roles.value.filter(r => normalizeStatus(r.status).kind === 'pending').length
-  return { totalRoles, active, pending }
+  const catalog = catalogPermissions.value.length
+  const assigned = roles.value.reduce((sum, r) => sum + r.permissions.length, 0)
+  return { totalRoles, catalog, assigned }
 })
 
-function dummyFilter() {
-  notifications.info({ title: 'Filter coming soon', description: 'This action is UI-only for now.' })
-}
+const permissionCatalogGroups = computed(() => {
+  const buckets = new Map<string, { name: string; assignedTo: string[] }[]>()
+  for (const perm of catalogPermissions.value) {
+    const key = permissionGroupKey(perm.name)
+    const assignedTo = roles.value
+      .filter(r => r.permissions.some(p => p.id === perm.id || p.name === perm.name))
+      .map(r => r.name)
+    const list = buckets.get(key) ?? []
+    list.push({ name: perm.name, assignedTo })
+    buckets.set(key, list)
+  }
+  return Array.from(buckets.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, items]) => ({
+      key,
+      label: key.charAt(0).toUpperCase() + key.slice(1),
+      items: items.sort((a, b) => a.name.localeCompare(b.name))
+    }))
+})
 
 function helpInfo() {
   notifications.info({
     title: 'Role management',
-    description: 'Use the table actions to edit/delete roles. Create new roles with the CTA on the right.'
+    description: 'Create or edit a role and tick the permissions it should grant. Group checkboxes select an entire resource.'
   })
 }
 
 onMounted(() => {
-  window.addEventListener('click', closeActionMenu)
-  loadRoles()
-
   if (adminHeaderSearch.value) {
     searchQuery.value = adminHeaderSearch.value
   }
-})
-
-onUnmounted(() => {
-  window.removeEventListener('click', closeActionMenu)
+  loadRoles()
+  loadCatalogPermissions()
 })
 </script>
 
 <template>
   <div class="space-y-10 pb-10">
-    <!-- Header -->
     <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <h1 class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
           Role Management
         </h1>
         <p class="mt-1 max-w-xl text-sm font-medium text-slate-600 dark:text-slate-400">
-          Define and control access levels across the platform.
+          Define access levels and assign permissions with checkboxes.
         </p>
       </div>
       <button
@@ -427,7 +394,6 @@ onUnmounted(() => {
       </button>
     </div>
 
-    <!-- Metric cards -->
     <section class="grid grid-cols-1 gap-4 sm:grid-cols-3">
       <div class="rounded-[1.75rem] border border-primary-500/10 bg-white p-6 shadow-sm dark:bg-slate-900">
         <div class="flex items-start justify-between gap-4">
@@ -449,14 +415,14 @@ onUnmounted(() => {
         <div class="flex items-start justify-between gap-4">
           <div>
             <p class="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500">
-              Active Admins
+              Permission Catalog
             </p>
             <p class="mt-1 text-3xl font-black text-slate-900 dark:text-white">
-              {{ formatCompactCount(stats.active) }}
+              {{ formatCompactCount(stats.catalog) }}
             </p>
           </div>
           <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-tertiary/10 text-tertiary">
-            <AppLucideIcon name="i-lucide-shield-check" :size="22" class="text-tertiary" />
+            <AppLucideIcon name="i-lucide-lock" :size="22" class="text-tertiary" />
           </div>
         </div>
       </div>
@@ -465,44 +431,25 @@ onUnmounted(() => {
         <div class="flex items-start justify-between gap-4">
           <div>
             <p class="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500">
-              Pending Requests
+              Assignments (this page)
             </p>
             <p class="mt-1 text-3xl font-black text-slate-900 dark:text-white">
-              {{ formatCompactCount(stats.pending) }}
+              {{ formatCompactCount(stats.assigned) }}
             </p>
           </div>
           <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary/10 text-secondary">
-            <AppLucideIcon name="i-lucide-clock" :size="22" class="text-secondary" />
+            <AppLucideIcon name="i-lucide-badge-check" :size="22" class="text-secondary" />
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Roles table -->
     <section class="overflow-hidden rounded-[2.5rem] bg-white shadow-sm dark:bg-slate-900">
       <div class="flex items-center justify-between gap-3 border-b border-slate-200/60 bg-white/60 px-8 py-6">
-        <h2 class="flex items-center gap-3 text-lg font-extrabold text-slate-900">
+        <h2 class="flex items-center gap-3 text-lg font-extrabold text-slate-900 dark:text-white">
           <span class="h-2 w-2 rounded-full bg-primary-500" />
           Access Control List
         </h2>
-        <div class="flex items-center gap-2">
-          <button
-            type="button"
-            class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-600 transition hover:bg-primary-500 hover:text-white"
-            title="Filter"
-            @click="dummyFilter"
-          >
-            <AppLucideIcon name="filter_list" class="text-base" />
-          </button>
-          <button
-            type="button"
-            class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-600 transition hover:bg-primary-500 hover:text-white"
-            title="More"
-            @click="dummyFilter"
-          >
-            <AppLucideIcon name="more_vert" class="text-base" />
-          </button>
-        </div>
       </div>
 
       <div class="overflow-x-auto">
@@ -512,23 +459,20 @@ onUnmounted(() => {
               <th class="px-8 py-4 text-[11px] font-black uppercase tracking-widest text-slate-500">
                 Role &amp; Description
               </th>
-              <th class="px-8 py-4 text-[11px] font-black uppercase tracking-widest text-slate-500 text-center">
+              <th class="px-8 py-4 text-center text-[11px] font-black uppercase tracking-widest text-slate-500">
                 Users
               </th>
               <th class="px-8 py-4 text-[11px] font-black uppercase tracking-widest text-slate-500">
-                Permissions Cluster
+                Permissions
               </th>
-              <th class="px-8 py-4 text-[11px] font-black uppercase tracking-widest text-slate-500">
-                Status
-              </th>
-              <th class="px-8 py-4 text-[11px] font-black uppercase tracking-widest text-slate-500 text-right">
-                Actions
+              <th class="px-8 py-4 text-right text-[11px] font-black uppercase tracking-widest text-slate-500">
+                Action
               </th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-200/60 dark:divide-slate-800">
             <tr v-if="rolesLoading">
-              <td colspan="5" class="px-8 py-16">
+              <td colspan="4" class="px-8 py-16">
                 <div class="flex flex-col items-center justify-center gap-3">
                   <div
                     class="h-10 w-10 animate-spin rounded-full border-2 border-primary-500 border-t-transparent"
@@ -541,11 +485,11 @@ onUnmounted(() => {
             </tr>
 
             <tr v-else-if="roles.length === 0">
-              <td colspan="5" class="px-8 py-16">
+              <td colspan="4" class="px-8 py-16">
                 <div class="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 px-8 py-12 text-center dark:border-slate-700 dark:bg-slate-800/30">
                   <AppLucideIcon name="admin_panel_settings" class="text-5xl text-slate-400" />
                   <p class="mt-3 font-bold text-slate-900 dark:text-white">No roles found</p>
-                  <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Try adjusting your search or try again.</p>
+                  <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Create a role and assign permissions with checkboxes.</p>
                 </div>
               </td>
             </tr>
@@ -559,7 +503,7 @@ onUnmounted(() => {
               <td class="px-8 py-6 align-middle">
                 <div class="flex items-center gap-4">
                   <div
-                    class="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-600 font-bold transition group-hover:bg-primary group-hover:text-white"
+                    class="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 font-bold text-slate-600 transition group-hover:bg-primary group-hover:text-white"
                   >
                     {{ roleInitials(r.name) }}
                   </div>
@@ -576,52 +520,53 @@ onUnmounted(() => {
 
               <td class="px-8 py-6 text-center align-middle">
                 <span class="inline-flex items-center justify-center rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-primary-700 dark:bg-slate-800 dark:text-primary-300">
-                  {{ formatCompactCount(getRoleUsersCount(r)) }}
+                  {{ formatCompactCount(r.users_count) }}
                 </span>
               </td>
 
               <td class="px-8 py-6 align-middle">
-                <div class="flex flex-wrap gap-1.5 max-w-[360px]">
-                  <span
-                    v-for="tag in getPermissionTags(r)"
-                    :key="tag"
-                    class="inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary-700 dark:bg-primary-950/40 dark:text-primary-300"
+                <div class="flex max-w-[420px] flex-wrap items-center gap-1.5">
+                  <button
+                    v-if="r.permissions.length === 0"
+                    type="button"
+                    class="inline-flex items-center rounded-md border border-dashed border-slate-300 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-500 transition hover:border-primary-400 hover:text-primary-600"
+                    @click="openEditRole(r, true)"
                   >
-                    {{ tag }}
-                  </span>
+                    Assign permissions
+                  </button>
+                  <template v-else>
+                    <span
+                      v-for="tag in getPermissionTags(r)"
+                      :key="tag"
+                      class="inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary-700 dark:bg-primary-950/40 dark:text-primary-300"
+                    >
+                      {{ tag }}
+                    </span>
+                    <button
+                      type="button"
+                      class="text-[10px] font-bold uppercase tracking-wide text-primary-600 hover:underline"
+                      @click="openEditRole(r, true)"
+                    >
+                      Manage
+                    </button>
+                  </template>
                 </div>
-              </td>
-
-              <td class="px-8 py-6 align-middle">
-                <span
-                  class="inline-flex items-center gap-1.5 text-xs font-bold"
-                  :class="statusPillClass(normalizeStatus(r.status).kind)"
-                >
-                  <span class="h-1.5 w-1.5 rounded-full" :class="statusDotClass(normalizeStatus(r.status).kind)" />
-                  {{ normalizeStatus(r.status).label }}
-                </span>
               </td>
 
               <td class="px-8 py-6 text-right align-middle">
-                <div class="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <button
-                    type="button"
-                    class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-600 hover:bg-primary-500 hover:text-white active:scale-95 transition"
-                    aria-label="Edit role"
-                    @click="openEditRole(r)"
-                  >
-                    <AppLucideIcon name="edit" class="text-lg" />
-                  </button>
-                  <button
-                    type="button"
-                    class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-600 hover:bg-rose-500 hover:text-white active:scale-95 transition"
-                    aria-label="Delete role"
-                    :disabled="deleteLoading && roleToDelete?.id === r.id"
-                    @click="handleDeleteRole(r)"
-                  >
-                    <AppLucideIcon name="delete" class="text-lg" />
-                  </button>
-                </div>
+                <TableRowActions
+                  :actions="[
+                    { label: 'Edit', icon: 'edit', onSelect: () => openEditRole(r) },
+                    { label: 'Permissions', icon: 'shield', onSelect: () => openEditRole(r, true) },
+                    {
+                      label: 'Delete',
+                      icon: 'delete',
+                      danger: true,
+                      disabled: deleteLoading && roleToDelete?.id === r.id,
+                      onSelect: () => handleDeleteRole(r)
+                    }
+                  ]"
+                />
               </td>
             </tr>
           </tbody>
@@ -635,16 +580,15 @@ onUnmounted(() => {
         <div class="flex gap-2">
           <button
             type="button"
-            class="rounded-lg bg-white px-4 py-2 text-xs font-bold shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+            class="rounded-lg bg-white px-4 py-2 text-xs font-bold shadow-sm disabled:cursor-not-allowed disabled:opacity-50 dark:bg-slate-800"
             :disabled="pagination.page <= 1"
             @click="moveToPage(pagination.page - 1)"
           >
             Previous
           </button>
           <button
-            v-if="pagination.last_page > 1"
             type="button"
-            class="rounded-lg bg-white px-4 py-2 text-xs font-bold shadow-sm hover:bg-primary-500 hover:text-white transition disabled:opacity-50 disabled:cursor-not-allowed"
+            class="rounded-lg bg-white px-4 py-2 text-xs font-bold shadow-sm transition hover:bg-primary-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-50 dark:bg-slate-800"
             :disabled="pagination.page >= pagination.last_page"
             @click="moveToPage(pagination.page + 1)"
           >
@@ -654,101 +598,59 @@ onUnmounted(() => {
       </div>
     </section>
 
-    <!-- Permissions matrix preview -->
     <section class="mt-2">
-      <h2 class="flex items-center gap-3 text-2xl font-extrabold text-slate-900 mb-6">
+      <h2 class="mb-2 flex items-center gap-3 text-2xl font-extrabold text-slate-900 dark:text-white">
         <AppLucideIcon name="security_update_good" class="text-primary-500" />
-        Permissions Matrix Preview
+        Permissions catalog
       </h2>
+      <p class="mb-6 max-w-2xl text-sm font-medium text-slate-600 dark:text-slate-400">
+        Live view of which roles on this page currently hold each permission. Use Manage on a role to change assignments.
+      </p>
 
-      <div class="grid grid-cols-1 gap-6 md:grid-cols-4">
-        <div class="rounded-3xl border border-white/50 bg-white/70 p-6 dark:bg-slate-800/40">
-          <div class="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-primary-500/15 text-primary-600">
-            <AppLucideIcon name="public" />
-          </div>
-          <h4 class="mb-3 font-bold text-slate-900 dark:text-white">Global Management</h4>
-          <ul class="space-y-2">
-            <li class="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
-              <AppLucideIcon name="check_circle" class="text-emerald-500 text-sm" />
-              Manage System Config
-            </li>
-            <li class="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
-              <AppLucideIcon name="check_circle" class="text-emerald-500 text-sm" />
-              Edit Platform Brand
-            </li>
-            <li class="flex items-center gap-2 text-xs font-medium text-slate-600 opacity-40 dark:text-slate-300">
-              <AppLucideIcon name="cancel" class="text-sm" />
-              Root Access
-            </li>
-          </ul>
-        </div>
-
-        <div class="rounded-3xl border border-white/50 bg-white/70 p-6 dark:bg-slate-800/40">
-          <div class="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-tertiary/15 text-tertiary">
-            <AppLucideIcon name="group_add" />
-          </div>
-          <h4 class="mb-3 font-bold text-slate-900 dark:text-white">User Control</h4>
-          <ul class="space-y-2">
-            <li class="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
-              <AppLucideIcon name="check_circle" class="text-emerald-500 text-sm" />
-              Create Users
-            </li>
-            <li class="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
-              <AppLucideIcon name="check_circle" class="text-emerald-500 text-sm" />
-              Reset Passwords
-            </li>
-            <li class="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
-              <AppLucideIcon name="check_circle" class="text-emerald-500 text-sm" />
-              Ban/Unban User
-            </li>
-          </ul>
-        </div>
-
-        <div class="rounded-3xl border border-white/50 bg-white/70 p-6 dark:bg-slate-800/40">
-          <div class="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-secondary/15 text-secondary">
-            <AppLucideIcon name="edit_document" />
-          </div>
-          <h4 class="mb-3 font-bold text-slate-900 dark:text-white">Content Ops</h4>
-          <ul class="space-y-2">
-            <li class="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
-              <AppLucideIcon name="check_circle" class="text-emerald-500 text-sm" />
-              Approve Events
-            </li>
-            <li class="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
-              <AppLucideIcon name="check_circle" class="text-emerald-500 text-sm" />
-              Feature Events
-            </li>
-            <li class="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
-              <AppLucideIcon name="check_circle" class="text-emerald-500 text-sm" />
-              Delete Content
-            </li>
-          </ul>
-        </div>
-
-        <div class="rounded-3xl border border-white/50 bg-white/70 p-6 dark:bg-slate-800/40">
-          <div class="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-slate-200/80 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-            <AppLucideIcon name="payments" />
-          </div>
-          <h4 class="mb-3 font-bold text-slate-900 dark:text-white">Financial Gate</h4>
-          <ul class="space-y-2">
-            <li class="flex items-center gap-2 text-xs font-medium text-slate-600 opacity-40 dark:text-slate-300">
-              <AppLucideIcon name="cancel" class="text-sm" />
-              Process Payouts
-            </li>
-            <li class="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
-              <AppLucideIcon name="check_circle" class="text-emerald-500 text-sm" />
-              View Audit Logs
-            </li>
-            <li class="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
-              <AppLucideIcon name="check_circle" class="text-emerald-500 text-sm" />
-              Revenue Insights
+      <div
+        v-if="catalogLoading && catalogPermissions.length === 0"
+        class="rounded-3xl border border-dashed border-slate-200 py-12 text-center text-sm font-medium text-slate-500 dark:border-slate-700"
+      >
+        Loading catalog…
+      </div>
+      <div
+        v-else
+        class="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3"
+      >
+        <div
+          v-for="group in permissionCatalogGroups"
+          :key="group.key"
+          class="rounded-3xl border border-white/50 bg-white/70 p-6 dark:border-slate-800 dark:bg-slate-800/40"
+        >
+          <h4 class="mb-4 font-bold capitalize text-slate-900 dark:text-white">
+            {{ group.label }}
+          </h4>
+          <ul class="space-y-3">
+            <li
+              v-for="item in group.items"
+              :key="item.name"
+              class="text-xs"
+            >
+              <div class="flex items-start justify-between gap-2">
+                <span class="font-semibold text-slate-700 dark:text-slate-200">
+                  {{ prettifyPermission(item.name) }}
+                </span>
+                <span class="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500 dark:bg-slate-900">
+                  {{ item.assignedTo.length }}
+                </span>
+              </div>
+              <p v-if="item.assignedTo.length" class="mt-1 text-[11px] font-medium text-slate-500">
+                {{ item.assignedTo.join(', ') }}
+              </p>
+              <p v-else class="mt-1 text-[11px] font-medium text-slate-400">
+                Not assigned on this page
+              </p>
             </li>
           </ul>
         </div>
       </div>
     </section>
 
-    <!-- Contextual FAB -->
     <button
       type="button"
       class="fixed bottom-8 right-8 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-slate-900 text-white shadow-2xl transition hover:scale-110 active:scale-95"
@@ -758,7 +660,6 @@ onUnmounted(() => {
       <AppLucideIcon name="help_outline" class="text-2xl" />
     </button>
 
-    <!-- Confirm (delete) -->
     <ConfirmModal
       :open="isOpen"
       :title="options?.title || ''"
@@ -771,76 +672,73 @@ onUnmounted(() => {
       @cancel="handleCancel"
     />
 
-    <!-- Create/Edit modal -->
     <AppModal
       v-model="roleModalOpen"
-      max-width="lg"
+      max-width="4xl"
       align="top"
     >
       <div class="space-y-6">
-        <div class="flex items-start justify-between gap-4">
+        <div class="flex items-start justify-between gap-4 pr-8">
           <div>
             <h2 class="text-xl font-extrabold text-slate-900 dark:text-white">
               {{ roleModalMode === 'create' ? 'Create New Role' : 'Edit Role' }}
             </h2>
             <p class="mt-1 text-sm font-medium text-slate-600 dark:text-slate-400">
-              {{ roleModalMode === 'create' ? 'Define a new access role for the platform.' : 'Update role details and permissions metadata.' }}
+              {{ roleModalMode === 'create' ? 'Name the role and tick the permissions it should grant.' : 'Update details and the permission set for this role.' }}
             </p>
           </div>
           <AppLucideIcon name="admin_panel_settings" class="text-slate-400" />
         </div>
 
-        <form class="space-y-4" @submit.prevent="submitRole">
-          <div>
-            <label class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">
-              Role name
-            </label>
-            <input
-              v-model="roleForm.name"
-              type="text"
-              class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-900 shadow-sm outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-400/30 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-              placeholder="e.g. Super Admin"
-            >
+        <form class="space-y-5" @submit.prevent="submitRole">
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div class="sm:col-span-1">
+              <label class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">
+                Role name
+              </label>
+              <input
+                v-model="roleForm.name"
+                type="text"
+                class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-900 shadow-sm outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-400/30 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                placeholder="e.g. Support Lead"
+              >
+            </div>
+            <div class="sm:col-span-1">
+              <label class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">
+                Description
+              </label>
+              <input
+                v-model="roleForm.description"
+                type="text"
+                class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-900 shadow-sm outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-400/30 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                placeholder="Who this role is for…"
+              >
+            </div>
           </div>
 
-          <div>
-            <label class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">
-              Description
-            </label>
-            <textarea
-              v-model="roleForm.description"
-              rows="4"
-              class="w-full resize-none rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-900 shadow-sm outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-400/30 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-              placeholder="What this role can do..."
+          <div
+            class="rounded-2xl border border-slate-200 p-4 dark:border-slate-800"
+            :class="permissionsFocus ? 'ring-2 ring-primary-400/40' : ''"
+          >
+            <RolePermissionsPicker
+              v-model="roleForm.permissionIds"
+              :permissions="catalogPermissions"
+              :loading="catalogLoading"
             />
           </div>
 
-          <div>
-            <label class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">
-              Status
-            </label>
-            <select
-              v-model="roleForm.status"
-              class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-900 shadow-sm outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-400/30 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-            >
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-              <option value="pending">Pending</option>
-            </select>
-          </div>
-
-          <div class="flex flex-col gap-2 pt-2 sm:flex-row sm:items-center sm:justify-end">
+          <div class="flex flex-col gap-2 pt-1 sm:flex-row sm:items-center sm:justify-end">
             <button
               type="button"
-              class="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-700 shadow-sm hover:bg-slate-50 transition dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-              @click="roleModalOpen = false"
+              class="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
               :disabled="roleModalLoading"
+              @click="roleModalOpen = false"
             >
               Cancel
             </button>
             <button
               type="submit"
-              class="rounded-xl bg-primary-500 px-6 py-2.5 text-sm font-bold text-white shadow-lg shadow-primary-500/25 transition hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed"
+              class="rounded-xl bg-primary-500 px-6 py-2.5 text-sm font-bold text-white shadow-lg shadow-primary-500/25 transition hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-50"
               :disabled="roleModalLoading"
             >
               {{ roleModalLoading ? 'Saving…' : roleModalMode === 'create' ? 'Create Role' : 'Save Changes' }}
@@ -851,4 +749,3 @@ onUnmounted(() => {
     </AppModal>
   </div>
 </template>
-

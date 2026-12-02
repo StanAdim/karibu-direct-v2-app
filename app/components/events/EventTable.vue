@@ -28,7 +28,7 @@ const columns = [
   { key: 'venue', label: 'Venue' },
   { key: 'capacity', label: 'Capacity' },
   { key: 'status', label: 'Status' },
-  { key: 'actions', label: '' }
+  { key: 'actions', label: 'Action' }
 ]
 
 function formatDate(dateString: string): string {
@@ -199,47 +199,14 @@ function isSelected(event: Event): boolean {
             <StatusBadge :status="event.status" />
           </td>
 
-          <!-- Actions -->
           <td class="px-4 py-4 whitespace-nowrap text-right">
-            <UDropdownMenu
-              :items="[
-                [
-                  { label: 'View', icon: 'i-lucide-eye', click: () => $emit('view', event) },
-                  { label: 'Edit', icon: 'i-lucide-pencil', click: () => $emit('edit', event) }
-                ],
-                [
-                  { label: 'Delete', icon: 'i-lucide-trash-2', click: () => $emit('delete', event) }
-                ]
+            <TableRowActions
+              :actions="[
+                { label: 'View', icon: 'i-lucide-eye', onSelect: () => $emit('view', event) },
+                { label: 'Edit', icon: 'i-lucide-pencil', onSelect: () => $emit('edit', event) },
+                { label: 'Delete', icon: 'i-lucide-trash-2', danger: true, onSelect: () => $emit('delete', event) }
               ]"
-            >
-              <template #item-leading="{ item }">
-                <AppLucideIcon
-                  v-if="item.loading"
-                  name="i-lucide-loader-2"
-                  class="h-4 w-4"
-                  :size="16"
-                />
-                <AppLucideIcon
-                  v-else-if="item.icon"
-                  :name="item.icon"
-                  class="h-4 w-4"
-                  :size="16"
-                />
-              </template>
-              <UButton
-                color="neutral"
-                variant="ghost"
-                size="sm"
-              >
-                <template #leading>
-                  <AppLucideIcon
-                    name="i-lucide-more-horizontal"
-                    class="h-4 w-4"
-                    :size="16"
-                  />
-                </template>
-              </UButton>
-            </UDropdownMenu>
+            />
           </td>
         </tr>
       </tbody>

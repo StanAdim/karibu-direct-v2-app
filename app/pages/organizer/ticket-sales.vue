@@ -71,9 +71,18 @@ const ticketTypeFilters: TicketFilterOption[] = [
   { label: 'Early Bird', value: 'early-bird' }
 ]
 
+const notifications = useNotifications()
+
 const selectedDateRange = ref(dateRanges[0].value)
 const selectedEventFilter = ref(eventFilters[0].value)
 const selectedTicketTypeFilter = ref(ticketTypeFilters[0].value)
+
+function copyText(value: string, label: string): void {
+  void navigator.clipboard.writeText(value).then(
+    () => notifications.success(`${label} copied`),
+    () => notifications.error(`Could not copy ${label.toLowerCase()}`)
+  )
+}
 
 const transactions = ref<TicketTransaction[]>([
   {
@@ -281,6 +290,9 @@ const transactions = ref<TicketTransaction[]>([
               <th class="px-4 py-3 text-right sm:px-6">
                 Price
               </th>
+              <th class="px-4 py-3 text-right sm:px-6">
+                Action
+              </th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 bg-white text-xs sm:text-sm dark:divide-slate-800 dark:bg-slate-900">
@@ -324,6 +336,14 @@ const transactions = ref<TicketTransaction[]>([
               </td>
               <td class="px-4 py-3 text-right align-middle font-semibold text-slate-900 sm:px-6 dark:text-white">
                 {{ tx.price }}
+              </td>
+              <td class="px-4 py-3 text-right align-middle sm:px-6">
+                <TableRowActions
+                  :actions="[
+                    { label: 'Copy email', icon: 'i-lucide-copy', onSelect: () => copyText(tx.email, 'Email') },
+                    { label: 'Copy transaction ID', icon: 'i-lucide-hash', onSelect: () => copyText(tx.id, 'Transaction ID') }
+                  ]"
+                />
               </td>
             </tr>
           </tbody>

@@ -19,6 +19,7 @@ const emit = defineEmits<{
   view: [event: Event]
   approve: [event: Event]
   reject: [event: Event]
+  delete: [event: Event]
 }>()
 
 function formatSubmitted(iso: string): string {
@@ -169,7 +170,7 @@ function getEventImage(event: Event): string {
               Review status
             </th>
             <th class="px-5 py-4 text-right text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
-              Actions
+              Action
             </th>
           </tr>
         </thead>
@@ -272,57 +273,30 @@ function getEventImage(event: Event): string {
               </div>
             </td>
             <td class="px-5 py-4 align-middle text-right">
-              <div class="flex items-center justify-end gap-1">
-                <button
-                  type="button"
-                  class="inline-flex h-9 w-9 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 dark:hover:bg-slate-800"
-                  title="View"
-                  @click="emit('view', event)"
-                >
-                  <AppLucideIcon
-                    name="i-lucide-eye"
-                    :size="18"
-                  />
-                </button>
-                <button
-                  type="button"
-                  class="inline-flex h-9 w-9 items-center justify-center rounded-full text-emerald-600 transition hover:bg-emerald-50 disabled:opacity-30 dark:hover:bg-emerald-950/30"
-                  title="Approve"
-                  :disabled="!canModerate(event.status) || actionLoadingId === `${event.id}-approve`"
-                  @click="emit('approve', event)"
-                >
-                  <AppLucideIcon
-                    v-if="actionLoadingId === `${event.id}-approve`"
-                    name="i-lucide-loader-2"
-                    :size="18"
-                    class="animate-spin"
-                  />
-                  <AppLucideIcon
-                    v-else
-                    name="i-lucide-check"
-                    :size="18"
-                  />
-                </button>
-                <button
-                  type="button"
-                  class="inline-flex h-9 w-9 items-center justify-center rounded-full text-rose-600 transition hover:bg-rose-50 disabled:opacity-30 dark:hover:bg-rose-950/30"
-                  title="Reject"
-                  :disabled="!canModerate(event.status) || actionLoadingId === `${event.id}-reject`"
-                  @click="emit('reject', event)"
-                >
-                  <AppLucideIcon
-                    v-if="actionLoadingId === `${event.id}-reject`"
-                    name="i-lucide-loader-2"
-                    :size="18"
-                    class="animate-spin"
-                  />
-                  <AppLucideIcon
-                    v-else
-                    name="i-lucide-x"
-                    :size="18"
-                  />
-                </button>
-              </div>
+              <TableRowActions
+                :actions="[
+                  { label: 'View', icon: 'i-lucide-eye', to: `/admin/events/${event.id}` },
+                  {
+                    label: actionLoadingId === `${event.id}-approve` ? 'Publishing…' : 'Publish',
+                    icon: 'i-lucide-check',
+                    disabled: !canModerate(event.status) || actionLoadingId === `${event.id}-approve`,
+                    onSelect: () => emit('approve', event)
+                  },
+                  {
+                    label: actionLoadingId === `${event.id}-reject` ? 'Cancelling…' : 'Cancel',
+                    icon: 'i-lucide-x',
+                    danger: true,
+                    disabled: event.status === 'cancelled' || actionLoadingId === `${event.id}-reject`,
+                    onSelect: () => emit('reject', event)
+                  },
+                  {
+                    label: 'Delete',
+                    icon: 'i-lucide-trash-2',
+                    danger: true,
+                    onSelect: () => emit('delete', event)
+                  }
+                ]"
+              />
             </td>
           </tr>
         </tbody>

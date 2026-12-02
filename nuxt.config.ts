@@ -90,6 +90,7 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
+    '/admin': { redirect: '/admin/dashboard' },
     '/admin/**': { ssr: false },
     '/organizer/**': { ssr: false },
     '/attendee/**': { ssr: false }

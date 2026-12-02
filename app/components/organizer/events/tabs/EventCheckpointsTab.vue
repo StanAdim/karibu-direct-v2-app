@@ -9,8 +9,9 @@ const props = withDefaults(
     eventId: string
     checkpoints: Checkpoint[]
     loading?: boolean
+    canEdit?: boolean
   }>(),
-  { loading: false }
+  { loading: false, canEdit: true }
 )
 
 const emit = defineEmits<{
@@ -139,6 +140,7 @@ function openCheckpointsManager() {
         </p>
       </div>
       <AppButton
+        v-if="canEdit"
         icon="add"
         class="shrink-0 self-start !px-8 !py-3.5 !text-sm !font-bold !shadow-xl !shadow-primary-500/30 lg:self-auto"
         @click="emit('create')"
@@ -302,6 +304,7 @@ function openCheckpointsManager() {
                 </div>
               </div>
               <div
+                v-if="canEdit"
                 data-checkpoint-menu-root
                 class="relative shrink-0"
               >
@@ -386,6 +389,7 @@ function openCheckpointsManager() {
 
           <!-- Create placeholder -->
           <button
+            v-if="canEdit"
             type="button"
             class="group flex min-h-[280px] flex-col items-center justify-center rounded-[2.5rem] border-4 border-dashed border-slate-300/80 bg-[#e8efff]/40 p-8 transition-all hover:border-primary-500/40 hover:bg-[#e8efff]/60 dark:border-slate-700 dark:bg-slate-900/40 dark:hover:border-primary-500/30"
             @click="emit('create')"

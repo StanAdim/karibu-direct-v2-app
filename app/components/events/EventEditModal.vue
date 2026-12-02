@@ -5,11 +5,15 @@ import AppButton from '~/components/ui/AppButton.vue'
 import type { Event, EventUpdateInput, EventVisibility } from '~/types'
 import { useNotifications } from '~/composables/useNotifications'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   modelValue: boolean
   data: Event
   loading?: boolean
-}>()
+  embedded?: boolean
+}>(), {
+  loading: false,
+  embedded: false
+})
 
 const emit = defineEmits<{
   'update:modelValue': [value: boolean]
@@ -163,13 +167,20 @@ function handleCancel() {
 </script>
 
 <template>
-  <AppModal
+  <component
+    :is="embedded ? 'div' : AppModal"
     v-model="isOpen"
     max-width="xl"
     align="top"
   >
-    <div class="flex max-h-[80vh] flex-col gap-6 overflow-y-auto">
-      <header class="space-y-2">
+    <div
+      class="flex flex-col gap-6"
+      :class="embedded ? '' : 'max-h-[80vh] overflow-y-auto'"
+    >
+      <header
+        v-if="!embedded"
+        class="space-y-2"
+      >
         <p class="text-sm font-medium uppercase tracking-wide text-primary-600">
           Edit Event
         </p>
@@ -391,6 +402,6 @@ function handleCancel() {
         </div>
       </form>
     </div>
-  </AppModal>
+  </component>
 </template>
 

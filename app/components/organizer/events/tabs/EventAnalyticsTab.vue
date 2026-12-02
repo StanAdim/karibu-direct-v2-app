@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Event, Participant } from '~/types'
-import type { TicketType } from '~/stores/ticket_types'
+import type { TicketType } from '~/types'
 
 const props = withDefaults(
   defineProps<{

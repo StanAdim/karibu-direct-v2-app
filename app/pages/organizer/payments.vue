@@ -29,6 +29,15 @@ type PaymentTransaction = {
   status: 'completed' | 'processing'
 }
 
+const notifications = useNotifications()
+
+function copyText(value: string, label: string): void {
+  void navigator.clipboard.writeText(value).then(
+    () => notifications.success(`${label} copied`),
+    () => notifications.error(`Could not copy ${label.toLowerCase()}`)
+  )
+}
+
 const balanceStats = ref<PaymentStat[]>([
   {
     id: 'pending',
@@ -253,6 +262,9 @@ const transactions = ref<PaymentTransaction[]>([
               <th class="px-4 py-3 text-right sm:px-6">
                 Status
               </th>
+              <th class="px-4 py-3 text-right sm:px-6">
+                Action
+              </th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 bg-white text-xs sm:text-sm dark:divide-slate-800 dark:bg-slate-900">
@@ -301,6 +313,14 @@ const transactions = ref<PaymentTransaction[]>([
                 >
                   {{ tx.status === 'completed' ? 'Completed' : 'Processing' }}
                 </span>
+              </td>
+              <td class="px-4 py-3 text-right align-middle sm:px-6">
+                <TableRowActions
+                  :actions="[
+                    { label: 'Copy label', icon: 'i-lucide-copy', onSelect: () => copyText(tx.label, 'Label') },
+                    { label: 'Copy amount', icon: 'i-lucide-wallet', onSelect: () => copyText(tx.amount, 'Amount') }
+                  ]"
+                />
               </td>
             </tr>
           </tbody>
