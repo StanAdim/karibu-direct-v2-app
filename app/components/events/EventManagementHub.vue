@@ -172,7 +172,7 @@ async function ensureTabData(tab: OrganizerEventTabId) {
 
   const promises: Promise<unknown>[] = []
 
-  const needTickets = tab === 'overview' || tab === 'ticket_types' || tab === 'attendees' || tab === 'analytics'
+  const needTickets = tab === 'overview' || tab === 'ticket_types' || tab === 'attendees'
   if (needTickets && !tabFetchFlags.ticketTypes) {
     tabFetchFlags.ticketTypes = true
     promises.push(ticketTypesStore.fetchEventTicketTypes(id))
@@ -190,7 +190,7 @@ async function ensureTabData(tab: OrganizerEventTabId) {
     promises.push(checkpointStore.fetchEventCheckpoints(id))
   }
 
-  const needRegs = tab === 'sessions' || tab === 'attendees' || tab === 'analytics'
+  const needRegs = tab === 'sessions' || tab === 'attendees'
   if (needRegs && !tabFetchFlags.registrations) {
     tabFetchFlags.registrations = true
     promises.push(registrationStore.fetchEventRegistrations(id))
@@ -1014,9 +1014,6 @@ onUnmounted(() => {
             <EventAnalyticsTab
               v-else-if="activeTab === 'analytics'"
               :event="event"
-              :participants="eventParticipants"
-              :ticket-types="ticketTypes"
-              :loading-registrations="registrationStore.loadingEventRegistrations"
             />
           </div>
 

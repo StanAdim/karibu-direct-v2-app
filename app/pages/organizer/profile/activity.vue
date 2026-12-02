@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import ProfileSubnav from '~/components/profile/ProfileSubnav.vue'
+import OrganizerAccountSubnav from '~/components/organizer/OrganizerAccountSubnav.vue'
 import UserActivityLogPageContent from '~/components/profile/UserActivityLogPageContent.vue'
 
 definePageMeta({
@@ -15,16 +15,15 @@ definePageMeta({
         Profile
       </h1>
       <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">
-        Full account activity with pagination. Newest entries appear first.
+        Track sign-ins, event changes, ticket activity, and other actions on this organizer account.
       </p>
     </div>
 
-    <ProfileSubnav
-      profile-to="/organizer/profile"
-      preferences-to="/organizer/profile/setting"
-      activity-to="/organizer/profile/activity"
-    />
+    <OrganizerAccountSubnav />
 
-    <UserActivityLogPageContent :default-page-size="8" />
+    <UserActivityLogPageContent
+      workspace="organizer"
+      :default-page-size="15"
+    />
   </div>
 </template>

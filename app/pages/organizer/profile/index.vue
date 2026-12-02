@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import AppAvatar from '~/components/common/AppAvatar.vue'
 import AppButton from '~/components/ui/AppButton.vue'
-import ProfileSubnav from '~/components/profile/ProfileSubnav.vue'
+import OrganizerAccountSubnav from '~/components/organizer/OrganizerAccountSubnav.vue'
 import ProfileGeoModal from '~/components/attendee/ProfileGeoModal.vue'
 import { getFullName } from '~/types'
 import { resolveApiUploadUrl } from '~/utils/mediaUrl'
@@ -135,11 +135,7 @@ onUnmounted(() => {
       </p>
     </div>
 
-    <ProfileSubnav
-      profile-to="/organizer/profile"
-      preferences-to="/organizer/profile/setting"
-      activity-to="/organizer/profile/activity"
-    />
+    <OrganizerAccountSubnav />
 
     <div class="grid gap-6 lg:grid-cols-[280px_1fr]">
       <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm p-6 h-fit">

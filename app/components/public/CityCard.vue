@@ -38,7 +38,7 @@ defineEmits<{
       />
     </div>
 
-    <h4 class="mt-4 max-w-[11rem] text-sm font-bold leading-snug text-slate-900 transition-colors group-hover:text-primary-600 dark:text-white dark:group-hover:text-primary-400 sm:text-base">
+    <h4 class="mt-3 max-w-[11rem] text-sm font-bold leading-snug text-slate-900 transition-colors group-hover:text-primary-600 dark:text-white dark:group-hover:text-primary-400 sm:text-base">
       {{ name }}
     </h4>
     <p v-if="eventCount != null" class="mt-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">

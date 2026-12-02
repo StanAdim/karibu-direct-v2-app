@@ -23,7 +23,8 @@ export interface Event {
   /** Optional counts returned by organizer/event detail APIs */
   sessions_count?: number
   checkpoints_count?: number
-  organizer?: User
+  lineup?: EventPublicSessionItem[]
+  organizer?: User & { organization?: EventOrganizerOrganization | null; is_verified?: boolean }
   categories: string[]
   tags: string[]
   ticket_types: TicketType[]
@@ -43,6 +44,33 @@ export interface Event {
 export type EventStatus = 'draft' | 'published' | 'cancelled' | 'completed' | 'archived'
 
 export type EventVisibility = 'public' | 'private' | 'unlisted'
+
+/** Approved organization details nested on public/authenticated event organizer payloads. */
+export interface EventOrganizerOrganization {
+  name: string
+  type?: string | null
+  description?: string | null
+  website?: string | null
+  logo_url?: string | null
+  contact_email?: string | null
+  phone?: string | null
+  country?: string | null
+  region?: string | null
+  district?: string | null
+  verified?: boolean
+}
+
+export interface EventPublicSessionItem {
+  id: string
+  title: string
+  description?: string | null
+  start_time: string
+  end_time: string
+  room?: string | null
+  session_type?: string | null
+  track_name?: string | null
+  status: string
+}
 
 export interface EventVenue {
   type: 'physical' | 'virtual' | 'hybrid'

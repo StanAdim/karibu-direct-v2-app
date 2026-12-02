@@ -19,6 +19,23 @@ const searchQuery = ref('')
 const selectedStatus = ref<ParticipantStatus | 'all'>('all')
 const loading = ref(false)
 
+const statusModel = computed({
+  get: () => selectedStatus.value,
+  set: (value: string | null) => {
+    const allowed: Array<ParticipantStatus | 'all'> = [
+      'all',
+      'registered',
+      'confirmed',
+      'checked_in',
+      'cancelled',
+      'no_show'
+    ]
+    selectedStatus.value = allowed.includes(value as ParticipantStatus | 'all')
+      ? (value as ParticipantStatus | 'all')
+      : 'all'
+  }
+})
+
 const participants = ref<Participant[]>([
   {
     id: '1',
@@ -224,23 +241,15 @@ function formatDate(dateString: string): string {
           />
         </div>
 
-        <div
-          class="flex min-w-44 items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-50 px-4 py-2 dark:border-slate-700 dark:bg-slate-800/50"
-        >
-          <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Status</span>
-          <select
-            v-model="selectedStatus"
-            class="min-w-0 flex-1 cursor-pointer border-0 bg-transparent text-sm font-semibold text-slate-900 focus:ring-0 dark:text-white"
-          >
-            <option
-              v-for="opt in statusOptions"
-              :key="opt.value"
-              :value="opt.value"
-            >
-              {{ opt.label }}
-            </option>
-          </select>
-        </div>
+        <AppSingleSelect
+          v-model="statusModel"
+          class="min-w-[13rem]"
+          hide-label
+          label="Status"
+          placeholder="All Status"
+          :options="statusOptions"
+          :show-selected-chip="false"
+        />
       </div>
     </div>
 

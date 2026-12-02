@@ -7,7 +7,7 @@
   --font-display: 'Inter', ui-sans-serif, system-ui, sans-serif;
 
   /* Public layout rhythm */
-  --spacing-public-section-y: clamp(3rem, 5vw, 5rem);
+  --spacing-public-section-y: clamp(2rem, 3.2vw, 3.25rem);
   --spacing-public-hero-pad-x: clamp(1rem, 3vw, 2.5rem);
   --radius-public-card: 1.25rem;
   --radius-public-hero: clamp(1.5rem, 2vw, 2rem);
@@ -107,7 +107,7 @@
   }
 
   .public-section-tight {
-    @apply py-8 md:py-10;
+    @apply py-4 md:py-5;
   }
 
   .public-page-bg {

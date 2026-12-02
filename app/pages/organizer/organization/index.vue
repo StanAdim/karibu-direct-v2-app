@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import ApplicationTimeline from '~/components/organizer/ApplicationTimeline.vue'
 import OrganizationProfileEditModal from '~/components/organizer/OrganizationProfileEditModal.vue'
+import OrganizerAccountSubnav from '~/components/organizer/OrganizerAccountSubnav.vue'
 
 definePageMeta({
   layout: 'organizer',
@@ -67,16 +68,16 @@ const statusLabel = computed(() => {
 
 <template>
   <div class="max-w-4xl space-y-6">
-    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-      <div>
-        <h1 class="text-2xl font-bold text-slate-900 dark:text-white">
-          My Organization
-        </h1>
-        <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">
-          Your public profile, verification state, and media assets.
-        </p>
-      </div>
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900 dark:text-white">
+        My account
+      </h1>
+      <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">
+        Your public organization profile, verification state, and media assets.
+      </p>
     </div>
+
+    <OrganizerAccountSubnav />
 
     <div
       v-if="workspace.loadingProfile && !workspace.profileLoaded"

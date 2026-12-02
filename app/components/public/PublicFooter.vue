@@ -80,9 +80,9 @@ const imageLogo = computed(() => `/images/logo.png`)
       aria-hidden="true"
     />
 
-    <div class="public-container py-14 lg:py-16">
+    <div class="public-container py-10 lg:py-12">
       <PublicMotionReveal variant="fade-up">
-      <div class="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-10">
+      <div class="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-8">
         <div class="lg:col-span-4">
           <div class="flex items-center gap-2.5">
             <div class="flex size-10 items-center justify-center overflow-hidden rounded-xl bg-primary-500 shadow-lg shadow-primary-500/25">
@@ -92,10 +92,10 @@ const imageLogo = computed(() => `/images/logo.png`)
               {{ config.public.appName }}
             </h2>
           </div>
-          <p class="mt-4 max-w-sm text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+          <p class="mt-3 max-w-sm text-sm leading-relaxed text-slate-600 dark:text-slate-400">
             Connecting people through shared experiences. Discover, host, and manage memorable events—from intimate workshops to city-wide festivals.
           </p>
-          <div class="mt-6 flex flex-wrap gap-2">
+          <div class="mt-4 flex flex-wrap gap-2">
             <a
               v-for="s in socialLinks"
               :key="s.label"
@@ -171,7 +171,7 @@ const imageLogo = computed(() => `/images/logo.png`)
         </div>
       </div>
 
-      <div class="mt-14 flex flex-col items-center justify-between gap-4 border-t border-slate-200/80 pt-8 dark:border-slate-800 md:flex-row">
+      <div class="mt-8 flex flex-col items-center justify-between gap-3 border-t border-slate-200/80 pt-6 dark:border-slate-800 md:flex-row">
         <p class="text-center text-xs text-slate-500 dark:text-slate-500 md:text-left">
           &copy; {{ new Date().getFullYear() }} {{ config.public.appName }}. All rights reserved.
         </p>

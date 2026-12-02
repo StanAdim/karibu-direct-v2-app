@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import AppButton from '~/components/ui/AppButton.vue'
-import ProfileSubnav from '~/components/profile/ProfileSubnav.vue'
+import OrganizerAccountSubnav from '~/components/organizer/OrganizerAccountSubnav.vue'
 import ProfileChangePasswordModal from '~/components/attendee/ProfileChangePasswordModal.vue'
 import { getFullName } from '~/types'
 
@@ -68,11 +68,7 @@ onMounted(() => void profileStore.fetchProfile())
       </p>
     </div>
 
-    <ProfileSubnav
-      profile-to="/organizer/profile"
-      preferences-to="/organizer/profile/setting"
-      activity-to="/organizer/profile/activity"
-    />
+    <OrganizerAccountSubnav />
 
     <div class="space-y-6">
       <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">

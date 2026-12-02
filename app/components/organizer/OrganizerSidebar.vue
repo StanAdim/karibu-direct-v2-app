@@ -22,7 +22,7 @@ const emit = defineEmits<{
 <template>
   <aside
     :class="[
-      'fixed lg:static shrink-0 border-r border-primary-500/10 bg-white dark:bg-slate-900 flex flex-col h-full z-40 transition-all duration-300 lg:translate-x-0',
+      'fixed lg:sticky lg:self-start top-0 inset-y-0 lg:inset-auto shrink-0 border-r border-primary-500/10 bg-white dark:bg-slate-900 flex flex-col h-screen z-40 transition-all duration-300 lg:translate-x-0',
       isSidebarOpen ? 'w-64' : 'w-20',
       isMobileOpen ? 'translate-x-0' : '-translate-x-full'
     ]"
@@ -43,7 +43,7 @@ const emit = defineEmits<{
       </NuxtLink>
     </div>
 
-    <nav class="flex-1 px-3 space-y-0.5 overflow-y-auto">
+    <nav class="flex-1 min-h-0 px-3 space-y-0.5 overflow-y-auto">
       <NuxtLink
         v-for="item in items"
         :key="item.id"

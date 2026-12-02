@@ -29,12 +29,22 @@ const savingCreate = ref(false)
 const savingUpdate = ref(false)
 
 const statusOptions = [
-  { value: '', label: 'All Statuses' },
+  { value: 'all', label: 'All Statuses' },
   { value: 'draft', label: 'Draft' },
   { value: 'published', label: 'Published (Live)' },
   { value: 'cancelled', label: 'Cancelled' },
   { value: 'completed', label: 'Completed' }
 ]
+
+const statusModel = computed({
+  get: () => selectedStatus.value || 'all',
+  set: (value: string | null) => {
+    const allowed: EventStatus[] = ['draft', 'published', 'cancelled', 'completed']
+    selectedStatus.value = value && allowed.includes(value as EventStatus)
+      ? (value as EventStatus)
+      : ''
+  }
+})
 
 async function loadEvents() {
   await eventsStore.fetchMyEvents({
@@ -293,21 +303,15 @@ onMounted(loadEvents)
             >
           </div>
 
-          <div class="inline-flex items-center gap-2 rounded-xl bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm dark:bg-slate-800 dark:text-slate-200">
-            <AppLucideIcon name="tune" class="text-sm text-slate-400" />
-            <select
-              v-model="selectedStatus"
-              class="border-0 bg-transparent p-0 text-xs font-semibold text-slate-700 focus:ring-0 dark:text-slate-100"
-            >
-              <option
-                v-for="option in statusOptions"
-                :key="option.value || 'all'"
-                :value="option.value"
-              >
-                {{ option.label }}
-              </option>
-            </select>
-          </div>
+          <AppSingleSelect
+            v-model="statusModel"
+            class="min-w-[13rem]"
+            hide-label
+            label="Status"
+            placeholder="All Statuses"
+            :options="statusOptions"
+            :show-selected-chip="false"
+          />
         </div>
 
         <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">

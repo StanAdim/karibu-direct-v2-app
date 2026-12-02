@@ -2,6 +2,10 @@
 const props = withDefaults(defineProps<{
   profileTo: string
   profileLabel?: string
+  /** When set, shown as the first tab (e.g. My Organization). */
+  leadingTo?: string
+  leadingLabel?: string
+  leadingIcon?: string
   /** When set, a middle tab (e.g. notifications & security) is shown. */
   preferencesTo?: string
   preferencesLabel?: string
@@ -9,6 +13,9 @@ const props = withDefaults(defineProps<{
   activityLabel?: string
 }>(), {
   profileLabel: 'Profile',
+  leadingTo: '',
+  leadingLabel: 'My Organization',
+  leadingIcon: 'i-lucide-building',
   preferencesLabel: 'Settings',
   activityLabel: 'Activity',
   preferencesTo: ''
@@ -18,6 +25,11 @@ const route = useRoute()
 
 function normalizePath(path: string): string {
   return path.replace(/\/$/, '') || '/'
+}
+
+function isLeadingActive(): boolean {
+  if (!props.leadingTo) return false
+  return normalizePath(route.path) === normalizePath(props.leadingTo)
 }
 
 function isProfileActive(): boolean {
@@ -48,6 +60,14 @@ const linkActive =
     class="flex flex-wrap gap-2 border-b border-slate-200 pb-4 dark:border-slate-800"
     aria-label="Profile sections"
   >
+    <NuxtLink
+      v-if="leadingTo"
+      :to="leadingTo"
+      :class="[linkBase, isLeadingActive() ? linkActive : linkInactive]"
+    >
+      <AppLucideIcon :name="leadingIcon" class="text-lg opacity-90" />
+      {{ leadingLabel }}
+    </NuxtLink>
     <NuxtLink
       :to="profileTo"
       :class="[linkBase, isProfileActive() ? linkActive : linkInactive]"

@@ -24,11 +24,11 @@ const searchQuery = ref('')
 
 const mainNavItems = computed(() => {
   const base = [
-    { id: 'overview', label: 'Overview', icon: 'grid_view', to: '/attendee' },
-    { id: 'events', label: 'Explore Events', icon: 'explore', to: '/attendee/events' },
-    { id: 'tickets', label: 'My Tickets', icon: 'confirmation_number', to: '/attendee/tickets' },
-    { id: 'saved', label: 'Saved Events', icon: 'favorite', to: '/attendee/saved' },
-    { id: 'calendar', label: 'Calendar', icon: 'calendar_today', to: '/attendee/schedule' }
+    { id: 'overview', label: 'Overview', icon: 'i-lucide-layout-dashboard', to: '/attendee' },
+    { id: 'events', label: 'Explore Events', icon: 'i-lucide-compass', to: '/attendee/events' },
+    { id: 'tickets', label: 'My Tickets', icon: 'i-lucide-ticket', to: '/attendee/tickets' },
+    { id: 'saved', label: 'Saved Events', icon: 'i-lucide-heart', to: '/attendee/saved' },
+    { id: 'calendar', label: 'Calendar', icon: 'i-lucide-calendar', to: '/attendee/schedule' }
   ]
   if (authStore.user?.primary_role?.name === 'Organizer') {
     return base
@@ -37,7 +37,7 @@ const mainNavItems = computed(() => {
   const organizerItem = {
     id: 'organizer-apply',
     label: hasApp ? 'Organizer Application' : 'Become an Organizer',
-    icon: 'business_center',
+    icon: 'i-lucide-briefcase',
     to: '/attendee/organizer/application' as const
   }
   return [...base, organizerItem]
@@ -59,7 +59,7 @@ watch(
 )
 
 const accountNavItems = [
-  { id: 'profile', label: 'Profile', icon: 'person', to: '/attendee/profile' },
+  { id: 'profile', label: 'Profile', icon: 'i-lucide-user', to: '/attendee/profile' },
   // { id: 'activity', label: 'Activity', icon: 'activity_history', to: '/attendee/profile/activity' }
 ]
 

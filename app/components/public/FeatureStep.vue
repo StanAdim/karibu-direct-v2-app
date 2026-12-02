@@ -22,7 +22,7 @@ withDefaults(defineProps<Props>(), {
     />
 
     <div
-      class="relative z-[1] mb-6 flex size-[5.25rem] items-center justify-center rounded-3xl bg-gradient-to-br from-primary-500 to-violet-600 text-white shadow-xl shadow-primary-500/25 ring-4 ring-primary-500/10 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-105 hover:-translate-y-1"
+      class="relative z-[1] mb-4 flex size-[5.25rem] items-center justify-center rounded-3xl bg-gradient-to-br from-primary-500 to-violet-600 text-white shadow-xl shadow-primary-500/25 ring-4 ring-primary-500/10 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-105 hover:-translate-y-1"
     >
       <AppLucideIcon :name="icon" class="text-4xl" aria-hidden="true" />
       <span

@@ -21,6 +21,7 @@ watch(
       path.startsWith('/admin/events')
       || path.startsWith('/admin/users')
       || path.startsWith('/admin/analytics')
+      || path.startsWith('/admin/finances')
       || path.startsWith('/admin/roles')
       || path.startsWith('/admin/settings')
       || path.startsWith('/admin/profile')
@@ -41,8 +42,11 @@ const headerSearchPlaceholder = computed(() => {
   if (route.path.startsWith('/admin/users')) {
     return 'Search for users, emails, or IDs...'
   }
-  if (route.path.startsWith('/admin/analytics')) {
+  if (route.path.startsWith('/admin/finances')) {
     return 'Search transactions, entities...'
+  }
+  if (route.path.startsWith('/admin/analytics')) {
+    return 'Filter analytics by event or organiser...'
   }
   if (route.path.startsWith('/admin/settings')) {
     return 'Search configurations...'
@@ -54,7 +58,7 @@ const headerSearchPlaceholder = computed(() => {
     return 'Search roles...'
   }
   if (route.path.startsWith('/admin/activity')) {
-    return 'Filter audit actions...'
+    return 'Filter by LOGIN, UUID, IP, or path...'
   }
   if (route.path.startsWith('/admin/registrations')) {
     return 'Search tickets, attendees, events...'
@@ -69,7 +73,8 @@ const navigationItems = computed(() => [
   { label: 'Users', icon: 'i-lucide-users', to: '/admin/users', badge: 0 },
   { label: 'Events', icon: 'i-lucide-calendar', to: '/admin/events', badge: adminStore.overview.pending_draft_events },
   { label: 'Organizer Applications', icon: 'i-lucide-building-2', to: '/admin/organizer-applications', badge: adminStore.overview.pending_organizer_applications },
-  { label: 'Finances', icon: 'i-lucide-wallet', to: '/admin/analytics', badge: adminStore.overview.pending_payments },
+  { label: 'Analytics', icon: 'i-lucide-chart-line', to: '/admin/analytics', badge: 0 },
+  { label: 'Finances', icon: 'i-lucide-wallet', to: '/admin/finances', badge: adminStore.overview.pending_payments },
   { label: 'Registrations', icon: 'i-lucide-ticket', to: '/admin/registrations', badge: 0 },
   { label: 'Audit log', icon: 'i-lucide-history', to: '/admin/activity', badge: 0 },
   { label: 'Roles', icon: 'i-lucide-shield-check', to: '/admin/roles', badge: 0 },

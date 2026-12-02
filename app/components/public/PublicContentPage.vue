@@ -11,7 +11,7 @@ defineProps<Props>()
 <template>
   <div class="public-container public-section">
     <div class="mx-auto max-w-3xl">
-      <PublicMotionReveal tag="header" variant="fade-up" class="mb-8 md:mb-10">
+      <PublicMotionReveal tag="header" variant="fade-up" class="mb-5 md:mb-6">
         <p v-if="eyebrow" class="public-eyebrow">
           {{ eyebrow }}
         </p>
@@ -24,7 +24,7 @@ defineProps<Props>()
       </PublicMotionReveal>
       <PublicMotionReveal variant="fade-up" :delay="80">
         <div
-          class="public-card-surface space-y-4 p-6 text-sm leading-relaxed text-slate-600 md:p-10 md:text-base dark:text-slate-300"
+          class="public-card-surface space-y-4 p-5 text-sm leading-relaxed text-slate-600 md:p-7 md:text-base dark:text-slate-300"
         >
           <slot />
         </div>

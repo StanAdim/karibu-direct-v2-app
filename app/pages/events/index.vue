@@ -287,8 +287,8 @@ onMounted(() => {
 
 <template>
   <div class="public-page-bg min-h-[50vh]">
-    <section class="public-container py-10 lg:py-12">
-      <PublicMotionReveal class="mb-8 max-w-3xl space-y-3" variant="fade-up">
+    <section class="public-container py-6 lg:py-8">
+      <PublicMotionReveal class="mb-5 max-w-3xl space-y-2" variant="fade-up">
         <p class="public-eyebrow">
           Browse
         </p>
@@ -312,7 +312,7 @@ onMounted(() => {
         </div>
       </div>
 
-      <div class="flex flex-col gap-8 lg:flex-row">
+      <div class="flex flex-col gap-6 lg:flex-row">
         <aside class="w-full shrink-0 lg:w-72">
           <PublicMotionReveal class="sticky top-24 z-10 public-card-surface p-6 lg:top-28" variant="slide-left">
             <div class="mb-5 flex items-center justify-between border-b border-primary-50 pb-4 dark:border-slate-800">
@@ -481,7 +481,7 @@ onMounted(() => {
         </aside>
 
         <div class="min-w-0 flex-1">
-          <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-4">
             <div class="flex items-center gap-2 flex-wrap">
               <span class="text-sm text-slate-500 dark:text-slate-400">
                 Showing {{ browseStore.pagination.total }} results for
@@ -508,7 +508,7 @@ onMounted(() => {
           </div>
 
           <!-- Mobile tab row -->
-          <div class="mb-6 flex sm:hidden rounded-xl border border-primary-100 bg-white p-1 dark:border-slate-700 dark:bg-slate-900">
+          <div class="mb-4 flex sm:hidden rounded-xl border border-primary-100 bg-white p-1 dark:border-slate-700 dark:bg-slate-900">
             <button
               v-for="option in sortOptions"
               :key="'mt-' + option.key"
@@ -523,13 +523,13 @@ onMounted(() => {
             </button>
           </div>
 
-          <div v-if="browseStore.loading" class="py-20 flex justify-center">
+          <div v-if="browseStore.loading" class="py-12 flex justify-center">
             <LoadingState text="Loading events..." />
           </div>
 
           <div
             v-else-if="browseStore.items.length === 0"
-            class="public-card-surface py-14 text-center text-slate-600 dark:text-slate-300"
+            class="public-card-surface py-10 text-center text-slate-600 dark:text-slate-300"
           >
             <AppLucideIcon name="event_busy" class="text-5xl text-slate-300" />
             <p class="mt-3 font-semibold">
@@ -589,7 +589,7 @@ onMounted(() => {
             </PublicMotionReveal>
           </div>
 
-          <div class="mt-10 flex flex-wrap items-center justify-center gap-2">
+          <div class="mt-6 flex flex-wrap items-center justify-center gap-2">
             <button
               type="button"
               class="flex h-10 w-10 items-center justify-center rounded-xl border border-primary-100 bg-white text-slate-600 transition hover:bg-primary-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"

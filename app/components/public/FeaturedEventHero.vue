@@ -221,7 +221,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <section class="relative isolate px-4 pb-2 pt-4 sm:px-6 sm:pt-6 md:pb-4">
+  <section class="relative isolate px-4 pb-2 pt-3 sm:px-6 sm:pt-4 md:pb-3">
     <div
       class="pointer-events-none absolute h-0 w-0 overflow-hidden opacity-0"
       aria-hidden="true"
@@ -394,7 +394,7 @@ onUnmounted(() => {
 
       <div
         v-if="showSearch"
-        class="relative z-10 mx-auto mt-4 max-w-4xl px-2 sm:mt-5 sm:px-4 animate-slide-up"
+        class="relative z-10 mx-auto mt-3 max-w-4xl px-2 sm:mt-4 sm:px-4 animate-slide-up"
       >
         <SearchBar
           v-model:search="searchQuery"

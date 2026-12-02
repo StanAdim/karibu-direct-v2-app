@@ -14,15 +14,14 @@ const isMobileSidebarOpen = ref(false)
 const searchQuery = ref('')
 
 const navigationItems: OrganizerNavItem[] = [
-  { id: 'overview', label: 'Overview', icon: 'dashboard', to: '/organizer/dashboard' },
-  { id: 'organization', label: 'My Organization', icon: 'i-lucide-building', to: '/organizer/organization' },
-  { id: 'account', label: 'My account', icon: 'person', to: '/organizer/profile' },
-  { id: 'events', label: 'Events', icon: 'calendar_today', to: '/organizer/events' },
-  { id: 'tickets', label: 'Tickets', icon: 'confirmation_number', to: '/organizer/ticket-sales' },
-  { id: 'attendees', label: 'Attendees', icon: 'group', to: '/organizer/participants' },
-  { id: 'analytics', label: 'Analytics', icon: 'i-lucide-bar-chart', to: '/organizer/analytics' },
+  { id: 'overview', label: 'Overview', icon: 'i-lucide-layout-dashboard', to: '/organizer/dashboard' },
+  { id: 'account', label: 'My account', icon: 'i-lucide-user', to: '/organizer/organization' },
+  { id: 'events', label: 'Events', icon: 'i-lucide-calendar', to: '/organizer/events' },
+  { id: 'tickets', label: 'Tickets', icon: 'i-lucide-ticket', to: '/organizer/ticket-sales' },
+  { id: 'attendees', label: 'Attendees', icon: 'i-lucide-users', to: '/organizer/participants' },
+  { id: 'analytics', label: 'Analytics', icon: 'i-lucide-chart-line', to: '/organizer/analytics' },
   { id: 'payouts', label: 'Payouts', icon: 'i-lucide-wallet', to: '/organizer/payouts' },
-  { id: 'payments', label: 'Payments', icon: 'payments', to: '/organizer/payments' },
+  { id: 'payments', label: 'Payments', icon: 'i-lucide-credit-card', to: '/organizer/payments' },
   { id: 'settings', label: 'Settings', icon: 'i-lucide-settings', to: '/organizer/settings' }
 ]
 
@@ -33,6 +32,10 @@ const userMenuItems = computed(() => [
     disabled: true
   }],
   [{
+    label: 'My Organization',
+    icon: 'i-lucide-building',
+    to: '/organizer/organization'
+  }, {
     label: 'Profile',
     icon: 'i-lucide-user',
     to: '/organizer/profile'
@@ -44,10 +47,6 @@ const userMenuItems = computed(() => [
     label: 'Activity',
     icon: 'i-lucide-history',
     to: '/organizer/profile/activity'
-  }, {
-    label: 'Organization',
-    icon: 'i-lucide-building',
-    to: '/organizer/organization'
   }, {
     label: 'Settings',
     icon: 'i-lucide-settings',
@@ -71,6 +70,10 @@ function isActiveRoute(path: string): boolean {
   if (path === '/organizer/dashboard') {
     return route.path === '/organizer/dashboard' || route.path === '/organizer'
   }
+  if (path === '/organizer/organization') {
+    return route.path.startsWith('/organizer/organization')
+      || route.path.startsWith('/organizer/profile')
+  }
   return route.path.startsWith(path)
 }
 
@@ -81,7 +84,7 @@ function closeMobileSidebar() {
 const pageTitle = computed(() => {
   if (route.path.startsWith('/organizer/profile/setting')) return 'Profile settings'
   if (route.path.startsWith('/organizer/profile')) return 'Profile'
-  if (route.path.startsWith('/organizer/organization')) return 'My Organization'
+  if (route.path.startsWith('/organizer/organization')) return 'My account'
   if (route.path.startsWith('/organizer/settings')) return 'Settings'
   if (route.path.startsWith('/organizer/analytics')) return 'Analytics'
   if (route.path.startsWith('/organizer/payouts')) return 'Payouts'

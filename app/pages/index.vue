@@ -306,7 +306,7 @@ function handleSelectCity(city: string) {
     <section class="public-section public-surface-band">
       <div class="public-container">
         <PublicMotionReveal
-          class="mb-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
+          class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"
           variant="fade-up"
         >
           <div>
@@ -332,14 +332,14 @@ function handleSelectCity(city: string) {
 
         <p
           v-else-if="featuredError"
-          class="public-card-surface px-6 py-10 text-center text-slate-600 dark:text-slate-400"
+          class="public-card-surface px-6 py-8 text-center text-slate-600 dark:text-slate-400"
         >
           Featured events couldn’t load. Try again later or browse the full list.
         </p>
 
         <p
           v-else-if="featuredEvents.length === 0"
-          class="public-card-surface px-6 py-10 text-center text-slate-600 dark:text-slate-400"
+          class="public-card-surface px-6 py-8 text-center text-slate-600 dark:text-slate-400"
         >
           No public events match this filter right now.
         </p>
@@ -382,7 +382,7 @@ function handleSelectCity(city: string) {
             Jump into what’s happening where you live — or plan your next trip around an experience.
           </p>
         </PublicMotionReveal>
-        <div class="motion-stagger mt-12 grid grid-cols-2 justify-items-center gap-x-4 gap-y-10 sm:grid-cols-3 lg:grid-cols-6 lg:gap-8">
+        <div class="motion-stagger mt-8 grid grid-cols-2 justify-items-center gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-6 lg:gap-6">
           <PublicMotionReveal
             v-for="city in popularCities"
             :key="city.name"
@@ -412,7 +412,7 @@ function handleSelectCity(city: string) {
             Live listings, hosts, and cities — a snapshot of what’s happening on the platform.
           </p>
         </PublicMotionReveal>
-        <div class="motion-stagger mt-10 grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
+        <div class="motion-stagger mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-5">
           <PublicMotionReveal
             v-for="stat in platformStats"
             :key="stat.label"
@@ -425,7 +425,7 @@ function handleSelectCity(city: string) {
             />
           </PublicMotionReveal>
         </div>
-        <div class="motion-stagger mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="motion-stagger mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <PublicMotionReveal
             v-for="item in platformHighlights"
             :key="item.title"
@@ -460,7 +460,7 @@ function handleSelectCity(city: string) {
             From discovery to your ticket — three quick steps.
           </p>
         </PublicMotionReveal>
-        <div class="motion-stagger mt-14 grid grid-cols-1 gap-14 md:grid-cols-3 md:gap-8">
+        <div class="motion-stagger mt-8 grid grid-cols-1 gap-8 md:grid-cols-3 md:gap-6">
           <PublicMotionReveal
             v-for="(step, index) in howItWorks"
             :key="step.step"
@@ -478,7 +478,7 @@ function handleSelectCity(city: string) {
       </div>
     </section>
 
-    <section class="relative isolate overflow-hidden py-20 md:py-24 public-gradient-cta">
+    <section class="relative isolate overflow-hidden py-12 md:py-16 public-gradient-cta">
       <PublicAmbientDecor variant="cta" class="absolute inset-0" />
 
       <PublicMotionReveal variant="fade-up">
@@ -489,7 +489,7 @@ function handleSelectCity(city: string) {
         <p class="mx-auto mt-4 max-w-xl text-pretty text-lg text-white/85">
           Join organizers who use {{ config.public.appName }} to sell tickets, grow audiences, and run unforgettable experiences.
         </p>
-        <div class="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row sm:gap-5">
+        <div class="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-4">
           <NuxtLink :to="getStartedRoute()" class="w-full sm:w-auto">
             <button
               type="button"

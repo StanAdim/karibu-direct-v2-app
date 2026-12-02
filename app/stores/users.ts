@@ -133,7 +133,15 @@ export const useUsersStore = defineStore('users', () => {
    */
   const fetchUserActivityLogsPaginated = async (
     userId: string,
-    opts: { page: number; size: number }
+    opts: {
+      page: number
+      size: number
+      action?: string
+      status?: string
+      created_from?: string
+      created_to?: string
+      exclude_http?: boolean
+    }
   ): Promise<{ items: ActivityLog[]; pagination: UserActivityLogsPagination }> => {
     if (!userId) {
       return {
@@ -164,7 +172,16 @@ export const useUsersStore = defineStore('users', () => {
     }
 
     const raw = await api.get<Envelope>(`/activity-logs/user/${encodeURIComponent(userId)}`, {
-      params: { page: opts.page, size: opts.size }
+      params: {
+        page: opts.page,
+        size: opts.size,
+        ...(opts.action ? { action: opts.action } : {}),
+        ...(opts.status ? { status: opts.status } : {}),
+        ...(opts.created_from ? { created_from: opts.created_from } : {}),
+        ...(opts.created_to ? { created_to: opts.created_to } : {}),
+        ...(typeof opts.exclude_http === 'boolean' ? { exclude_http: opts.exclude_http } : {})
+      },
+      suppressErrorToast: true
     })
 
     const items = Array.isArray(raw?.data) ? raw.data : []

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { onClickOutside } from '@vueuse/core'
 
 type SelectOption = {
@@ -38,12 +38,65 @@ const props = withDefaults(
 )
 
 const open = ref(false)
-const root = ref<HTMLElement | null>(null)
+const triggerRef = ref<HTMLElement | null>(null)
+const panelRef = ref<HTMLElement | null>(null)
 const searchQuery = ref('')
+const panelStyle = ref<Record<string, string>>({})
 
-onClickOutside(root, () => {
+function close() {
   open.value = false
   searchQuery.value = ''
+}
+
+function updatePosition() {
+  const el = triggerRef.value
+  if (!el) return
+  const r = el.getBoundingClientRect()
+  const gap = 4
+  const width = Math.max(r.width, 160)
+  const maxHeight = 224
+  let left = r.left
+  if (left + width > window.innerWidth - 8) {
+    left = Math.max(8, window.innerWidth - width - 8)
+  }
+  if (left < 8) left = 8
+  let top = r.bottom + gap
+  if (top + maxHeight > window.innerHeight - 8 && r.top > maxHeight + gap + 8) {
+    top = Math.max(8, r.top - maxHeight - gap)
+  }
+  panelStyle.value = {
+    position: 'fixed',
+    top: `${top}px`,
+    left: `${left}px`,
+    width: `${width}px`,
+    zIndex: '2147483646'
+  }
+}
+
+watch(open, (isOpen) => {
+  if (isOpen) void nextTick(updatePosition)
+})
+
+onClickOutside(panelRef, close, { ignore: [triggerRef] })
+
+function onWindowChange() {
+  if (open.value) updatePosition()
+}
+
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape') close()
+}
+
+onMounted(() => {
+  window.addEventListener('scroll', onWindowChange, true)
+  window.addEventListener('resize', onWindowChange)
+  window.addEventListener('keydown', onKeydown)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('scroll', onWindowChange, true)
+  window.removeEventListener('resize', onWindowChange)
+  window.removeEventListener('keydown', onKeydown)
 })
 
 const selectedOption = computed(() => {
@@ -97,16 +150,15 @@ function toggleOpen() {
       {{ hint }}
     </p>
 
-    <div
-      ref="root"
-      class="relative"
-      :class="open ? 'z-[2147483640]' : ''"
-    >
+    <div class="relative">
       <button
+        ref="triggerRef"
         type="button"
-        class="relative z-[1] flex w-full min-h-11 items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-sm text-slate-900 transition-colors hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-slate-600"
+        class="relative flex w-full min-h-11 items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-sm text-slate-900 transition-colors hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-slate-600"
         :disabled="disabled"
         :class="error ? 'border-red-500 dark:border-red-500' : ''"
+        :aria-expanded="open"
+        aria-haspopup="listbox"
         @click="toggleOpen"
       >
         <span :class="selectedOption ? 'text-slate-900 dark:text-slate-100' : 'text-slate-500'">
@@ -119,21 +171,25 @@ function toggleOpen() {
         />
       </button>
 
-      <Transition
-        enter-active-class="transition duration-150 ease-out"
-        enter-from-class="opacity-0 -translate-y-1"
-        enter-to-class="opacity-100 translate-y-0"
-        leave-active-class="transition duration-100 ease-in"
-        leave-from-class="opacity-100 translate-y-0"
-        leave-to-class="opacity-0 -translate-y-1"
-      >
-        <div
-          v-if="open"
-          class="absolute left-0 right-0 z-[2147483641] mt-1 max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-slate-800"
+      <Teleport to="body">
+        <Transition
+          enter-active-class="transition duration-150 ease-out"
+          enter-from-class="opacity-0 -translate-y-1"
+          enter-to-class="opacity-100 translate-y-0"
+          leave-active-class="transition duration-100 ease-in"
+          leave-from-class="opacity-100 translate-y-0"
+          leave-to-class="opacity-0 -translate-y-1"
         >
           <div
+            v-if="open"
+            ref="panelRef"
+            class="max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-xl dark:border-slate-700 dark:bg-slate-800"
+            role="listbox"
+            :style="panelStyle"
+          >
+          <div
             v-if="searchable"
-            class="sticky top-0 z-[2147483642] border-b border-slate-200 bg-white px-2 pb-2 pt-1 dark:border-slate-700 dark:bg-slate-800"
+            class="sticky top-0 z-10 border-b border-slate-200 bg-white px-2 pb-2 pt-1 dark:border-slate-700 dark:bg-slate-800"
           >
             <input
               v-model="searchQuery"
@@ -171,8 +227,9 @@ function toggleOpen() {
               class="h-4 w-4 text-primary-600 dark:text-primary-400"
             />
           </button>
-        </div>
-      </Transition>
+          </div>
+        </Transition>
+      </Teleport>
     </div>
 
     <div

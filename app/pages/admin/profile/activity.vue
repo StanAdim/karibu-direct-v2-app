@@ -24,6 +24,6 @@ definePageMeta({
       activity-to="/admin/profile/activity"
     />
 
-    <UserActivityLogPageContent />
+    <UserActivityLogPageContent workspace="admin" />
   </div>
 </template>

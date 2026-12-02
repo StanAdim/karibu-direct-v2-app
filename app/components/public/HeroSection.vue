@@ -31,7 +31,7 @@ function handleSearch(): void {
 </script>
 
 <template>
-  <section class="relative isolate px-4 pb-2 pt-4 sm:px-6 sm:pt-6 md:pb-4">
+  <section class="relative isolate px-4 pb-2 pt-3 sm:px-6 sm:pt-4 md:pb-3">
     <div class="public-container !px-0 sm:!px-0 lg:!px-0">
       <div
         class="relative mx-auto max-w-7xl overflow-hidden rounded-[var(--radius-public-hero)] min-h-[min(32rem,78vh)] md:min-h-[min(38rem,85vh)]

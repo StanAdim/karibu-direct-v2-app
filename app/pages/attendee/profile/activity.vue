@@ -25,6 +25,9 @@ definePageMeta({
       activity-to="/attendee/profile/activity"
     />
 
-    <UserActivityLogPageContent :default-page-size="8" />
+    <UserActivityLogPageContent
+      workspace="attendee"
+      :default-page-size="8"
+    />
   </div>
 </template>
