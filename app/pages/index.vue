@@ -210,6 +210,26 @@ const howItWorks = [
   { step: 3, title: 'Have Fun', icon: 'celebration', description: 'Get your tickets on your phone and enjoy your unforgettable experience.' }
 ]
 
+const platformStats = computed(() => {
+  const listed = popularCities.reduce((sum, city) => sum + city.eventCount, 0)
+  return [
+    { value: listed, suffix: '+', label: 'Experiences listed' },
+    { value: popularCities.length, suffix: '', label: 'Cities live' },
+    { value: 48, suffix: 'k+', label: 'Tickets booked' },
+    { value: 120, suffix: '+', label: 'Organizers' }
+  ]
+})
+
+const platformHighlights = [
+  { icon: 'auto_awesome', title: 'Curated discovery', text: 'Hand-picked events and categories so the next night out is never a guess.' },
+  { icon: 'confirmation_number', title: 'Fast checkout', text: 'Secure your seat in a few taps with tickets that live on your phone.' },
+  { icon: 'campaign', title: 'Tools for hosts', text: 'Sell tickets, grow an audience, and run the night with one workspace.' },
+  { icon: 'diversity_1', title: 'Local scenes', text: 'From Dar to Zanzibar — find what’s happening where you are, or where you’re going.' }
+]
+
+const ctaParallax = ref<HTMLElement | null>(null)
+useParallaxShift(ctaParallax, 14)
+
 function getStartedRoute(): string {
   if (isAuthenticated.value && user.value) {
     return authStore.getDefaultRoute()
@@ -253,6 +273,7 @@ function handleSelectCity(city: string) {
 
     <section class="public-section-tight border-b border-slate-200/60 dark:border-slate-800/60">
       <div class="public-container">
+        <PublicMotionReveal variant="fade-in">
         <p
           v-if="categoriesError"
           class="mb-3 text-xs font-medium text-amber-700 dark:text-amber-400"
@@ -278,12 +299,16 @@ function handleSelectCity(city: string) {
             @click="activeCategoryId = cat.id"
           />
         </div>
+        </PublicMotionReveal>
       </div>
     </section>
 
     <section class="public-section public-surface-band">
       <div class="public-container">
-        <div class="mb-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <PublicMotionReveal
+          class="mb-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
+          variant="fade-up"
+        >
           <div>
             <p class="public-eyebrow">
               Curated for you
@@ -299,7 +324,7 @@ function handleSelectCity(city: string) {
             View all
             <AppLucideIcon name="arrow_forward" class="text-base" aria-hidden="true" />
           </NuxtLink>
-        </div>
+        </PublicMotionReveal>
 
         <div v-if="featuredLoading" class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
           <PublicEventCardSkeleton v-for="n in 4" :key="n" />
@@ -321,28 +346,32 @@ function handleSelectCity(city: string) {
 
         <div
           v-else
-          class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4"
+          class="motion-stagger grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4"
         >
-          <PublicEventCard
+          <PublicMotionReveal
             v-for="item in featuredEvents"
-            :id="item.id"
             :key="item.id"
-            :title="item.title"
-            :image="featuredCover(item)"
-            :date="featuredDateBadge(item.start_date)"
-            :location="featuredCardLocation(item)"
-            :price="featuredPrice(item)"
-            :category="item.primary_category_name?.trim() || 'Event'"
-            :show-favorite="false"
-            @click="handleViewEvent(item.slug)"
-          />
+            variant="fade-up"
+          >
+            <PublicEventCard
+              :id="item.id"
+              :title="item.title"
+              :image="featuredCover(item)"
+              :date="featuredDateBadge(item.start_date)"
+              :location="featuredCardLocation(item)"
+              :price="featuredPrice(item)"
+              :category="item.primary_category_name?.trim() || 'Event'"
+              :show-favorite="false"
+              @click="handleViewEvent(item.slug)"
+            />
+          </PublicMotionReveal>
         </div>
       </div>
     </section>
 
     <section class="public-section">
       <div class="public-container">
-        <div class="mx-auto max-w-2xl text-center">
+        <PublicMotionReveal class="mx-auto max-w-2xl text-center" variant="fade-up">
           <p class="public-eyebrow">
             Popular destinations
           </p>
@@ -352,23 +381,75 @@ function handleSelectCity(city: string) {
           <p class="public-prose-muted mt-3">
             Jump into what’s happening where you live — or plan your next trip around an experience.
           </p>
-        </div>
-        <div class="mt-12 grid grid-cols-2 justify-items-center gap-x-4 gap-y-10 sm:grid-cols-3 lg:grid-cols-6 lg:gap-8">
-          <CityCard
+        </PublicMotionReveal>
+        <div class="motion-stagger mt-12 grid grid-cols-2 justify-items-center gap-x-4 gap-y-10 sm:grid-cols-3 lg:grid-cols-6 lg:gap-8">
+          <PublicMotionReveal
             v-for="city in popularCities"
             :key="city.name"
-            :name="city.name"
-            :image="city.image"
-            :event-count="city.eventCount"
-            @click="handleSelectCity(city.name)"
-          />
+            variant="scale-in"
+          >
+            <CityCard
+              :name="city.name"
+              :image="city.image"
+              :event-count="city.eventCount"
+              @click="handleSelectCity(city.name)"
+            />
+          </PublicMotionReveal>
         </div>
       </div>
     </section>
 
     <section class="public-section public-surface-band">
       <div class="public-container">
-        <div class="mx-auto max-w-2xl text-center">
+        <PublicMotionReveal class="mx-auto max-w-2xl text-center" variant="fade-up">
+          <p class="public-eyebrow">
+            By the numbers
+          </p>
+          <h2 class="public-heading-lg mt-2">
+            A growing community of events
+          </h2>
+          <p class="public-prose-muted mt-3">
+            Live listings, hosts, and cities — a snapshot of what’s happening on the platform.
+          </p>
+        </PublicMotionReveal>
+        <div class="motion-stagger mt-10 grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
+          <PublicMotionReveal
+            v-for="stat in platformStats"
+            :key="stat.label"
+            variant="fade-up"
+          >
+            <PublicStatCounter
+              :value="stat.value"
+              :suffix="stat.suffix"
+              :label="stat.label"
+            />
+          </PublicMotionReveal>
+        </div>
+        <div class="motion-stagger mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <PublicMotionReveal
+            v-for="item in platformHighlights"
+            :key="item.title"
+            variant="slide-left"
+          >
+            <div class="public-stat-card public-card-surface h-full p-5">
+              <div class="mb-3 flex size-10 items-center justify-center rounded-xl bg-primary-500/10 text-primary-600 dark:text-primary-400">
+                <AppLucideIcon :name="item.icon" class="text-xl" aria-hidden="true" />
+              </div>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white">
+                {{ item.title }}
+              </h3>
+              <p class="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                {{ item.text }}
+              </p>
+            </div>
+          </PublicMotionReveal>
+        </div>
+      </div>
+    </section>
+
+    <section class="public-section">
+      <div class="public-container">
+        <PublicMotionReveal class="mx-auto max-w-2xl text-center" variant="fade-up">
           <p class="public-eyebrow">
             Simple flow
           </p>
@@ -378,37 +459,30 @@ function handleSelectCity(city: string) {
           <p class="public-prose-muted mt-3">
             From discovery to your ticket — three quick steps.
           </p>
-        </div>
-        <div class="mt-14 grid grid-cols-1 gap-14 md:grid-cols-3 md:gap-8">
-          <FeatureStep
+        </PublicMotionReveal>
+        <div class="motion-stagger mt-14 grid grid-cols-1 gap-14 md:grid-cols-3 md:gap-8">
+          <PublicMotionReveal
             v-for="(step, index) in howItWorks"
             :key="step.step"
-            :step="step.step"
-            :title="step.title"
-            :icon="step.icon"
-            :description="step.description"
-            :show-connector-tail="index < howItWorks.length - 1"
-          />
+            variant="fade-up"
+          >
+            <FeatureStep
+              :step="step.step"
+              :title="step.title"
+              :icon="step.icon"
+              :description="step.description"
+              :show-connector-tail="index < howItWorks.length - 1"
+            />
+          </PublicMotionReveal>
         </div>
       </div>
     </section>
 
     <section class="relative isolate overflow-hidden py-20 md:py-24 public-gradient-cta">
-      <div
-        class="absolute inset-0 opacity-[0.12]"
-        style="background-image: radial-gradient(circle at 2px 2px, white 1px, transparent 0); background-size: 40px 40px;"
-        aria-hidden="true"
-      />
-      <div
-        class="pointer-events-none absolute -left-24 top-1/2 size-[28rem] -translate-y-1/2 rounded-full bg-white/10 blur-3xl"
-        aria-hidden="true"
-      />
-      <div
-        class="pointer-events-none absolute -right-24 bottom-0 size-[22rem] rounded-full bg-violet-400/20 blur-3xl"
-        aria-hidden="true"
-      />
+      <PublicAmbientDecor variant="cta" class="absolute inset-0" />
 
-      <div class="public-container relative text-center">
+      <PublicMotionReveal variant="fade-up">
+      <div ref="ctaParallax" class="public-container relative text-center will-change-transform">
         <h2 class="text-balance text-3xl font-bold tracking-tight text-white sm:text-4xl md:text-[2.75rem]">
           Ready to host your own event?
         </h2>
@@ -434,6 +508,7 @@ function handleSelectCity(city: string) {
           </NuxtLink>
         </div>
       </div>
+      </PublicMotionReveal>
     </section>
   </div>
 </template>

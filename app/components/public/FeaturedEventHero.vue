@@ -394,7 +394,7 @@ onUnmounted(() => {
 
       <div
         v-if="showSearch"
-        class="relative z-10 mx-auto mt-4 max-w-4xl px-2 sm:mt-5 sm:px-4"
+        class="relative z-10 mx-auto mt-4 max-w-4xl px-2 sm:mt-5 sm:px-4 animate-slide-up"
       >
         <SearchBar
           v-model:search="searchQuery"

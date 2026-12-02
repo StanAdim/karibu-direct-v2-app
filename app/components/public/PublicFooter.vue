@@ -81,6 +81,7 @@ const imageLogo = computed(() => `/images/logo.png`)
     />
 
     <div class="public-container py-14 lg:py-16">
+      <PublicMotionReveal variant="fade-up">
       <div class="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-10">
         <div class="lg:col-span-4">
           <div class="flex items-center gap-2.5">
@@ -186,6 +187,7 @@ const imageLogo = computed(() => `/images/logo.png`)
           </NuxtLink>
         </nav>
       </div>
+      </PublicMotionReveal>
     </div>
   </footer>
 </template>

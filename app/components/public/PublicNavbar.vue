@@ -29,6 +29,8 @@ const { user } = useAuth()
 const authStore = useAuthStore()
 
 const isMobileMenuOpen = ref(false)
+const { y: scrollY } = useWindowScroll()
+const isScrolled = computed(() => scrollY.value > 8)
 
 const resolvedNavLinks = computed(() =>
   props.navLinks.map(link => ({
@@ -61,9 +63,13 @@ function navLinkClass(link: NavLink & { active?: boolean }): string {
 
 <template>
   <header
-    class="sticky top-0 z-50 w-full glass-public-nav shadow-sm shadow-slate-900/5 transition-[box-shadow,backdrop-filter] duration-300 ease-out dark:shadow-none"
+    class="sticky top-0 z-50 w-full glass-public-nav shadow-sm shadow-slate-900/5 transition-[box-shadow,background-color,padding] duration-300 ease-out dark:shadow-none"
+    :class="{ 'glass-public-nav-scrolled': isScrolled }"
   >
-    <div class="public-container flex items-center justify-between gap-4 py-3 lg:py-3.5">
+    <div
+      class="public-container flex items-center justify-between gap-4 transition-[padding] duration-300 ease-out"
+      :class="isScrolled ? 'py-2 lg:py-2.5' : 'py-3 lg:py-3.5'"
+    >
       <NuxtLink
         to="/"
         class="public-focus-ring group flex shrink-0 items-center gap-2.5 rounded-lg"
@@ -96,7 +102,7 @@ function navLinkClass(link: NavLink & { active?: boolean }): string {
           :key="link.to"
           :to="link.to"
           :class="[
-            'rounded-lg px-3 py-2 text-sm font-semibold transition-colors duration-200',
+            'public-focus-ring rounded-lg px-3 py-2 text-sm font-semibold transition-colors duration-200',
             navLinkClass(link),
           ]"
         >
@@ -150,7 +156,7 @@ function navLinkClass(link: NavLink & { active?: boolean }): string {
 
         <button
           type="button"
-          class="public-focus-ring inline-flex rounded-lg p-2 text-slate-700 hover:bg-slate-100 md:hidden dark:text-slate-300 dark:hover:bg-slate-800"
+          class="public-focus-ring inline-flex rounded-lg p-2 text-slate-700 transition-transform duration-200 hover:bg-slate-100 active:scale-95 md:hidden dark:text-slate-300 dark:hover:bg-slate-800"
           :aria-expanded="isMobileMenuOpen"
           aria-controls="public-mobile-nav"
           aria-label="Toggle navigation menu"
@@ -165,12 +171,12 @@ function navLinkClass(link: NavLink & { active?: boolean }): string {
     </div>
 
     <Transition
-      enter-active-class="transition duration-200 ease-out"
-      enter-from-class="opacity-0 -translate-y-1"
-      enter-to-class="opacity-100 translate-y-0"
-      leave-active-class="transition duration-150 ease-in"
-      leave-from-class="opacity-100 translate-y-0"
-      leave-to-class="opacity-0 -translate-y-1"
+      enter-active-class="overflow-hidden transition-[opacity,transform,max-height] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+      enter-from-class="max-h-0 opacity-0 -translate-y-1"
+      enter-to-class="max-h-96 opacity-100 translate-y-0"
+      leave-active-class="overflow-hidden transition-[opacity,transform,max-height] duration-200 ease-in"
+      leave-from-class="max-h-96 opacity-100 translate-y-0"
+      leave-to-class="max-h-0 opacity-0 -translate-y-1"
     >
       <div
         v-if="isMobileMenuOpen"

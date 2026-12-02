@@ -58,7 +58,7 @@ function onSubmit(): void {
       ring-1 ring-slate-200/80 dark:ring-slate-700/80
       backdrop-blur-xl
       transition-[box-shadow,transform] duration-300
-      hover:shadow-[0_32px_64px_-16px_rgb(0_0_0_/_0.22)]
+      hover:-translate-y-0.5 hover:shadow-[0_32px_64px_-16px_rgb(0_0_0_/_0.22)]
       focus-within:ring-2 focus-within:ring-primary-400/60 focus-within:ring-offset-2 focus-within:ring-offset-transparent dark:focus-within:ring-offset-transparent"
     role="search"
     aria-label="Search events"

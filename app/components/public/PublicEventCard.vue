@@ -34,7 +34,8 @@ function formatPrice(price: string | number): string {
     class="group/card relative cursor-pointer overflow-hidden rounded-[var(--radius-public-card)]
       border border-slate-200/80 bg-white/95 shadow-[var(--shadow-public-card)] backdrop-blur-sm
       transition-[var(--transition-public-surface)]
-      hover:-translate-y-1 hover:border-primary-200 hover:shadow-[var(--shadow-public-card-hover)]
+      hover:-translate-y-1.5 hover:scale-[1.01] hover:border-primary-200 hover:shadow-[var(--shadow-public-card-hover)]
+      active:scale-[0.99] active:translate-y-0
       dark:border-slate-800/90 dark:bg-slate-900/95 dark:hover:border-primary-500/30"
     role="button"
     tabindex="0"
@@ -48,7 +49,7 @@ function formatPrice(price: string | number): string {
         :alt="title"
         loading="lazy"
         decoding="async"
-        class="h-full w-full object-cover transition-transform duration-700 ease-out group-hover/card:scale-[1.06]"
+        class="h-full w-full object-cover transition-transform duration-700 ease-out will-change-transform group-hover/card:scale-[1.08]"
       >
       <div
         class="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/50 via-transparent to-slate-950/10 opacity-80 mix-blend-multiply dark:opacity-70"
@@ -104,6 +105,11 @@ function formatPrice(price: string | number): string {
           {{ formatPrice(price) }}
         </span>
         <span v-if="attendees" class="text-xs font-medium text-slate-400">{{ attendees }} attending</span>
+      </div>
+
+      <div class="public-card-cta mt-1 flex items-center justify-between gap-2 text-sm font-bold text-primary-600 dark:text-primary-400">
+        <span>{{ formatPrice(price) === 'Free' ? 'Register free' : 'View tickets' }}</span>
+        <AppLucideIcon name="arrow_forward" class="text-base transition-transform duration-300 group-hover/card:translate-x-0.5" aria-hidden="true" />
       </div>
     </div>
   </article>

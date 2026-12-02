@@ -288,7 +288,7 @@ onMounted(() => {
 <template>
   <div class="public-page-bg min-h-[50vh]">
     <section class="public-container py-10 lg:py-12">
-      <div class="mb-8 max-w-3xl space-y-3">
+      <PublicMotionReveal class="mb-8 max-w-3xl space-y-3" variant="fade-up">
         <p class="public-eyebrow">
           Browse
         </p>
@@ -298,7 +298,7 @@ onMounted(() => {
         <p class="public-prose-muted">
           Find the best events happening in your city and beyond.
         </p>
-      </div>
+      </PublicMotionReveal>
 
       <div class="public-card-surface mb-6 p-4 lg:hidden">
         <div class="flex items-center gap-2 rounded-xl border border-primary-100 bg-primary-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-800">
@@ -314,7 +314,7 @@ onMounted(() => {
 
       <div class="flex flex-col gap-8 lg:flex-row">
         <aside class="w-full shrink-0 lg:w-72">
-          <div class="sticky top-24 z-10 public-card-surface p-6 lg:top-28">
+          <PublicMotionReveal class="sticky top-24 z-10 public-card-surface p-6 lg:top-28" variant="slide-left">
             <div class="mb-5 flex items-center justify-between border-b border-primary-50 pb-4 dark:border-slate-800">
               <h2 class="text-base font-bold text-slate-900 dark:text-white">
                 Filters
@@ -477,7 +477,7 @@ onMounted(() => {
                 Apply Changes
               </button>
             </div>
-          </div>
+          </PublicMotionReveal>
         </aside>
 
         <div class="min-w-0 flex-1">
@@ -537,19 +537,22 @@ onMounted(() => {
             </p>
           </div>
 
-          <div v-else class="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-            <NuxtLink
+          <div v-else class="motion-stagger grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+            <PublicMotionReveal
               v-for="event in browseStore.items"
               :key="event.id"
+              variant="fade-up"
+            >
+            <NuxtLink
               :to="`/events/${event.slug}`"
-              class="group public-focus-ring block overflow-hidden rounded-[var(--radius-public-card)] border border-slate-200/80 bg-white/95 shadow-[var(--shadow-public-card)] transition-[var(--transition-public-surface)] hover:-translate-y-1 hover:border-primary-200/80 hover:shadow-[var(--shadow-public-card-hover)] dark:border-slate-800/90 dark:bg-slate-900/95 dark:hover:border-primary-500/25"
+              class="group/card public-focus-ring block overflow-hidden rounded-[var(--radius-public-card)] border border-slate-200/80 bg-white/95 shadow-[var(--shadow-public-card)] transition-[var(--transition-public-surface)] hover:-translate-y-1.5 hover:scale-[1.01] hover:border-primary-200/80 hover:shadow-[var(--shadow-public-card-hover)] active:scale-[0.99] dark:border-slate-800/90 dark:bg-slate-900/95 dark:hover:border-primary-500/25"
             >
               <article>
                 <div class="relative aspect-square overflow-hidden">
                   <img
                     :src="browseImage(event)"
                     :alt="event.title"
-                    class="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                    class="h-full w-full object-cover transition-transform duration-700 ease-out will-change-transform group-hover/card:scale-[1.08]"
                   >
                   <button
                     type="button"
@@ -576,9 +579,14 @@ onMounted(() => {
                     <AppLucideIcon name="location_on" class="text-base" />
                     <span class="line-clamp-1">{{ browseVenueLine(event) }}</span>
                   </div>
+                  <div class="public-card-cta mt-1 flex items-center justify-between text-sm font-bold text-primary-600 dark:text-primary-400">
+                    <span>View event</span>
+                    <AppLucideIcon name="arrow_forward" class="text-base" aria-hidden="true" />
+                  </div>
                 </div>
               </article>
             </NuxtLink>
+            </PublicMotionReveal>
           </div>
 
           <div class="mt-10 flex flex-wrap items-center justify-center gap-2">

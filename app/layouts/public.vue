@@ -30,18 +30,20 @@ const props = withDefaults(defineProps<Props>(), {
 
 <template>
   <div class="public-page-bg relative flex min-h-screen w-full flex-col overflow-x-hidden">
+    <PublicAmbientDecor variant="page" class="fixed inset-0 z-0" />
     <PublicNavbar
       v-if="showNavbar"
+      class="relative z-50"
       :nav-links="props.navLinks"
       :show-search="props.showSearch"
       :show-auth-buttons="props.showAuthButtons"
     />
 
-    <main class="flex-1">
+    <main class="relative z-[1] flex-1">
       <slot />
     </main>
 
-    <PublicFooter v-if="showFooter" />
+    <PublicFooter v-if="showFooter" class="relative z-[1]" />
 
     <ToastContainer />
   </div>

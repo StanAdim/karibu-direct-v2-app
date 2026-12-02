@@ -11,7 +11,7 @@ defineProps<Props>()
 <template>
   <div class="public-container public-section">
     <div class="mx-auto max-w-3xl">
-      <header class="mb-8 md:mb-10">
+      <PublicMotionReveal tag="header" variant="fade-up" class="mb-8 md:mb-10">
         <p v-if="eyebrow" class="public-eyebrow">
           {{ eyebrow }}
         </p>
@@ -21,12 +21,14 @@ defineProps<Props>()
         <p v-if="subtitle" class="public-prose-muted mt-3 max-w-2xl">
           {{ subtitle }}
         </p>
-      </header>
-      <div
-        class="public-card-surface space-y-4 p-6 text-sm leading-relaxed text-slate-600 md:p-10 md:text-base dark:text-slate-300"
-      >
-        <slot />
-      </div>
+      </PublicMotionReveal>
+      <PublicMotionReveal variant="fade-up" :delay="80">
+        <div
+          class="public-card-surface space-y-4 p-6 text-sm leading-relaxed text-slate-600 md:p-10 md:text-base dark:text-slate-300"
+        >
+          <slot />
+        </div>
+      </PublicMotionReveal>
     </div>
   </div>
 </template>

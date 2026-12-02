@@ -159,12 +159,15 @@ const heroImage = computed(() => {
       </NuxtLink>
     </div>
     <article v-else class="public-container max-w-4xl py-10 sm:py-14">
-      <div class="overflow-hidden rounded-[var(--radius-public-hero)] bg-slate-950 shadow-[var(--shadow-public-float)] ring-1 ring-white/10 dark:ring-white/10">
+      <PublicMotionReveal
+        class="overflow-hidden rounded-[var(--radius-public-hero)] bg-slate-950 shadow-[var(--shadow-public-float)] ring-1 ring-white/10 dark:ring-white/10"
+        variant="fade-in"
+      >
         <div class="relative aspect-[21/9] min-h-[220px]">
           <img
             :src="heroImage"
             :alt="event.title"
-            class="h-full w-full object-cover"
+            class="h-full w-full object-cover transition-transform duration-[1.4s] ease-out will-change-transform motion-safe:hover:scale-[1.03]"
           >
           <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/50 to-primary-900/25" />
           <div class="absolute inset-0 bg-gradient-to-r from-slate-950/40 via-transparent to-transparent" />
@@ -193,11 +196,12 @@ const heroImage = computed(() => {
             </p>
           </div>
         </div>
-      </div>
+      </PublicMotionReveal>
 
-      <div
+      <PublicMotionReveal
         v-if="ticketTypes.length || ticketsPending"
         class="mt-8 public-card-surface p-6 md:p-10"
+        variant="fade-up"
       >
         <h2 class="text-lg font-bold text-slate-900 dark:text-white mb-4">
           Tickets
@@ -211,7 +215,7 @@ const heroImage = computed(() => {
             :key="t.id"
             class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/80 dark:border-slate-700/80 px-4 py-3"
           >
-            <div>
+            <div class="min-w-0 flex-1">
               <p class="font-semibold text-slate-900 dark:text-white">
                 {{ t.name }}
               </p>
@@ -219,6 +223,11 @@ const heroImage = computed(() => {
                 <span v-if="remainingForTicket(t) <= 0">Sold out</span>
                 <span v-else>{{ remainingForTicket(t) }} left</span>
               </p>
+              <PublicProgressBar
+                class="mt-2 max-w-xs"
+                :value="remainingForTicket(t)"
+                :max="t.quantity || 1"
+              />
             </div>
             <div class="text-right">
               <p class="font-bold text-slate-900 dark:text-white">
@@ -238,9 +247,9 @@ const heroImage = computed(() => {
             Sign in to your attendee account to complete registration. Your selection is made on the next step.
           </p>
         </div>
-      </div>
+      </PublicMotionReveal>
 
-      <div class="mt-8 public-card-surface p-6 md:p-10">
+      <PublicMotionReveal class="mt-8 public-card-surface p-6 md:p-10" variant="fade-up" :delay="80">
         <p v-if="event.short_description" class="text-lg leading-relaxed text-slate-700 dark:text-slate-200">
           {{ event.short_description }}
         </p>
@@ -250,7 +259,7 @@ const heroImage = computed(() => {
         >
           {{ event.description }}
         </div>
-      </div>
+      </PublicMotionReveal>
     </article>
   </div>
 </template>

@@ -15,11 +15,11 @@ defineEmits<{
 <template>
   <button
     type="button"
-    class="public-focus-ring group flex w-full max-w-[10rem] flex-col items-center text-center sm:max-w-none"
+    class="public-focus-ring group flex w-full max-w-[10rem] flex-col items-center text-center transition-transform duration-300 ease-out hover:-translate-y-1 active:scale-[0.98] sm:max-w-none"
     @click="$emit('click', name)"
   >
     <div
-      class="relative mx-auto aspect-square w-full max-w-[9.5rem] overflow-hidden rounded-full shadow-[var(--shadow-public-card)] ring-[3px] ring-white dark:ring-slate-900 sm:max-w-[8.5rem] lg:max-w-[9rem]"
+      class="relative mx-auto aspect-square w-full max-w-[9.5rem] overflow-hidden rounded-full shadow-[var(--shadow-public-card)] ring-[3px] ring-white transition-shadow duration-300 group-hover:shadow-[var(--shadow-public-card-hover)] dark:ring-slate-900 sm:max-w-[8.5rem] lg:max-w-[9rem]"
     >
       <img
         :src="image"
