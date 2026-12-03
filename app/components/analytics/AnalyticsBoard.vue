@@ -159,7 +159,9 @@ const participationOptions = computed(() => [
 </script>
 
 <template>
-  <div class="space-y-8 pb-16 print:space-y-6">
+  <div
+    :class="audience === 'admin' ? 'space-y-4 pb-6 print:space-y-4' : 'space-y-8 pb-16 print:space-y-6'"
+  >
     <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between print:block">
       <div>
         <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">

@@ -42,17 +42,72 @@ onBeforeUnmount(() => {
 
 async function toggleActive() {
   if (!user.value) return
+  const nextIsActivate = user.value.status !== 'active'
+  const restoring = user.value.status === 'suspended'
+  if (!nextIsActivate) {
+    const ok = await confirm({
+      title: 'Deactivate user',
+      message: `Deactivate ${getFullName(user.value)}? They will not be able to sign in until activated.`,
+      confirmText: 'Deactivate',
+      variant: 'danger'
+    })
+    if (!ok) return
+  }
   actionLoading.value = true
   try {
-    if (user.value.status === 'active') {
+    if (nextIsActivate) {
+      await usersStore.activateUser(user.value.id)
+      notifications.success({
+        title: restoring ? 'Account restored' : 'User activated'
+      })
+    }
+    else {
       await usersStore.deactivateUser(user.value.id)
       notifications.success({ title: 'User deactivated' })
     }
-    else {
-      await usersStore.activateUser(user.value.id)
-      notifications.success({ title: 'User activated' })
-    }
     await load()
+  }
+  catch {
+    notifications.error({ title: 'Could not update account status' })
+  }
+  finally {
+    actionLoading.value = false
+  }
+}
+
+async function suspendUser() {
+  if (!user.value) return
+  const ok = await confirm({
+    title: 'Suspend user',
+    message: `Suspend ${getFullName(user.value)}? This blocks access until the account is restored.`,
+    confirmText: 'Suspend',
+    variant: 'danger'
+  })
+  if (!ok) return
+  actionLoading.value = true
+  try {
+    await usersStore.suspendUser(user.value.id)
+    notifications.success({ title: 'User suspended' })
+    await load()
+  }
+  catch {
+    notifications.error({ title: 'Could not suspend user' })
+  }
+  finally {
+    actionLoading.value = false
+  }
+}
+
+async function verifyUser() {
+  if (!user.value) return
+  actionLoading.value = true
+  try {
+    await usersStore.verifyUser(user.value.id)
+    notifications.success({ title: 'User marked verified' })
+    await load()
+  }
+  catch {
+    notifications.error({ title: 'Could not verify user' })
   }
   finally {
     actionLoading.value = false
@@ -81,7 +136,7 @@ async function removeUser() {
 </script>
 
 <template>
-  <div class="mx-auto max-w-5xl space-y-6">
+  <div class="mx-auto max-w-5xl space-y-4">
     <div class="flex flex-wrap items-center gap-3">
       <AppButton
         color="neutral"
@@ -146,14 +201,38 @@ async function removeUser() {
             color="neutral"
             size="sm"
             type="button"
+            :icon="user.status === 'suspended' ? 'i-lucide-rotate-ccw' : user.status === 'active' ? 'i-lucide-user-slash' : 'i-lucide-user-check'"
             :disabled="actionLoading"
             @click="toggleActive"
           >
-            {{ user.status === 'active' ? 'Deactivate' : 'Activate' }}
+            {{ user.status === 'suspended' ? 'Restore' : user.status === 'active' ? 'Deactivate' : 'Activate' }}
+          </AppButton>
+          <AppButton
+            v-if="user.status !== 'suspended'"
+            color="neutral"
+            size="sm"
+            icon="i-lucide-ban"
+            type="button"
+            :disabled="actionLoading"
+            @click="suspendUser"
+          >
+            Suspend
+          </AppButton>
+          <AppButton
+            v-if="!user.is_verified"
+            color="neutral"
+            size="sm"
+            icon="i-lucide-badge-check"
+            type="button"
+            :disabled="actionLoading"
+            @click="verifyUser"
+          >
+            Mark verified
           </AppButton>
           <AppButton
             color="danger"
             size="sm"
+            icon="i-lucide-trash-2"
             type="button"
             :disabled="actionLoading"
             @click="removeUser"
@@ -182,7 +261,7 @@ async function removeUser() {
         />
       </div>
 
-      <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <h2 class="mb-4 text-sm font-bold uppercase tracking-wide text-slate-500">
           Profile
         </h2>
@@ -222,7 +301,9 @@ async function removeUser() {
         </dl>
       </div>
 
-      <UserActivityLogPageContent :user-id="user.id" />
+      <div id="activity">
+        <UserActivityLogPageContent :user-id="user.id" />
+      </div>
 
       <AdminUserFormModal
         v-model="editOpen"

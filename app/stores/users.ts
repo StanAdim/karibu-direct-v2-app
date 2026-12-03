@@ -10,6 +10,7 @@ import type {
   UserUpdateInput
 } from '~/types'
 import { useApi } from '~/composables/useApi'
+import { cookieAuthHeaders } from '~/utils/jwt'
 import { unwrapList, unwrapResource } from '~/utils/unwrapApiResource'
 import { extractPaginatedRows, normalizePagedMeta, toFiniteNumber } from '~/utils/pagination'
 
@@ -343,6 +344,15 @@ export const useUsersStore = defineStore('users', () => {
     return applyUser(user)
   }
 
+  const verifyUser = async (id: string): Promise<User> => {
+    const user = unwrapResource<User>(
+      await api.put<User | { data: User }>(`/users/${id}/admin`, {
+        is_verified: true
+      })
+    )
+    return applyUser(user)
+  }
+
   const setPage = (page: number): void => {
     pagination.value.page = page
   }
@@ -414,6 +424,7 @@ export const useUsersStore = defineStore('users', () => {
     suspendUser,
     activateUser,
     deactivateUser,
+    verifyUser,
     setPage,
     setPerPage,
     clearCurrentUser,
@@ -424,12 +435,5 @@ export const useUsersStore = defineStore('users', () => {
 })
 
 function getAuthHeaders(): Record<string, string> {
-  const authStore = useAuthStore()
-  const headers: Record<string, string> = {}
-
-  if (authStore.token) {
-    headers.Authorization = `Bearer ${authStore.token}`
-  }
-
-  return headers
+  return cookieAuthHeaders('GET')
 }

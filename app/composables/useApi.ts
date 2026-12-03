@@ -1,5 +1,5 @@
 import type { ApiRequestOptions, HttpMethod } from '~/types'
-import { getEffectiveToken } from '~/utils/jwt'
+import { cookieAuthHeaders } from '~/utils/jwt'
 
 function delay(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms))
@@ -18,11 +18,25 @@ type BareFetchInit = {
   baseURL: string
   method: string
   headers: Record<string, string>
+  credentials: RequestCredentials
   body?: unknown
   params?: Record<string, string | number | boolean>
 }
 
 type BareFetch = (url: string, init: BareFetchInit) => Promise<unknown>
+
+let refreshInflight: Promise<boolean> | null = null
+
+function isAuthSessionEndpoint(endpoint: string): boolean {
+  return (
+    endpoint.includes('/auth/login')
+    || endpoint.includes('/auth/register')
+    || endpoint.includes('/auth/refresh')
+    ||     endpoint.includes('/auth/logout')
+    || endpoint.includes('/auth/forgot-password')
+    || endpoint.includes('/auth/reset-password')
+  )
+}
 
 export function useApi(): UseApiReturn {
   const config = useRuntimeConfig()
@@ -34,26 +48,23 @@ export function useApi(): UseApiReturn {
     endpoint: string,
     options: ApiRequestOptions = {}
   ): Promise<T> {
-    const token = getEffectiveToken()
-
     const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData
     const headers: Record<string, string> = {
       ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
+      ...cookieAuthHeaders(method),
       ...options.headers
-    }
-
-    if (token) {
-      headers.Authorization = `Bearer ${token}`
     }
 
     const attempts = Math.max(1, options.retry?.attempts ?? 1)
     const retryDelay = options.retry?.delayMs ?? 400
     let lastError: unknown
+    let didRefreshRetry = false
 
     const init: BareFetchInit = {
       baseURL: config.public.apiBase,
       method,
-      headers
+      headers,
+      credentials: 'include'
     }
     if (method !== 'GET' && options.body !== undefined) {
       init.body = options.body
@@ -62,7 +73,7 @@ export function useApi(): UseApiReturn {
       init.params = options.params
     }
 
-    for (let attempt = 1; attempt <= attempts; attempt++) {
+    for (let attempt = 1; ; attempt++) {
       try {
         return await bareFetch(endpoint, init) as T
       }
@@ -78,15 +89,29 @@ export function useApi(): UseApiReturn {
         const statusCode = fetchError.statusCode || fetchError.status || 500
         const message = fetchError.data?.message || fetchError.data?.detail || fetchError.message || 'An unexpected error occurred'
 
+        if (statusCode === 401 && !options.skipAuthLogout && !isAuthSessionEndpoint(endpoint) && !didRefreshRetry) {
+          didRefreshRetry = true
+          const authStore = useAuthStore()
+          if (!refreshInflight) {
+            refreshInflight = authStore.refreshSession().finally(() => {
+              refreshInflight = null
+            })
+          }
+          const refreshed = await refreshInflight
+          if (refreshed) {
+            init.headers = {
+              ...init.headers,
+              ...cookieAuthHeaders(method)
+            }
+            continue
+          }
+          authStore.logout()
+        }
+
         const retryable = statusCode >= 500 || statusCode === 408 || statusCode === 429
         if (retryable && attempt < attempts) {
           await delay(retryDelay * attempt)
           continue
-        }
-
-        if (statusCode === 401) {
-          const authStore = useAuthStore()
-          authStore.logout()
         }
 
         if (!options.suppressErrorToast) {

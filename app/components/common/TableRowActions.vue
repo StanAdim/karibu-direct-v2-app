@@ -114,7 +114,7 @@ onUnmounted(() => {
       <div
         v-if="open"
         ref="panelRef"
-        class="overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-xl dark:border-slate-700 dark:bg-slate-900"
+        class="max-h-[min(24rem,calc(100vh-16px))] overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-xl dark:border-slate-700 dark:bg-slate-900"
         role="menu"
         :style="panelStyle"
         @click.stop
@@ -140,7 +140,8 @@ onUnmounted(() => {
             <AppLucideIcon
               v-if="action.icon"
               :name="action.icon"
-              class="text-base text-slate-500"
+              class="text-base"
+              :class="action.danger ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500'"
             />
             {{ action.label }}
           </NuxtLink>
@@ -156,7 +157,8 @@ onUnmounted(() => {
             <AppLucideIcon
               v-if="action.icon"
               :name="action.icon"
-              class="text-base text-slate-500"
+              class="text-base"
+              :class="action.danger ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500'"
             />
             {{ action.label }}
           </button>

@@ -281,7 +281,7 @@ const paginationTo = computed(() => {
 </script>
 
 <template>
-  <div class="relative pb-8">
+  <div class="relative pb-4">
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <AdminStatCard
         v-for="card in statCards"
@@ -298,7 +298,7 @@ const paginationTo = computed(() => {
       />
     </div>
 
-    <div class="mt-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div class="mt-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
           Events
@@ -361,7 +361,7 @@ const paginationTo = computed(() => {
       v-model="filterOpen"
       max-width="md"
     >
-      <div class="space-y-6">
+      <div class="space-y-4">
         <h3 class="pr-10 text-lg font-bold text-slate-900 dark:text-white">
           Filters
         </h3>

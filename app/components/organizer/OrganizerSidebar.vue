@@ -20,6 +20,8 @@ const emit = defineEmits<{
   logout: []
 }>()
 
+const railExpanded = computed(() => props.isSidebarOpen || props.isMobileOpen)
+
 const accountIds = new Set(['account', 'settings'])
 
 const workspaceItems = computed(() =>
@@ -41,12 +43,12 @@ const footerActionClass = [
 <template>
   <aside
     :class="[
-      'fixed lg:sticky lg:self-start top-0 inset-y-0 lg:inset-auto z-40 flex h-screen shrink-0 flex-col border-r border-primary-500/10 bg-white dark:bg-slate-900 transition-all duration-300 lg:translate-x-0',
-      isSidebarOpen ? 'w-[272px]' : 'w-[4.75rem]',
+      'fixed lg:sticky lg:self-start top-0 inset-y-0 lg:inset-auto z-40 flex h-screen w-[272px] shrink-0 flex-col border-r border-primary-500/10 bg-white dark:bg-slate-900 transition-[width,transform] duration-300 lg:translate-x-0',
+      isSidebarOpen ? 'lg:w-[272px]' : 'lg:w-[4.75rem]',
       isMobileOpen ? 'translate-x-0' : '-translate-x-full'
     ]"
   >
-    <div :class="['flex items-center gap-2 pt-5 pb-4', isSidebarOpen ? 'px-4' : 'justify-center px-2']">
+    <div :class="['flex items-center gap-2 pt-5 pb-4', railExpanded ? 'px-4' : 'justify-center px-2']">
       <NuxtLink
         to="/organizer/dashboard"
         class="group flex min-w-0 flex-1 items-center gap-3"
@@ -55,7 +57,7 @@ const footerActionClass = [
         <div class="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary-500 text-white shadow-lg shadow-primary-500/30 transition-transform duration-200 ease-out group-hover:scale-105 group-hover:shadow-primary-500/45 group-active:scale-95 motion-reduce:transform-none">
           <AppLucideIcon name="event_seat" class="text-xl text-white" />
         </div>
-        <div v-if="isSidebarOpen" class="min-w-0 overflow-hidden">
+        <div v-if="railExpanded" class="min-w-0 overflow-hidden">
           <h1 class="truncate text-lg font-bold leading-tight tracking-tight text-slate-900 dark:text-white">
             {{ appName }}
           </h1>
@@ -65,7 +67,7 @@ const footerActionClass = [
         </div>
       </NuxtLink>
       <button
-        v-if="isSidebarOpen"
+        v-if="railExpanded"
         type="button"
         class="hidden size-8 shrink-0 items-center justify-center rounded-xl text-slate-400 transition-all duration-200 hover:bg-slate-50 hover:text-slate-700 hover:scale-105 active:scale-95 lg:inline-flex dark:hover:bg-slate-800 dark:hover:text-slate-200 motion-reduce:transform-none"
         aria-label="Collapse sidebar"
@@ -77,7 +79,7 @@ const footerActionClass = [
 
     <nav class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 pb-2">
       <p
-        v-if="isSidebarOpen"
+        v-if="railExpanded"
         class="px-3 pb-1 pt-1 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400 dark:text-slate-500"
       >
         Workspace
@@ -90,12 +92,12 @@ const footerActionClass = [
         :icon="item.icon"
         :label="item.label"
         :active="isActiveRoute(activePathForItem(item))"
-        :collapsed="!isSidebarOpen"
+        :collapsed="!railExpanded"
         @click="emit('close-mobile')"
       />
 
       <p
-        v-if="isSidebarOpen"
+        v-if="railExpanded"
         class="px-3 pb-1 pt-5 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400 dark:text-slate-500"
       >
         Account
@@ -109,14 +111,14 @@ const footerActionClass = [
         :icon="item.icon"
         :label="item.label"
         :active="isActiveRoute(activePathForItem(item))"
-        :collapsed="!isSidebarOpen"
+        :collapsed="!railExpanded"
         @click="emit('close-mobile')"
       />
     </nav>
 
     <div class="mt-auto space-y-3 border-t border-slate-100 px-3 py-3 dark:border-slate-800">
       <button
-        v-if="!isSidebarOpen"
+        v-if="!railExpanded"
         type="button"
         class="hidden w-full items-center justify-center rounded-xl p-2 text-slate-400 transition-all duration-200 hover:bg-slate-50 hover:text-slate-700 hover:scale-105 active:scale-95 lg:flex dark:hover:bg-slate-800 dark:hover:text-slate-200 motion-reduce:transform-none"
         aria-label="Expand sidebar"
@@ -126,7 +128,7 @@ const footerActionClass = [
       </button>
 
       <div
-        v-if="user && isSidebarOpen"
+        v-if="user && railExpanded"
         class="rounded-2xl border border-primary-500/10 bg-primary-500/5 p-3.5 transition-all duration-200 hover:-translate-y-px hover:border-primary-500/25 hover:shadow-sm dark:border-primary-500/15 dark:bg-primary-500/10 motion-reduce:transform-none"
       >
         <p class="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400 dark:text-slate-500">
@@ -151,7 +153,7 @@ const footerActionClass = [
       </div>
 
       <div
-        v-else-if="user && !isSidebarOpen"
+        v-else-if="user && !railExpanded"
         class="flex justify-center"
       >
         <AppAvatar
@@ -162,7 +164,7 @@ const footerActionClass = [
         />
       </div>
 
-      <div v-if="isSidebarOpen" class="flex flex-col gap-0.5">
+      <div v-if="railExpanded" class="flex flex-col gap-0.5">
         <button
           type="button"
           :class="footerActionClass"

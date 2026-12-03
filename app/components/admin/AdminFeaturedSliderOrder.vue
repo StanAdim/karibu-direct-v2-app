@@ -126,7 +126,7 @@ defineExpose({ reload: loadFeatured })
 
 <template>
   <section class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-    <div class="flex flex-col gap-2 border-b border-slate-100 px-5 py-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
+    <div class="flex flex-col gap-2 border-b border-slate-100 px-3 py-3 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <h2 class="text-base font-bold text-slate-900 dark:text-white">
           Landing slider order
@@ -146,11 +146,11 @@ defineExpose({ reload: loadFeatured })
       </AppButton>
     </div>
 
-    <div v-if="loading" class="px-5 py-12">
+    <div v-if="loading" class="px-3 py-8">
       <LoadingState text="Loading featured events..." />
     </div>
 
-    <div v-else-if="items.length === 0" class="px-5 py-10">
+    <div v-else-if="items.length === 0" class="px-3 py-8">
       <EmptyState
         icon="i-lucide-star"
         title="No featured events"

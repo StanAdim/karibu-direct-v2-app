@@ -1,11 +1,13 @@
 import type { UserRole } from '~/types'
 
-/** Maps UI role names to API `role_id` for `POST /users/{id}/roles/{role_id}`. Configure via NUXT_PUBLIC_ROLE_ID_* env. */
+/**
+ * Role assignment must use IDs from `GET /roles/` (admin UI), not public env UUIDs.
+ * Kept as an empty map so leftover callers do not ship backend role IDs to the browser.
+ */
 export function usePlatformRoleIds(): Record<UserRole, string> {
-  const config = useRuntimeConfig()
   return {
-    Admin: String(config.public.roleIdAdmin ?? ''),
-    Organizer: String(config.public.roleIdOrganizer ?? ''),
-    Attendee: String(config.public.roleIdAttendee ?? '')
+    Admin: '',
+    Organizer: '',
+    Attendee: ''
   }
 }

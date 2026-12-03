@@ -36,6 +36,8 @@ export interface ApiRequestOptions {
   params?: Record<string, string | number | boolean>
   body?: unknown
   suppressErrorToast?: boolean
+  /** Do not clear the session on HTTP 401 (login, refresh, logout). */
+  skipAuthLogout?: boolean
   /** Optional retries for flaky mutations (check-in, scans, payments). */
   retry?: ApiRetryOptions
 }

@@ -20,7 +20,7 @@ const authStore = useAuthStore()
 const organizerApplicationStore = useOrganizerApplicationStore()
 const route = useRoute()
 const router = useRouter()
-const isSidebarOpen = ref(true)
+const { isSidebarOpen, toggleSidebar } = useHubSidebar('attendee')
 const isMobileSidebarOpen = ref(false)
 const searchQuery = ref('')
 
@@ -184,7 +184,7 @@ const showReviewBanner = computed(() =>
       :user="user"
       :is-active-route="isActiveRoute"
       :is-account-nav-active="isAccountNavActive"
-      @toggle-collapse="isSidebarOpen = !isSidebarOpen"
+      @toggle-collapse="toggleSidebar"
       @close-mobile="closeMobileSidebar"
       @logout="logout"
     />

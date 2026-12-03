@@ -60,7 +60,7 @@ function formatWhen(iso: string) {
 </script>
 
 <template>
-  <div class="space-y-6 pb-10">
+  <div class="space-y-4 pb-6">
     <div>
       <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
         Registrations
@@ -134,22 +134,22 @@ function formatWhen(iso: string) {
         <table class="min-w-[880px] w-full text-left">
           <thead class="bg-slate-50/90 text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:bg-slate-800/50">
             <tr>
-              <th class="px-5 py-3">
+              <th class="px-3 py-2">
                 Ticket
               </th>
-              <th class="px-5 py-3">
+              <th class="px-3 py-2">
                 Attendee
               </th>
-              <th class="px-5 py-3">
+              <th class="px-3 py-2">
                 Event
               </th>
-              <th class="px-5 py-3">
+              <th class="px-3 py-2">
                 Type
               </th>
-              <th class="px-5 py-3">
+              <th class="px-3 py-2">
                 Status
               </th>
-              <th class="px-5 py-3">
+              <th class="px-3 py-2">
                 Issued
               </th>
             </tr>
@@ -158,7 +158,7 @@ function formatWhen(iso: string) {
             <tr v-if="store.registrationsLoading">
               <td
                 colspan="6"
-                class="px-5 py-12 text-center text-sm text-slate-500"
+                class="px-3 py-8 text-center text-sm text-slate-500"
               >
                 Loading registrations…
               </td>
@@ -166,7 +166,7 @@ function formatWhen(iso: string) {
             <tr v-else-if="!data?.items.length">
               <td
                 colspan="6"
-                class="px-5 py-12 text-center text-sm text-slate-500"
+                class="px-3 py-8 text-center text-sm text-slate-500"
               >
                 No registrations match these filters.
               </td>
@@ -178,10 +178,10 @@ function formatWhen(iso: string) {
               class="cursor-pointer border-t border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50"
               @click="router.push(`/admin/events/${row.event_id}`)"
             >
-              <td class="px-5 py-4 font-mono text-sm font-semibold text-slate-800 dark:text-slate-200">
+              <td class="px-3 py-2.5 font-mono text-sm font-semibold text-slate-800 dark:text-slate-200">
                 {{ row.ticket_number }}
               </td>
-              <td class="px-5 py-4">
+              <td class="px-3 py-2.5">
                 <p class="text-sm font-bold text-slate-900 dark:text-white">
                   {{ row.attendee_name }}
                 </p>
@@ -189,13 +189,13 @@ function formatWhen(iso: string) {
                   {{ row.attendee_email }}
                 </p>
               </td>
-              <td class="px-5 py-4 text-sm font-semibold text-slate-800 dark:text-slate-200">
+              <td class="px-3 py-2.5 text-sm font-semibold text-slate-800 dark:text-slate-200">
                 {{ row.event_title }}
               </td>
-              <td class="px-5 py-4 text-sm text-slate-600 dark:text-slate-400">
+              <td class="px-3 py-2.5 text-sm text-slate-600 dark:text-slate-400">
                 {{ row.ticket_type || '—' }}
               </td>
-              <td class="px-5 py-4">
+              <td class="px-3 py-2.5">
                 <span
                   class="inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide"
                   :class="statusClass(row.status)"
@@ -203,7 +203,7 @@ function formatWhen(iso: string) {
                   {{ row.status.replace('_', ' ') }}
                 </span>
               </td>
-              <td class="whitespace-nowrap px-5 py-4 text-sm text-slate-500">
+              <td class="whitespace-nowrap px-3 py-2.5 text-sm text-slate-500">
                 {{ formatWhen(row.created_at) }}
               </td>
             </tr>

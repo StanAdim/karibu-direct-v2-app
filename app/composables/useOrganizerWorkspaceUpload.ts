@@ -1,5 +1,5 @@
 import type { OrganizationDocumentKind, UploadResponse } from '~/types/organizer'
-import { getEffectiveToken } from '~/utils/jwt'
+import { cookieAuthHeaders } from '~/utils/jwt'
 import { unwrapResource } from '~/utils/unwrapApiResource'
 
 /** Multipart upload for `POST /organizer/profile/documents` (approved organizers). */
@@ -15,7 +15,6 @@ export function useOrganizerWorkspaceUpload() {
       return Promise.reject(new Error('Upload is only available in the browser'))
     }
 
-    const token = getEffectiveToken()
     const url = `${config.public.apiBase}/organizer/profile/documents`
 
     return new Promise((resolve, reject) => {
@@ -58,9 +57,11 @@ export function useOrganizerWorkspaceUpload() {
       }
 
       xhr.open('POST', url)
-      if (token) {
-        xhr.setRequestHeader('Authorization', `Bearer ${token}`)
-      }
+      xhr.withCredentials = true
+      const csrfHeaders = cookieAuthHeaders('POST')
+      Object.entries(csrfHeaders).forEach(([key, value]) => {
+        xhr.setRequestHeader(key, value)
+      })
       xhr.send(fd)
     })
   }

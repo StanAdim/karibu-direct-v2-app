@@ -11,7 +11,7 @@ const { user } = useAuth()
 </script>
 
 <template>
-  <div class="space-y-6">
+  <div class="space-y-4">
     <div>
       <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
         Profile
@@ -27,7 +27,7 @@ const { user } = useAuth()
     />
 
     <div class="grid gap-4 md:grid-cols-2">
-      <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <h2 class="text-sm font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
           Account
         </h2>
@@ -44,7 +44,7 @@ const { user } = useAuth()
 
       <NuxtLink
         to="/admin/settings"
-        class="group rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:border-primary-500/40 dark:border-slate-800 dark:bg-slate-900"
+        class="group rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition hover:border-primary-500/40 dark:border-slate-800 dark:bg-slate-900"
       >
         <div class="flex items-center gap-3">
           <span class="flex size-11 items-center justify-center rounded-xl bg-primary-100 text-primary-600 dark:bg-primary-950/50 dark:text-primary-400">

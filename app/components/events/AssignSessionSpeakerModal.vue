@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { watchDebounced } from '@vueuse/core'
 import AppModal from '~/components/common/AppModal.vue'
 import AppButton from '~/components/ui/AppButton.vue'
 import { useApi } from '~/composables/useApi'
@@ -38,6 +39,7 @@ const role = ref<string | null>('speaker')
 const loadingUsers = ref(false)
 const userLoadFailed = ref(false)
 const users = ref<OrganizerListUser[]>([])
+const userSearch = ref('')
 
 const speakerRoles = [
   { value: 'speaker', label: 'Speaker' },
@@ -63,11 +65,17 @@ function normalizeUsers(raw: unknown): OrganizerListUser[] {
   return []
 }
 
-async function fetchUsers() {
+async function fetchUsers(query: string) {
+  const q = query.trim()
+  if (q.length < 2) {
+    users.value = []
+    userLoadFailed.value = false
+    return
+  }
   loadingUsers.value = true
   userLoadFailed.value = false
   try {
-    const raw = await api.get<unknown>('/users/organizers/list', { suppressErrorToast: true })
+    const raw = await api.get<unknown>(`/users/organizers/list?q=${encodeURIComponent(q)}`, { suppressErrorToast: true })
     users.value = normalizeUsers(raw)
   }
   catch {
@@ -90,10 +98,19 @@ watch(
   ([open, s]) => {
     if (open) {
       resetFromSession(s)
-      if (!users.value.length) void fetchUsers()
+      userSearch.value = ''
+      users.value = []
     }
   },
   { immediate: true }
+)
+
+watchDebounced(
+  userSearch,
+  (value) => {
+    if (isOpen.value) void fetchUsers(value)
+  },
+  { debounce: 300 }
 )
 
 function handleCancel() {
@@ -129,6 +146,10 @@ function handleSave() {
       </header>
 
       <div class="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800/50">
+        <UInput
+          v-model="userSearch"
+          placeholder="Search users by name or email"
+        />
         <AppSingleSelect
           v-model="selectedUserId"
           label="USER"
@@ -150,7 +171,7 @@ function handleSave() {
           v-else-if="!loadingUsers && !userOptions.length"
           class="-mt-2 text-xs text-slate-500 dark:text-slate-400"
         >
-          No users available.
+          Type at least two characters to search for a user.
         </p>
         <AppSingleSelect
           v-model="role"

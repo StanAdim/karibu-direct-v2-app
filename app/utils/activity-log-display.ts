@@ -90,33 +90,88 @@ export function activityStatusLabel(status?: string): string {
   return status ? formatEnumLikeLabel(String(status)) : '—'
 }
 
+const SKY = 'bg-sky-100 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300'
+const EMERALD = 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+const PRIMARY = 'bg-primary-100 text-primary-700 dark:bg-primary-950/50 dark:text-primary-300'
+const VIOLET = 'bg-violet-100 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300'
+const AMBER = 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
+const INDIGO = 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300'
+const ROSE = 'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
+const SLATE = 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+
+const ACTIVITY_ACTION_ICONS: Record<string, { icon: string; wrap: string }> = {
+  LOGIN: { icon: 'i-lucide-log-in', wrap: SKY },
+  LOGOUT: { icon: 'i-lucide-log-out', wrap: SKY },
+  TOKEN_REFRESH: { icon: 'i-lucide-refresh-cw', wrap: SKY },
+  USER_REGISTERED: { icon: 'i-lucide-user-plus', wrap: EMERALD },
+  CREATE_EVENT: { icon: 'i-lucide-calendar-plus', wrap: PRIMARY },
+  UPDATE_EVENT: { icon: 'i-lucide-pencil', wrap: PRIMARY },
+  DELETE_EVENT: { icon: 'i-lucide-trash-2', wrap: ROSE },
+  VIEW_EVENT: { icon: 'i-lucide-eye', wrap: PRIMARY },
+  EVENT_PUBLISHED: { icon: 'i-lucide-check-circle', wrap: EMERALD },
+  EVENT_CANCELLED: { icon: 'i-lucide-calendar-x', wrap: ROSE },
+  EVENT_FEATURED: { icon: 'i-lucide-star', wrap: AMBER },
+  TICKET_PURCHASE: { icon: 'i-lucide-shopping-cart', wrap: VIOLET },
+  TICKET_TYPE_CREATED: { icon: 'i-lucide-plus', wrap: VIOLET },
+  TICKET_TYPE_UPDATED: { icon: 'i-lucide-ticket-percent', wrap: VIOLET },
+  TICKET_TYPE_DELETED: { icon: 'i-lucide-trash-2', wrap: ROSE },
+  REGISTRATION_CREATE: { icon: 'i-lucide-ticket', wrap: VIOLET },
+  REGISTRATION_CANCEL: { icon: 'i-lucide-user-x', wrap: ROSE },
+  REGISTRATION_CHECKED_IN: { icon: 'i-lucide-clipboard-list', wrap: EMERALD },
+  PAYMENT_INITIATED: { icon: 'i-lucide-credit-card', wrap: AMBER },
+  PAYMENT_COMPLETED: { icon: 'i-lucide-wallet', wrap: EMERALD },
+  PAYMENT_FAILED: { icon: 'i-lucide-x-circle', wrap: ROSE },
+  PROFILE_UPDATE: { icon: 'i-lucide-user-cog', wrap: EMERALD },
+  ORGANIZER_APPLICATION_CREATED: { icon: 'i-lucide-building-2', wrap: INDIGO },
+  ORGANIZER_APPLICATION_UPDATED: { icon: 'i-lucide-file-pen', wrap: INDIGO },
+  ORGANIZER_APPLICATION_APPROVED: { icon: 'i-lucide-badge-check', wrap: EMERALD },
+  ORGANIZER_APPLICATION_REJECTED: { icon: 'i-lucide-ban', wrap: ROSE },
+  ORGANIZER_APPLICATION_REVIEW_REQUESTED: { icon: 'i-lucide-inbox', wrap: INDIGO },
+  CHECKPOINT_SCAN_RECORDED: { icon: 'i-lucide-scan-line', wrap: SKY },
+  ATTENDANCE_QR_CHECKIN_RECORDED: { icon: 'i-lucide-qr-code', wrap: SKY },
+  ADMIN_ACTION: { icon: 'i-lucide-shield', wrap: ROSE },
+  ROLE_ASSIGN: { icon: 'i-lucide-user-cog', wrap: ROSE },
+  USER_SUSPEND: { icon: 'i-lucide-user-slash', wrap: ROSE },
+  HTTP_REQUEST: { icon: 'i-lucide-globe', wrap: SLATE }
+}
+
 export function activityIcon(action: string): { icon: string; wrap: string } {
   const a = action.toUpperCase()
+  const exact = ACTIVITY_ACTION_ICONS[a]
+  if (exact) return exact
   if (a.includes('LOGIN') || a.includes('LOGOUT') || a.includes('TOKEN')) {
-    return { icon: 'i-lucide-key-round', wrap: 'bg-sky-100 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300' }
+    return { icon: 'i-lucide-key-round', wrap: SKY }
   }
   if (a.includes('PAYMENT')) {
-    return { icon: 'i-lucide-wallet', wrap: 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300' }
+    return { icon: 'i-lucide-wallet', wrap: AMBER }
   }
   if (a.includes('TICKET') || a.includes('REGISTRATION')) {
-    return { icon: 'i-lucide-ticket', wrap: 'bg-violet-100 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300' }
+    return { icon: 'i-lucide-ticket', wrap: VIOLET }
   }
   if (a.includes('EVENT')) {
-    return { icon: 'i-lucide-calendar', wrap: 'bg-primary-100 text-primary-700 dark:bg-primary-950/50 dark:text-primary-300' }
+    return { icon: 'i-lucide-calendar', wrap: PRIMARY }
   }
   if (a.includes('ORGANIZER')) {
-    return { icon: 'i-lucide-building-2', wrap: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300' }
+    return { icon: 'i-lucide-building-2', wrap: INDIGO }
   }
   if (a.includes('ADMIN') || a.includes('ROLE') || a.includes('SUSPEND')) {
-    return { icon: 'i-lucide-shield', wrap: 'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300' }
+    return { icon: 'i-lucide-shield', wrap: ROSE }
   }
   if (a.includes('HTTP')) {
-    return { icon: 'i-lucide-globe', wrap: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' }
+    return { icon: 'i-lucide-globe', wrap: SLATE }
   }
   if (a.includes('PROFILE') || a.includes('USER')) {
-    return { icon: 'i-lucide-user', wrap: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300' }
+    return { icon: 'i-lucide-user', wrap: EMERALD }
   }
-  return { icon: 'i-lucide-activity', wrap: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' }
+  return { icon: 'i-lucide-activity', wrap: SLATE }
+}
+
+export function activityActionSelectOptions(): { value: string; label: string; icon: string }[] {
+  return ACTIVITY_ACTIONS.map(value => ({
+    value,
+    label: formatEnumLikeLabel(value),
+    icon: activityIcon(value).icon
+  }))
 }
 
 export type ActivityWorkspace = 'admin' | 'organizer' | 'attendee'

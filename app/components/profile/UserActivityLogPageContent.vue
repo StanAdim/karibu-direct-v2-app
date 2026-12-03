@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { useDebounceFn } from '@vueuse/core'
 import type { ActivityLog } from '~/types'
-import { ACTIVITY_ACTIONS } from '~/types/activity-logs'
 import type { ActivityWorkspace } from '~/utils/activity-log-display'
 import {
   activityActionLabel,
   activityActionOf,
+  activityActionSelectOptions,
   activityIcon,
   activityStatusClass,
   activityStatusLabel,
@@ -85,10 +85,7 @@ function visiblePages(current: number, last: number): (number | 'ellipsis')[] {
 
 const pagesToShow = computed(() => visiblePages(page.value, lastPage.value))
 
-const actionOptions = ACTIVITY_ACTIONS.map(value => ({
-  value,
-  label: value.split('_').join(' ').toLowerCase().replace(/\b\w/g, c => c.toUpperCase())
-}))
+const actionOptions = activityActionSelectOptions()
 
 const statusOptions = [
   { value: 'SUCCESS', label: 'Success' },

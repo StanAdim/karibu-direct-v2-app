@@ -1,22 +1,17 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import type { LoginCredentials, LoginResponse, RegisterCredentials, RegisterResponse, User, UserRole } from '~/types'
-import { getAuthCookie, isTokenExpired, removeAuthCookie, setAuthCookie } from '~/utils/jwt'
+import { clearLegacyTokenCookies } from '~/utils/jwt'
 import { useApi } from '~/composables/useApi'
 
 export const useAuthStore = defineStore('auth', () => {
-  // States
   const user = ref<User | null>(null)
   const token = ref<string | null>(null)
   const loading = ref(false)
   const initialized = ref(false)
   const api = useApi()
 
-  // Getters
-  const isAuthenticated = computed<boolean>(() => {
-    if (!token.value) return false
-    return !isTokenExpired(token.value)
-  })
+  const isAuthenticated = computed<boolean>(() => Boolean(user.value))
 
   const currentUser = computed<User | null>(() => user.value)
 
@@ -45,36 +40,56 @@ export const useAuthStore = defineStore('auth', () => {
     return roles.includes(role)
   }
 
-  // Actions
+  const hasPermission = (permission: string): boolean => {
+    if (user.value?.is_admin) return true
+    return Boolean(user.value?.permissions?.includes(permission))
+  }
+
+  async function refreshSession(): Promise<boolean> {
+    try {
+      const response = await api.post<LoginResponse | { data: LoginResponse }>(
+        '/auth/refresh',
+        {},
+        { suppressErrorToast: true, skipAuthLogout: true }
+      )
+      const data = (response as { data?: LoginResponse })?.data ?? (response as LoginResponse)
+      if (data.user) {
+        user.value = data.user
+      }
+      return true
+    }
+    catch {
+      return false
+    }
+  }
+
   const login = async (credentials: LoginCredentials): Promise<LoginResponse & { redirectPath: string }> => {
     loading.value = true
 
     try {
-      const response = await api.post<LoginResponse | { data: LoginResponse } | { success: boolean; error?: { message?: string } }>('/auth/login', credentials, {
+      const response = await api.post<LoginResponse | { data: LoginResponse } | { success: boolean; error?: { message?: string } }>('/auth/login', {
+        email: credentials.email,
+        password: credentials.password,
+        remember_me: Boolean(credentials.remember_me)
+      }, {
         suppressErrorToast: true
       })
       const data = (response as { data?: LoginResponse })?.data ?? (response as LoginResponse | { success: boolean; error?: { message?: string } })
 
-      if ((data as any).success === false) {
-        const message = (data as any).error?.message || 'Invalid email or password'
+      if ((data as { success?: boolean }).success === false) {
+        const message = (data as { error?: { message?: string } }).error?.message || 'Invalid email or password'
         throw new Error(message)
       }
 
       const loginData = data as LoginResponse
-
-      const accessToken = loginData.access_token ?? loginData.token
-      if (!accessToken) {
-        throw new Error('No token in login response')
-      }
-
-      setAuthCookie(accessToken)
-      token.value = accessToken
+      clearLegacyTokenCookies()
+      token.value = null
 
       if (loginData.user) {
         user.value = loginData.user
       }
 
-      if (!user.value?.primary_role && token.value) {
+      if (!user.value?.primary_role) {
         const fetchedUser = await api.get<User>('/auth/me')
         const userData = (fetchedUser as { data?: User })?.data ?? (fetchedUser as User)
         user.value = userData
@@ -85,7 +100,6 @@ export const useAuthStore = defineStore('auth', () => {
     }
     catch (error: unknown) {
       const fetchError = error as { statusCode?: number; message?: string }
-      // Normalize common login-related HTTP errors into cleaner messages
       if (fetchError.statusCode === 429) {
         throw new Error('Too many login attempts. Please wait a moment before trying again.')
       }
@@ -111,7 +125,6 @@ export const useAuthStore = defineStore('auth', () => {
         first_name: credentials.first_name,
         last_name: credentials.last_name,
         phone: credentials.phone,
-        role: credentials.role || 'Attendee'
       })
       return response
     }
@@ -123,23 +136,20 @@ export const useAuthStore = defineStore('auth', () => {
   const clearAuth = (): void => {
     user.value = null
     token.value = null
-    removeAuthCookie()
+    clearLegacyTokenCookies()
   }
 
   const fetchUser = async (): Promise<User | null> => {
-    const existingToken = token.value || getAuthCookie()
-    if (!existingToken || isTokenExpired(existingToken)) {
-      clearAuth()
-      return null
-    }
-
     loading.value = true
-    token.value = existingToken
 
     try {
-      const fetchedUser = await api.get<User | { data: User }>('/auth/me')
+      const fetchedUser = await api.get<User | { data: User }>('/auth/me', {
+        suppressErrorToast: true,
+        skipAuthLogout: true
+      })
       const userData = (fetchedUser as { data?: User })?.data ?? (fetchedUser as User)
       user.value = userData
+      token.value = null
       return userData
     }
     catch {
@@ -159,6 +169,10 @@ export const useAuthStore = defineStore('auth', () => {
       catch {
         /* Pinia may not be ready in rare teardown paths */
       }
+      void api.post('/auth/logout', {}, {
+        suppressErrorToast: true,
+        skipAuthLogout: true
+      }).catch(() => undefined)
     }
     clearAuth()
     navigateTo('/auth/login')
@@ -166,19 +180,13 @@ export const useAuthStore = defineStore('auth', () => {
 
   const initAuth = async (): Promise<void> => {
     if (initialized.value) return
-
-    const existingToken = getAuthCookie()
-    if (existingToken && !isTokenExpired(existingToken)) {
-      token.value = existingToken
-      await fetchUser()
-    }
-
+    clearLegacyTokenCookies()
+    await fetchUser()
     initialized.value = true
   }
 
-  const setToken = (newToken: string): void => {
-    token.value = newToken
-    setAuthCookie(newToken)
+  const setToken = (_newToken: string): void => {
+    token.value = null
   }
 
   const setUser = (newUser: User): void => {
@@ -204,13 +212,10 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   return {
-    // State
     user,
     token,
     loading,
     initialized,
-
-    // Getters
     isAuthenticated,
     currentUser,
     userRole,
@@ -218,11 +223,11 @@ export const useAuthStore = defineStore('auth', () => {
     isOrganizer,
     isAttendee,
     hasRole,
-
-    // Actions
+    hasPermission,
     login,
     register,
     fetchUser,
+    refreshSession,
     logout,
     clearAuth,
     initAuth,

@@ -13,7 +13,6 @@
     "typecheck": "nuxt typecheck"
   },
   "dependencies": {
-    "@artmizu/nuxt-prometheus": "3.0.0",
     "@bubblesortt/nuxt-es-toolkit": "1.0.10",
     "@fortawesome/fontawesome-svg-core": "^7.2.0",
     "@fortawesome/free-brands-svg-icons": "^7.2.0",

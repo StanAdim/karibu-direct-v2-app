@@ -2,6 +2,8 @@
 import type { User, UserRole, UserStatus } from '~/types'
 import { getFullName } from '~/types'
 import AppModal from '~/components/common/AppModal.vue'
+import type { TableRowActionItem } from '~/components/common/TableRowActions.vue'
+import { maskEmail, maskPhone } from '~/utils/maskContact'
 
 interface Pagination {
   total: number
@@ -24,6 +26,10 @@ const emit = defineEmits<{
   'page-change': [page: number]
   delete: [user: User]
   edit: [user: User]
+  activate: [user: User]
+  deactivate: [user: User]
+  suspend: [user: User]
+  verify: [user: User]
   'directory-refresh': []
 }>()
 
@@ -58,9 +64,10 @@ function roleNameMatchesUserRole(apiName: string, userRole: UserRole): boolean {
   return apiName.trim().toLowerCase() === userRole.toLowerCase()
 }
 
-function formatJoined(dateString: string): string {
+function formatRegisteredOn(dateString: string): string {
   return new Date(dateString).toLocaleDateString('en-US', {
     month: 'short',
+    day: 'numeric',
     year: 'numeric'
   })
 }
@@ -129,12 +136,13 @@ const paginationTo = computed(() => {
 })
 
 function exportCsv() {
-  const headers = ['Name', 'Email', 'Role', 'Status', 'Joined']
+  const headers = ['Name', 'Email', 'Phone', 'Role', 'Status', 'Registered on']
   const rows = visibleUsers.value.map((u) => {
     const role = primaryRole(u) ?? ''
     return [
       getFullName(u),
       u.email,
+      u.phone ?? '',
       role,
       u.status,
       new Date(u.created_at).toISOString()
@@ -159,6 +167,71 @@ function onStatusSelectChange(e: Event) {
 
 function goPage(p: number) {
   emit('page-change', p)
+}
+
+function actionsFor(user: User): TableRowActionItem[] {
+  const actions: TableRowActionItem[] = [
+    { label: 'View profile', icon: 'i-lucide-eye', to: `/admin/users/${user.id}` },
+    { label: 'Edit', icon: 'i-lucide-pencil', onSelect: () => emit('edit', user) },
+    { label: 'Assign role', icon: 'i-lucide-user-cog', onSelect: () => openAssignRole(user) },
+    { label: 'Activity log', icon: 'i-lucide-scroll-text', to: `/admin/users/${user.id}#activity` }
+  ]
+
+  if (user.status !== 'active') {
+    actions.push({
+      label: user.status === 'suspended' ? 'Restore account' : 'Activate',
+      icon: user.status === 'suspended' ? 'i-lucide-rotate-ccw' : 'i-lucide-user-check',
+      onSelect: () => emit('activate', user)
+    })
+  }
+
+  if (user.status === 'active') {
+    actions.push({
+      label: 'Deactivate',
+      icon: 'i-lucide-user-slash',
+      onSelect: () => emit('deactivate', user)
+    })
+  }
+
+  if (user.status !== 'suspended') {
+    actions.push({
+      label: 'Suspend',
+      icon: 'i-lucide-ban',
+      onSelect: () => emit('suspend', user)
+    })
+  }
+
+  if (!user.is_verified) {
+    actions.push({
+      label: 'Mark verified',
+      icon: 'i-lucide-badge-check',
+      onSelect: () => emit('verify', user)
+    })
+  }
+
+  actions.push({
+    label: 'Copy user ID',
+    icon: 'i-lucide-copy',
+    onSelect: () => copyUserId(user)
+  })
+  actions.push({
+    label: 'Delete',
+    icon: 'i-lucide-trash-2',
+    danger: true,
+    onSelect: () => emit('delete', user)
+  })
+
+  return actions
+}
+
+async function copyUserId(user: User) {
+  try {
+    await navigator.clipboard.writeText(user.id)
+    notifications.success({ title: 'User ID copied' })
+  }
+  catch {
+    notifications.error({ title: 'Could not copy user ID' })
+  }
 }
 
 async function openAssignRole(user: User) {
@@ -203,7 +276,7 @@ onMounted(() => {
 
 <template>
   <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-    <div class="flex flex-col gap-4 border-b border-slate-100 px-5 py-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
+    <div class="flex flex-col gap-3 border-b border-slate-100 px-3 py-2.5 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
       <div class="flex flex-wrap gap-2">
         <button
           type="button"
@@ -308,19 +381,22 @@ onMounted(() => {
       <table class="min-w-[900px] w-full border-collapse text-left">
         <thead>
           <tr class="bg-slate-50/90 dark:bg-slate-800/50">
-            <th class="px-5 py-3 text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            <th class="px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
               User
             </th>
-            <th class="px-5 py-3 text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            <th class="px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
               Contact
             </th>
-            <th class="px-5 py-3 text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            <th class="px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              Registered on
+            </th>
+            <th class="px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
               Role
             </th>
-            <th class="px-5 py-3 text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            <th class="px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
               Status
             </th>
-            <th class="px-5 py-3 text-right text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            <th class="px-3 py-2 text-right text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
               Action
             </th>
           </tr>
@@ -328,8 +404,8 @@ onMounted(() => {
         <tbody>
           <tr v-if="loading">
             <td
-              colspan="5"
-              class="px-5 py-16"
+              colspan="6"
+              class="px-3 py-10"
             >
               <div class="flex flex-col items-center justify-center gap-3">
                 <div
@@ -345,10 +421,10 @@ onMounted(() => {
           </tr>
           <tr v-else-if="visibleUsers.length === 0">
             <td
-              colspan="5"
-              class="px-5 py-16"
+              colspan="6"
+              class="px-3 py-10"
             >
-              <div class="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 px-6 py-12 text-center dark:border-slate-700 dark:bg-slate-800/30">
+              <div class="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 px-4 py-8 text-center dark:border-slate-700 dark:bg-slate-800/30">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   class="mb-3 h-10 w-10 text-slate-400"
@@ -384,7 +460,7 @@ onMounted(() => {
               index % 2 === 0 ? 'bg-white dark:bg-slate-900' : 'bg-slate-50/40 dark:bg-slate-900/80'
             ]"
           >
-            <td class="px-5 py-4 align-middle">
+            <td class="px-3 py-2.5 align-middle">
               <div class="flex items-center gap-3">
                 <img
                   v-if="u.avatar"
@@ -408,15 +484,30 @@ onMounted(() => {
                 </div>
               </div>
             </td>
-            <td class="px-5 py-4 align-middle">
+            <td class="px-3 py-2.5 align-middle">
               <p class="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                {{ u.email }}
+                <RevealableMaskedText
+                  :value="u.email"
+                  :masked="maskEmail(u.email)"
+                  label="email"
+                />
               </p>
               <p class="text-xs font-medium text-slate-400">
-                Joined {{ formatJoined(u.created_at) }}
+                <RevealableMaskedText
+                  v-if="u.phone"
+                  :value="u.phone"
+                  :masked="maskPhone(u.phone)"
+                  label="phone number"
+                />
+                <span v-else>—</span>
               </p>
             </td>
-            <td class="px-5 py-4 align-middle">
+            <td class="whitespace-nowrap px-3 py-2.5 align-middle">
+              <p class="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                {{ formatRegisteredOn(u.created_at) }}
+              </p>
+            </td>
+            <td class="px-3 py-2.5 align-middle">
               <span
                 v-if="primaryRole(u)"
                 class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold"
@@ -468,7 +559,7 @@ onMounted(() => {
                 class="text-xs font-medium text-slate-400"
               >—</span>
             </td>
-            <td class="px-5 py-4 align-middle">
+            <td class="px-3 py-2.5 align-middle">
               <span
                 class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold"
                 :class="statusDisplay(u).pill"
@@ -480,22 +571,15 @@ onMounted(() => {
                 {{ statusDisplay(u).label }}
               </span>
             </td>
-            <td class="px-5 py-4 align-middle text-right">
-              <TableRowActions
-                :actions="[
-                  { label: 'View', icon: 'i-lucide-eye', to: `/admin/users/${u.id}` },
-                  { label: 'Edit', icon: 'i-lucide-pencil', onSelect: () => emit('edit', u) },
-                  { label: 'Assign role', icon: 'i-lucide-user-cog', onSelect: () => openAssignRole(u) },
-                  { label: 'Delete', icon: 'i-lucide-trash-2', danger: true, onSelect: () => emit('delete', u) }
-                ]"
-              />
+            <td class="px-3 py-2.5 align-middle text-right">
+              <TableRowActions :actions="actionsFor(u)" />
             </td>
           </tr>
         </tbody>
       </table>
     </div>
 
-    <div class="border-t border-slate-100 px-5 py-4 dark:border-slate-800">
+    <div class="border-t border-slate-100 px-3 py-2.5 dark:border-slate-800">
       <AdminPagination
         :page="pagination.page"
         :last-page="pagination.last_page"

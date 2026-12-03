@@ -3,6 +3,7 @@ import type { User, UserRole } from './user'
 export interface LoginCredentials {
   email: string
   password: string
+  remember_me?: boolean
 }
 
 export interface RegisterCredentials {

@@ -1,9 +1,9 @@
-import type { JwtPayload } from '~/types'
+const LEGACY_TOKEN_COOKIE = 'auth_token'
+const LEGACY_REFRESH_COOKIE = 'auth_refresh_token'
+export const CSRF_COOKIE_NAME = 'kc_csrf'
 
-const TOKEN_COOKIE_NAME = 'auth_token'
-const TOKEN_MAX_AGE = 60 * 60 * 24 * 7 // 7 days
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS', 'TRACE'])
 
-/** Use Secure cookies only over HTTPS so production builds work on http:// staging. */
 function shouldUseSecureCookie(): boolean {
   if (import.meta.client && typeof window !== 'undefined') {
     return window.location.protocol === 'https:'
@@ -19,77 +19,41 @@ function shouldUseSecureCookie(): boolean {
   return import.meta.env.PROD
 }
 
-function authTokenCookieOptions() {
-  return {
-    maxAge: TOKEN_MAX_AGE,
+function clearCookie(name: string): void {
+  const cookie = useCookie<string | null>(name, {
+    maxAge: 0,
     secure: shouldUseSecureCookie(),
-    sameSite: 'lax' as const,
+    sameSite: 'lax',
     path: '/'
-  }
-}
-
-export function parseJwt(token: string): JwtPayload | null {
-  try {
-    const base64Url = token.split('.')[1]
-    if (!base64Url) return null
-
-    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/')
-    const jsonPayload = decodeURIComponent(
-      atob(base64)
-        .split('')
-        .map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-        .join('')
-    )
-
-    return JSON.parse(jsonPayload)
-  }
-  catch {
-    return null
-  }
-}
-
-export function isTokenExpired(token: string): boolean {
-  const payload = parseJwt(token)
-  if (!payload) return true
-
-  const currentTime = Math.floor(Date.now() / 1000)
-  return payload.exp < currentTime
-}
-
-export function getTokenExpirationTime(token: string): number | null {
-  const payload = parseJwt(token)
-  return payload?.exp ?? null
-}
-
-export function setAuthCookie(token: string): void {
-  const cookie = useCookie(TOKEN_COOKIE_NAME, authTokenCookieOptions())
-  cookie.value = token
-}
-
-export function getAuthCookie(): string | null {
-  const cookie = useCookie<string | null>(TOKEN_COOKIE_NAME, authTokenCookieOptions())
-  return cookie.value
-}
-
-export function removeAuthCookie(): void {
-  const cookie = useCookie(TOKEN_COOKIE_NAME, authTokenCookieOptions())
+  })
   cookie.value = null
 }
 
-export function getTokenCookieName(): string {
-  return TOKEN_COOKIE_NAME
+/** Drop pre-httpOnly JWT cookies so they cannot be stolen via XSS. */
+export function clearLegacyTokenCookies(): void {
+  clearCookie(LEGACY_TOKEN_COOKIE)
+  clearCookie(LEGACY_REFRESH_COOKIE)
 }
 
-/**
- * Token to use for auth checks: cookie first, then store (so post-login redirect
- * works before cookie is visible in the same tick).
- */
-export function getEffectiveToken(): string | null {
-  const authStore = useAuthStore()
-  let token = getAuthCookie()
-  if (!token && authStore.token && !isTokenExpired(authStore.token)) {
-    setAuthCookie(authStore.token)
-    token = authStore.token
+export function getCsrfToken(): string | null {
+  if (!import.meta.client || typeof document === 'undefined') return null
+  const prefix = `${CSRF_COOKIE_NAME}=`
+  const raw = document.cookie.split('; ').find(part => part.startsWith(prefix))
+  if (!raw) return null
+  try {
+    return decodeURIComponent(raw.slice(prefix.length))
   }
-  return token
+  catch {
+    return raw.slice(prefix.length)
+  }
+}
+
+export function cookieAuthHeaders(method: string): Record<string, string> {
+  if (SAFE_METHODS.has(method.toUpperCase())) return {}
+  const csrf = getCsrfToken()
+  return csrf ? { 'X-CSRF-Token': csrf } : {}
+}
+
+export function getEffectiveToken(): string | null {
+  return null
 }

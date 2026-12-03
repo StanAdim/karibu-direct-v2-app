@@ -63,13 +63,13 @@ onUnmounted(() => document.removeEventListener('mousedown', onDocClick))
       </div>
       <p
         v-if="store.notificationsLoading"
-        class="px-4 py-6 text-sm text-slate-500"
+        class="px-3 py-4 text-sm text-slate-500"
       >
         Loading…
       </p>
       <p
         v-else-if="!items.length"
-        class="px-4 py-6 text-sm font-medium text-slate-500"
+        class="px-3 py-4 text-sm font-medium text-slate-500"
       >
         No outstanding operational items.
       </p>

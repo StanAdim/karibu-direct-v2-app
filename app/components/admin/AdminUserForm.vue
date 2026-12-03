@@ -113,7 +113,7 @@ function onSubmit() {
 
 <template>
   <form
-    class="space-y-6"
+    class="space-y-4"
     @submit.prevent="onSubmit"
   >
     <div class="grid gap-4 sm:grid-cols-2">

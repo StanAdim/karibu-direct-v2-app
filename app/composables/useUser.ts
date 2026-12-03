@@ -30,7 +30,7 @@ export function useUser(): UseUserReturn {
   })
   const userAvatar = computed(() => user.value?.avatar ?? null)
 
-  const isAdmin = computed(() => userRole.value === 'Admin')
+  const isAdmin = computed(() => Boolean(user.value?.is_admin) || userRole.value === 'Admin')
   const isOrganizer = computed(() => userRole.value === 'Organizer')
   const isModerator = computed(() => userRole.value === 'Organizer' || isAdmin.value)
 

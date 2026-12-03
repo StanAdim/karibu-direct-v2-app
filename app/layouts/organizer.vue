@@ -9,7 +9,7 @@ import OrganizerHeader from '~/components/organizer/OrganizerHeader.vue'
 const config = useRuntimeConfig()
 const { user, logout } = useAuth()
 const route = useRoute()
-const isSidebarOpen = ref(true)
+const { isSidebarOpen, toggleSidebar } = useHubSidebar('organizer')
 const isMobileSidebarOpen = ref(false)
 const searchQuery = ref('')
 const legalDialogKind = ref<'terms' | 'privacy' | null>(null)
@@ -126,7 +126,7 @@ const pageTitle = computed(() => {
       :active-path-for-item="activePathForItem"
       :is-active-route="isActiveRoute"
       :user="user"
-      @toggle-collapse="isSidebarOpen = !isSidebarOpen"
+      @toggle-collapse="toggleSidebar"
       @close-mobile="closeMobileSidebar"
       @logout="logout"
     />

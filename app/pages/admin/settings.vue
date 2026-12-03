@@ -13,6 +13,7 @@ const adminStore = useAdminStore()
 const categoryStore = useEventCategoryStore()
 const { confirm, isOpen, options, handleConfirm, handleCancel } = useConfirmDialog()
 const adminHeaderSearch = useState<string>('adminHeaderSearch', () => '')
+const { fixedLeftClass } = useHubSidebar('admin')
 
 const brand = computed(() => config.public.appName || 'KaribuDirect')
 const activeSection = ref<'general' | 'fees' | 'categories' | 'email'>('general')
@@ -155,8 +156,8 @@ watch(filteredNav, (items) => {
 </script>
 
 <template>
-  <div class="pb-28">
-    <div class="mb-8">
+  <div class="pb-20">
+    <div class="mb-4">
       <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
         System settings
       </h1>
@@ -165,10 +166,10 @@ watch(filteredNav, (items) => {
       </p>
     </div>
 
-    <div class="lg:grid lg:grid-cols-[minmax(200px,240px)_1fr] lg:gap-10">
-      <aside class="mb-8 lg:mb-0">
+    <div class="lg:grid lg:grid-cols-[minmax(200px,240px)_1fr] lg:gap-6">
+      <aside class="mb-4 lg:mb-0">
         <nav
-          class="flex flex-row gap-2 overflow-x-auto pb-2 lg:sticky lg:top-24 lg:flex-col lg:space-y-1 lg:overflow-visible lg:pb-0"
+          class="flex flex-row gap-2 overflow-x-auto pb-2 lg:sticky lg:top-16 lg:flex-col lg:space-y-1 lg:overflow-visible lg:pb-0"
           role="tablist"
           aria-label="Settings sections"
         >
@@ -197,7 +198,7 @@ watch(filteredNav, (items) => {
           v-show="activeSection === 'general'"
           id="settings-general"
           role="tabpanel"
-          class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-8"
+          class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5"
         >
           <h2 class="text-lg font-bold text-slate-900 dark:text-white">
             General settings
@@ -205,7 +206,7 @@ watch(filteredNav, (items) => {
           <p class="mt-1 text-sm font-medium text-slate-500 dark:text-slate-400">
             Branding, support contacts, and platform availability.
           </p>
-          <div class="mt-8 grid gap-6 sm:grid-cols-2">
+          <div class="mt-4 grid gap-4 sm:grid-cols-2">
             <div>
               <label
                 for="platform-name"
@@ -232,7 +233,7 @@ watch(filteredNav, (items) => {
               >
             </div>
           </div>
-          <div class="mt-6 flex flex-col gap-3 rounded-2xl border border-slate-100 bg-slate-50/50 p-5 dark:border-slate-800 dark:bg-slate-800/30 sm:flex-row sm:items-center sm:justify-between">
+          <div class="mt-6 flex flex-col gap-3 rounded-2xl border border-slate-100 bg-slate-50/50 p-4 dark:border-slate-800 dark:bg-slate-800/30 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p class="font-bold text-slate-900 dark:text-white">
                 Maintenance mode
@@ -257,7 +258,7 @@ watch(filteredNav, (items) => {
           v-show="activeSection === 'fees'"
           id="settings-fees"
           role="tabpanel"
-          class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-8"
+          class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5"
         >
           <h2 class="text-lg font-bold text-slate-900 dark:text-white">
             Fee structure
@@ -265,11 +266,11 @@ watch(filteredNav, (items) => {
           <p class="mt-1 text-sm font-medium text-slate-500 dark:text-slate-400">
             Used as the operational default for platform fees on ticket sales.
           </p>
-          <div class="mt-8 grid gap-4 sm:grid-cols-2">
+          <div class="mt-4 grid gap-4 sm:grid-cols-2">
             <button
               type="button"
               :class="[
-                'rounded-2xl border-2 p-5 text-left transition',
+                'rounded-2xl border-2 p-4 text-left transition',
                 settings.fees.mode === 'percent'
                   ? 'border-primary-500 bg-primary-50/50 shadow-md dark:border-primary-500 dark:bg-primary-950/20'
                   : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900'
@@ -294,7 +295,7 @@ watch(filteredNav, (items) => {
             <button
               type="button"
               :class="[
-                'rounded-2xl border-2 p-5 text-left transition',
+                'rounded-2xl border-2 p-4 text-left transition',
                 settings.fees.mode === 'flat'
                   ? 'border-primary-500 bg-primary-50/50 shadow-md dark:border-primary-500 dark:bg-primary-950/20'
                   : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900'
@@ -323,7 +324,7 @@ watch(filteredNav, (items) => {
           v-show="activeSection === 'categories'"
           id="settings-categories"
           role="tabpanel"
-          class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-8"
+          class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5"
         >
           <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
@@ -420,7 +421,7 @@ watch(filteredNav, (items) => {
           v-show="activeSection === 'email'"
           id="settings-email"
           role="tabpanel"
-          class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-8"
+          class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5"
         >
           <h2 class="text-lg font-bold text-slate-900 dark:text-white">
             Email templates
@@ -474,8 +475,11 @@ watch(filteredNav, (items) => {
       </div>
     </div>
 
-    <div class="fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200/90 bg-white/95 px-4 py-3 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95 lg:left-[272px]">
-      <div class="mx-auto flex max-w-6xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between lg:max-w-none lg:px-6">
+    <div
+      class="fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200/90 bg-white/95 px-3 py-2 backdrop-blur-md transition-[left] duration-300 dark:border-slate-800 dark:bg-slate-900/95"
+      :class="fixedLeftClass"
+    >
+      <div class="mx-auto flex max-w-6xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between lg:max-w-none lg:px-5">
         <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">
           Last edited {{ lastEditedLabel() }}
         </p>

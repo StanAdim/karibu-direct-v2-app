@@ -390,8 +390,8 @@ watch(locationLevelId, () => {
 </script>
 
 <template>
-  <div class="pb-16">
-    <div class="mb-8">
+  <div class="pb-6">
+    <div class="mb-4">
       <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
         Master data
       </h1>
@@ -401,9 +401,9 @@ watch(locationLevelId, () => {
       </p>
     </div>
 
-    <div class="lg:grid lg:grid-cols-[minmax(200px,240px)_1fr] lg:gap-10">
-      <aside class="mb-8 lg:mb-0">
-        <nav class="flex flex-row gap-2 overflow-x-auto pb-2 lg:sticky lg:top-24 lg:flex-col lg:space-y-1 lg:overflow-visible lg:pb-0">
+    <div class="lg:grid lg:grid-cols-[minmax(200px,240px)_1fr] lg:gap-6">
+      <aside class="mb-4 lg:mb-0">
+        <nav class="flex flex-row gap-2 overflow-x-auto pb-2 lg:sticky lg:top-16 lg:flex-col lg:space-y-1 lg:overflow-visible lg:pb-0">
           <button
             v-for="item in filteredNav"
             :key="item.key"

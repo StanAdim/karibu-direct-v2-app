@@ -27,7 +27,7 @@ async function toggleMaintenance() {
 </script>
 
 <template>
-  <div class="space-y-6">
+  <div class="space-y-4">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
@@ -49,7 +49,7 @@ async function toggleMaintenance() {
     </div>
 
     <div
-      class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+      class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
     >
       <p class="text-xs font-bold uppercase tracking-wide text-slate-500">
         Overall status
@@ -66,7 +66,7 @@ async function toggleMaintenance() {
       <div
         v-for="c in health?.components || []"
         :key="c.name"
-        class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+        class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
       >
         <div class="flex items-center justify-between gap-2">
           <p class="text-sm font-bold capitalize text-slate-900 dark:text-white">
@@ -83,13 +83,13 @@ async function toggleMaintenance() {
       </div>
       <div
         v-if="store.healthLoading && !health"
-        class="rounded-2xl border border-dashed border-slate-200 p-5 text-sm text-slate-500 dark:border-slate-700"
+        class="rounded-2xl border border-dashed border-slate-200 p-4 text-sm text-slate-500 dark:border-slate-700"
       >
         Checking dependencies…
       </div>
     </div>
 
-    <div class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 class="text-lg font-bold text-slate-900 dark:text-white">

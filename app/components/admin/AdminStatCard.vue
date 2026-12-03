@@ -22,7 +22,7 @@ defineEmits<{
   <component
     :is="clickable ? 'button' : 'div'"
     type="button"
-    class="rounded-2xl border border-slate-200/80 bg-white p-5 text-left shadow-sm dark:border-slate-800 dark:bg-slate-900"
+    class="rounded-xl border border-slate-200/80 bg-white p-3.5 text-left shadow-sm dark:border-slate-800 dark:bg-slate-900"
     :class="clickable ? 'transition hover:border-primary-300 hover:shadow-md dark:hover:border-primary-700' : ''"
     @click="$emit('click')"
   >
@@ -33,19 +33,19 @@ defineEmits<{
         </p>
         <p
           v-if="loading"
-          class="mt-2 text-3xl font-bold text-slate-200 dark:text-slate-700"
+          class="mt-1 text-2xl font-bold text-slate-200 dark:text-slate-700"
         >
           —
         </p>
         <p
           v-else
-          class="mt-2 text-3xl font-bold tracking-tight text-slate-900 dark:text-white"
+          class="mt-1 text-2xl font-bold tracking-tight text-slate-900 dark:text-white"
         >
           {{ typeof value === 'number' ? value.toLocaleString() : value }}
         </p>
         <p
           v-if="hint"
-          class="mt-2 flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400"
+          class="mt-1 flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400"
         >
           <AppLucideIcon
             v-if="hintIcon"
@@ -58,12 +58,12 @@ defineEmits<{
       </div>
       <div
         v-if="icon"
-        class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl"
+        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
         :class="iconWrap || 'bg-primary-100 text-primary-600 dark:bg-primary-950/50 dark:text-primary-400'"
       >
         <AppLucideIcon
           :name="icon"
-          :size="24"
+          :size="18"
         />
       </div>
     </div>

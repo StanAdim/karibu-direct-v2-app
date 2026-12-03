@@ -81,7 +81,7 @@ function trendLabel(n: number | null): string | null {
 </script>
 
 <template>
-  <div class="space-y-5">
+  <div class="space-y-4">
     <header class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
@@ -102,7 +102,7 @@ function trendLabel(n: number | null): string | null {
       </AppButton>
     </header>
 
-    <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <div class="flex items-start justify-between gap-3">
           <p class="text-sm font-semibold text-slate-500 dark:text-slate-400">
@@ -195,7 +195,7 @@ function trendLabel(n: number | null): string | null {
       </div>
     </div>
 
-    <div class="grid gap-5 xl:grid-cols-5">
+    <div class="grid gap-4 xl:grid-cols-5">
       <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 xl:col-span-3">
         <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 class="text-lg font-bold text-slate-900 dark:text-white">
@@ -345,7 +345,7 @@ function trendLabel(n: number | null): string | null {
       </div>
     </div>
 
-    <div class="grid gap-6 lg:grid-cols-2">
+    <div class="grid gap-4 lg:grid-cols-2">
       <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <h2 class="text-lg font-bold text-slate-900 dark:text-white">
@@ -381,7 +381,7 @@ function trendLabel(n: number | null): string | null {
 
         <p
           v-if="!topRegions.length"
-          class="mt-8 text-center text-sm text-slate-500"
+          class="mt-4 text-center text-sm text-slate-500"
         >
           Publish events with a city to see regional volume.
         </p>

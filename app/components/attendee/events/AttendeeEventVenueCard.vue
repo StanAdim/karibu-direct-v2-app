@@ -8,7 +8,9 @@ interface Props {
   directionsHref: string
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
+
+const virtualJoinHref = computed(() => safeHttpUrl(props.event.venue?.virtual_url))
 </script>
 
 <template>
@@ -50,8 +52,8 @@ defineProps<Props>()
       v-else
       class="p-4 bg-primary-500/5 rounded-xl border border-primary-500/10 text-slate-600 dark:text-slate-400 text-sm"
     >
-      Online event<span v-if="event.venue?.virtual_url"> —
-        <a :href="event.venue.virtual_url" class="text-primary-500 font-semibold hover:underline" target="_blank" rel="noopener">Join link</a>
+      Online event<span v-if="virtualJoinHref"> —
+        <a :href="virtualJoinHref" class="text-primary-500 font-semibold hover:underline" target="_blank" rel="noopener noreferrer">Join link</a>
       </span>.
     </div>
   </section>

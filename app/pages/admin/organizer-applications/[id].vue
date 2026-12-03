@@ -63,7 +63,7 @@ const loading = computed(() => store.adminDetailLoading)
 </script>
 
 <template>
-  <div class="space-y-6 max-w-5xl">
+  <div class="space-y-4 max-w-5xl">
     <div class="flex flex-wrap items-center gap-3">
       <AppButton
         color="neutral"
@@ -109,7 +109,7 @@ const loading = computed(() => store.adminDetailLoading)
         dense
       />
 
-      <div class="grid gap-6 lg:grid-cols-2">
+      <div class="grid gap-4 lg:grid-cols-2">
         <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-2 text-sm">
           <h3 class="font-bold text-slate-900 dark:text-white">
             Applicant
@@ -164,8 +164,8 @@ const loading = computed(() => store.adminDetailLoading)
             </dt>
             <dd class="font-medium text-slate-900 dark:text-white break-all">
               <a
-                v-if="detail.profile.website"
-                :href="detail.profile.website"
+                v-if="safeHttpUrl(detail.profile.website)"
+                :href="safeHttpUrl(detail.profile.website)!"
                 class="text-primary-600 dark:text-primary-400"
                 target="_blank"
                 rel="noopener noreferrer"

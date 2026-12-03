@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { useDebounceFn, useIntervalFn } from '@vueuse/core'
 import type { ActivityLog } from '~/types'
-import { ACTIVITY_ACTIONS } from '~/types/activity-logs'
 import { extractPaginatedRows, normalizePagedMeta } from '~/utils/pagination'
 import {
   activityActionLabel,
   activityActionOf,
+  activityActionSelectOptions,
   activityIcon,
   activitySearchBlob,
   activityStatusClass,
@@ -57,10 +57,7 @@ const nowTick = ref(Date.now())
 const controlClass
   = 'rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-800 outline-none focus:ring-2 focus:ring-primary-500/25 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
 
-const actionOptions = ACTIVITY_ACTIONS.map(value => ({
-  value,
-  label: value.split('_').join(' ').toLowerCase().replace(/\b\w/g, c => c.toUpperCase())
-}))
+const actionOptions = activityActionSelectOptions()
 
 const statusOptions = [
   { value: 'SUCCESS', label: 'Success' },
@@ -259,7 +256,7 @@ const detailOpen = computed({
 </script>
 
 <template>
-  <div class="space-y-6 pb-10">
+  <div class="space-y-4 pb-6">
     <div class="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
       <div>
         <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
@@ -417,13 +414,13 @@ const detailOpen = computed({
       <ul class="divide-y divide-slate-100 dark:divide-slate-800 lg:hidden">
         <li
           v-if="loading && !items.length"
-          class="px-5 py-12 text-center text-sm text-slate-500"
+          class="px-3 py-8 text-center text-sm text-slate-500"
         >
           Loading activity…
         </li>
         <li
           v-else-if="!displayedItems.length"
-          class="px-5 py-12 text-center text-sm text-slate-500"
+          class="px-3 py-8 text-center text-sm text-slate-500"
         >
           No audit events match these filters.
         </li>
@@ -431,7 +428,7 @@ const detailOpen = computed({
           v-for="row in displayedItems"
           v-else
           :key="String(row.id)"
-          class="px-5 py-4"
+          class="px-3 py-2.5"
           @click="openRow(row)"
         >
           <div class="flex items-start gap-3">
@@ -473,28 +470,28 @@ const detailOpen = computed({
         <table class="min-w-[1100px] w-full text-left text-sm">
           <thead class="bg-slate-50/90 text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:bg-slate-800/50">
             <tr>
-              <th class="px-5 py-3">
+              <th class="px-3 py-2">
                 When
               </th>
-              <th class="px-5 py-3">
+              <th class="px-3 py-2">
                 Activity
               </th>
-              <th class="px-5 py-3">
+              <th class="px-3 py-2">
                 What happened
               </th>
-              <th class="px-5 py-3">
+              <th class="px-3 py-2">
                 Actor
               </th>
-              <th class="px-5 py-3">
+              <th class="px-3 py-2">
                 Entity
               </th>
-              <th class="px-5 py-3">
+              <th class="px-3 py-2">
                 Origin
               </th>
-              <th class="px-5 py-3">
+              <th class="px-3 py-2">
                 Status
               </th>
-              <th class="px-5 py-3 text-right">
+              <th class="px-3 py-2 text-right">
                 More
               </th>
             </tr>
@@ -503,7 +500,7 @@ const detailOpen = computed({
             <tr v-if="loading && !items.length">
               <td
                 colspan="8"
-                class="px-5 py-12 text-center text-slate-500"
+                class="px-3 py-8 text-center text-slate-500"
               >
                 Loading activity…
               </td>
@@ -511,7 +508,7 @@ const detailOpen = computed({
             <tr v-else-if="!displayedItems.length">
               <td
                 colspan="8"
-                class="px-5 py-12 text-center text-slate-500"
+                class="px-3 py-8 text-center text-slate-500"
               >
                 No audit events match these filters.
               </td>
@@ -523,7 +520,7 @@ const detailOpen = computed({
               class="cursor-pointer border-t border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50"
               @click="openRow(row)"
             >
-              <td class="whitespace-nowrap px-5 py-4 align-top">
+              <td class="whitespace-nowrap px-3 py-2.5 align-top">
                 <p class="font-semibold text-slate-800 dark:text-slate-100">
                   {{ formatActivityRelative(activityWhenIso(row), nowTick) }}
                 </p>
@@ -531,7 +528,7 @@ const detailOpen = computed({
                   {{ formatActivityWhen(activityWhenIso(row)) }}
                 </p>
               </td>
-              <td class="px-5 py-4 align-top">
+              <td class="px-3 py-2.5 align-top">
                 <div class="flex items-start gap-3">
                   <div
                     class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
@@ -552,12 +549,12 @@ const detailOpen = computed({
                   </div>
                 </div>
               </td>
-              <td class="max-w-sm px-5 py-4 align-top text-slate-600 dark:text-slate-300">
+              <td class="max-w-sm px-3 py-2.5 align-top text-slate-600 dark:text-slate-300">
                 <p class="line-clamp-2 font-medium">
                   {{ activitySummary(row) }}
                 </p>
               </td>
-              <td class="px-5 py-4 align-top">
+              <td class="px-3 py-2.5 align-top">
                 <NuxtLink
                   v-if="row.user_id && actorHref(String(row.user_id))"
                   :to="actorHref(String(row.user_id)) || undefined"
@@ -571,7 +568,7 @@ const detailOpen = computed({
                   class="text-xs text-slate-400"
                 >Anonymous</span>
               </td>
-              <td class="px-5 py-4 align-top">
+              <td class="px-3 py-2.5 align-top">
                 <p class="text-xs font-bold uppercase tracking-wide text-slate-500">
                   {{ row.entity_type || '—' }}
                 </p>
@@ -590,7 +587,7 @@ const detailOpen = computed({
                   {{ shortId(String(row.entity_id)) }}
                 </p>
               </td>
-              <td class="px-5 py-4 align-top">
+              <td class="px-3 py-2.5 align-top">
                 <p class="font-mono text-xs font-semibold text-slate-700 dark:text-slate-200">
                   {{ row.ip_address || '—' }}
                 </p>
@@ -598,7 +595,7 @@ const detailOpen = computed({
                   {{ compactUserAgent(row.user_agent ? String(row.user_agent) : null) }}
                 </p>
               </td>
-              <td class="whitespace-nowrap px-5 py-4 align-top">
+              <td class="whitespace-nowrap px-3 py-2.5 align-top">
                 <span
                   class="inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide"
                   :class="activityStatusClass(String(row.status || ''))"
@@ -607,7 +604,7 @@ const detailOpen = computed({
                 </span>
               </td>
               <td
-                class="px-5 py-4 text-right align-top"
+                class="px-3 py-2.5 text-right align-top"
                 @click.stop
               >
                 <TableRowActions

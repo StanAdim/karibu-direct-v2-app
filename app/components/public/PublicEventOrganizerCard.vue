@@ -52,12 +52,7 @@ const locationLine = computed(() => {
 
 const contactEmail = computed(() => org.value?.contact_email || props.organizer?.email || null)
 
-const websiteHref = computed(() => {
-  const raw = org.value?.website?.trim()
-  if (!raw) return null
-  if (/^https?:\/\//i.test(raw)) return raw
-  return `https://${raw}`
-})
+const websiteHref = computed(() => safeHttpUrl(org.value?.website))
 
 const websiteLabel = computed(() => {
   const href = websiteHref.value

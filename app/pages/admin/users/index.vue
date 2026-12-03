@@ -16,7 +16,7 @@ const adminHeaderSearch = useState<string>('adminHeaderSearch', () => '')
 const searchQuery = ref('')
 const selectedRole = ref<UserRole | ''>('')
 const selectedStatus = ref<UserStatus | ''>('')
-const deleteLoading = ref(false)
+const actionLoading = ref(false)
 const userToDelete = ref<User | null>(null)
 const userFormOpen = ref(false)
 const userFormMode = ref<'create' | 'edit'>('create')
@@ -107,7 +107,7 @@ async function handleDeleteUser(user: User) {
   })
 
   if (confirmed && userToDelete.value) {
-    deleteLoading.value = true
+    actionLoading.value = true
     try {
       await usersStore.deleteUser(userToDelete.value.id)
       notifications.success({ title: 'User removed', description: `${getFullName(user)} was deleted.` })
@@ -117,10 +117,91 @@ async function handleDeleteUser(user: User) {
       notifications.error({ title: 'Delete failed' })
     }
     finally {
-      deleteLoading.value = false
+      actionLoading.value = false
       userToDelete.value = null
     }
   }
+}
+
+async function runUserAction(
+  user: User,
+  title: string,
+  work: () => Promise<unknown>,
+  confirmOpts?: { title: string, message: string, confirmText: string, variant?: 'danger' | 'warning' | 'info' }
+) {
+  if (confirmOpts) {
+    const ok = await confirm({
+      title: confirmOpts.title,
+      message: confirmOpts.message,
+      confirmText: confirmOpts.confirmText,
+      variant: confirmOpts.variant
+    })
+    if (!ok) return
+  }
+  actionLoading.value = true
+  try {
+    await work()
+    notifications.success({ title, description: getFullName(user) })
+    await Promise.all([loadUsers(), loadDirectoryStats()])
+  }
+  catch {
+    notifications.error({ title: 'Action failed', description: `Could not update ${getFullName(user)}.` })
+  }
+  finally {
+    actionLoading.value = false
+  }
+}
+
+function handleActivateUser(user: User) {
+  const restoring = user.status === 'suspended'
+  return runUserAction(
+    user,
+    restoring ? 'Account restored' : 'User activated',
+    () => usersStore.activateUser(user.id),
+    restoring
+      ? {
+          title: 'Restore account',
+          message: `Restore ${getFullName(user)} and allow them to sign in again?`,
+          confirmText: 'Restore'
+        }
+      : undefined
+  )
+}
+
+function handleDeactivateUser(user: User) {
+  return runUserAction(
+    user,
+    'User deactivated',
+    () => usersStore.deactivateUser(user.id),
+    {
+      title: 'Deactivate user',
+      message: `Deactivate ${getFullName(user)}? They will not be able to sign in until activated.`,
+      confirmText: 'Deactivate',
+      variant: 'danger'
+    }
+  )
+}
+
+function handleSuspendUser(user: User) {
+  return runUserAction(
+    user,
+    'User suspended',
+    () => usersStore.suspendUser(user.id),
+    {
+      title: 'Suspend user',
+      message: `Suspend ${getFullName(user)}? This blocks access until the account is restored.`,
+      confirmText: 'Suspend',
+      variant: 'danger'
+    }
+  )
+}
+
+function handleVerifyUser(user: User) {
+  return runUserAction(
+    user,
+    'User marked verified',
+    () => usersStore.verifyUser(user.id)
+  )
 }
 
 function openCreateUser() {
@@ -177,7 +258,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="space-y-8 pb-8">
+  <div class="space-y-4 pb-4">
     <div class="grid gap-4 sm:grid-cols-3">
       <AdminStatCard
         label="Total users"
@@ -236,11 +317,15 @@ onMounted(() => {
       @page-change="onPageChange"
       @delete="handleDeleteUser"
       @edit="openEditUser"
+      @activate="handleActivateUser"
+      @deactivate="handleDeactivateUser"
+      @suspend="handleSuspendUser"
+      @verify="handleVerifyUser"
       @directory-refresh="onDirectoryRefresh"
     />
 
-    <div class="grid gap-6 lg:grid-cols-5">
-      <div class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 lg:col-span-3">
+    <div class="grid gap-4 lg:grid-cols-5">
+      <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 lg:col-span-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <h2 class="text-lg font-bold text-slate-900 dark:text-white">
             Registration velocity
@@ -286,7 +371,7 @@ onMounted(() => {
           </svg>
         </div>
       </div>
-      <div class="rounded-2xl bg-primary-600 p-6 text-white shadow-lg shadow-primary-600/25 dark:bg-primary-700 lg:col-span-2">
+      <div class="rounded-2xl bg-primary-600 p-4 text-white shadow-lg shadow-primary-600/25 dark:bg-primary-700 lg:col-span-2">
         <h2 class="text-lg font-bold">
           Organizer-to-attendee ratio
         </h2>
@@ -323,7 +408,7 @@ onMounted(() => {
       :message="options?.message || ''"
       :confirm-text="options?.confirmText"
       :variant="options?.variant"
-      :loading="deleteLoading"
+      :loading="actionLoading"
       @update:open="handleCancel"
       @confirm="handleConfirm"
       @cancel="handleCancel"

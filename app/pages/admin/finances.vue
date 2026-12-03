@@ -177,7 +177,7 @@ const showingTo = computed(() => Math.min(page.value * perPage, finances.value?.
 </script>
 
 <template>
-  <div class="space-y-8 pb-16">
+  <div class="space-y-4 pb-6">
     <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
       <div>
         <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
@@ -208,7 +208,7 @@ const showingTo = computed(() => Math.min(page.value * perPage, finances.value?.
     </div>
 
     <div class="grid gap-4 lg:grid-cols-3">
-      <div class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <p class="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
           Total revenue
         </p>
@@ -219,7 +219,7 @@ const showingTo = computed(() => Math.min(page.value * perPage, finances.value?.
           Successful captures in this window
         </p>
       </div>
-      <div class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <p class="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
           Pending payments
         </p>
@@ -230,7 +230,7 @@ const showingTo = computed(() => Math.min(page.value * perPage, finances.value?.
           {{ summary?.pending_count ?? 0 }} open · {{ summary?.failed_count ?? 0 }} failed
         </p>
       </div>
-      <div class="rounded-2xl bg-primary-600 p-6 text-white shadow-lg shadow-primary-600/25 dark:bg-primary-700">
+      <div class="rounded-2xl bg-primary-600 p-4 text-white shadow-lg shadow-primary-600/25 dark:bg-primary-700">
         <p class="text-[11px] font-bold uppercase tracking-wide text-white/80">
           Platform fees
         </p>
@@ -250,7 +250,7 @@ const showingTo = computed(() => Math.min(page.value * perPage, finances.value?.
     </div>
 
     <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <div class="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex flex-col gap-3 border-b border-slate-100 px-3 py-2.5 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
         <h2 class="text-lg font-bold text-slate-900 dark:text-white">
           Recent transactions
         </h2>
@@ -279,25 +279,25 @@ const showingTo = computed(() => Math.min(page.value * perPage, finances.value?.
         <table class="min-w-[960px] w-full border-collapse text-left">
           <thead>
             <tr class="bg-slate-50/90 dark:bg-slate-800/50">
-              <th class="px-5 py-3 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+              <th class="px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">
                 Transaction ID
               </th>
-              <th class="px-5 py-3 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+              <th class="px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">
                 Entity
               </th>
-              <th class="px-5 py-3 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+              <th class="px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">
                 Date
               </th>
-              <th class="px-5 py-3 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+              <th class="px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">
                 Type
               </th>
-              <th class="px-5 py-3 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+              <th class="px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">
                 Amount
               </th>
-              <th class="px-5 py-3 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+              <th class="px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">
                 Status
               </th>
-              <th class="px-5 py-3 text-right text-[11px] font-bold uppercase tracking-wide text-slate-500">
+              <th class="px-3 py-2 text-right text-[11px] font-bold uppercase tracking-wide text-slate-500">
                 Action
               </th>
             </tr>
@@ -306,7 +306,7 @@ const showingTo = computed(() => Math.min(page.value * perPage, finances.value?.
             <tr v-if="adminStore.financesLoading">
               <td
                 colspan="7"
-                class="px-5 py-12 text-center text-sm font-medium text-slate-500"
+                class="px-3 py-8 text-center text-sm font-medium text-slate-500"
               >
                 Loading ledger…
               </td>
@@ -314,7 +314,7 @@ const showingTo = computed(() => Math.min(page.value * perPage, finances.value?.
             <tr v-else-if="!finances?.transactions.length">
               <td
                 colspan="7"
-                class="px-5 py-12 text-center text-sm font-medium text-slate-500"
+                class="px-3 py-8 text-center text-sm font-medium text-slate-500"
               >
                 No transactions match these filters.
               </td>
@@ -328,10 +328,10 @@ const showingTo = computed(() => Math.min(page.value * perPage, finances.value?.
                 i % 2 === 0 ? 'bg-white dark:bg-slate-900' : 'bg-slate-50/40 dark:bg-slate-900/80'
               ]"
             >
-              <td class="px-5 py-4 font-mono text-sm font-semibold text-slate-800 dark:text-slate-200">
+              <td class="px-3 py-2.5 font-mono text-sm font-semibold text-slate-800 dark:text-slate-200">
                 {{ t.id }}
               </td>
-              <td class="px-5 py-4">
+              <td class="px-3 py-2.5">
                 <div class="flex items-center gap-2">
                   <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-xs font-bold text-slate-600 dark:bg-slate-700 dark:text-slate-300">
                     {{ t.entity_initials }}
@@ -339,10 +339,10 @@ const showingTo = computed(() => Math.min(page.value * perPage, finances.value?.
                   <span class="text-sm font-bold text-slate-900 dark:text-white">{{ t.entity }}</span>
                 </div>
               </td>
-              <td class="whitespace-nowrap px-5 py-4 text-sm font-medium text-slate-600 dark:text-slate-400">
+              <td class="whitespace-nowrap px-3 py-2.5 text-sm font-medium text-slate-600 dark:text-slate-400">
                 {{ formatTxDate(t.date) }}
               </td>
-              <td class="px-5 py-4">
+              <td class="px-3 py-2.5">
                 <span
                   class="inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide"
                   :class="typeBadge(t.type).class"
@@ -351,12 +351,12 @@ const showingTo = computed(() => Math.min(page.value * perPage, finances.value?.
                 </span>
               </td>
               <td
-                class="px-5 py-4 text-sm font-bold tabular-nums"
+                class="px-3 py-2.5 text-sm font-bold tabular-nums"
                 :class="t.amount < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'"
               >
                 {{ formatMoney(t.amount, t.currency) }}
               </td>
-              <td class="px-5 py-4">
+              <td class="px-3 py-2.5">
                 <span
                   class="inline-flex items-center gap-1.5 text-xs font-bold"
                   :class="statusDisplay(t.status).pill"
@@ -368,7 +368,7 @@ const showingTo = computed(() => Math.min(page.value * perPage, finances.value?.
                   {{ statusDisplay(t.status).label }}
                 </span>
               </td>
-              <td class="relative px-5 py-4 text-right">
+              <td class="relative px-3 py-2.5 text-right">
                 <TableRowActions
                   :actions="[
                     { label: 'Open event', icon: 'i-lucide-calendar', onSelect: () => t.event_id && router.push(`/admin/events/${t.event_id}`) },
@@ -380,7 +380,7 @@ const showingTo = computed(() => Math.min(page.value * perPage, finances.value?.
           </tbody>
         </table>
       </div>
-      <div class="flex flex-col gap-3 border-t border-slate-100 px-5 py-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex flex-col gap-3 border-t border-slate-100 px-3 py-2.5 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
         <p class="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
           Showing {{ showingFrom }} to {{ showingTo }} of {{ (finances?.total ?? 0).toLocaleString() }} transactions
         </p>

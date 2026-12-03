@@ -735,7 +735,7 @@ onUnmounted(() => {
     <!-- Loading -->
     <div
       v-if="loading"
-      class="py-12"
+      :class="isAdminWorkspace ? 'py-6' : 'py-12'"
     >
       <LoadingState text="Loading event..." />
     </div>

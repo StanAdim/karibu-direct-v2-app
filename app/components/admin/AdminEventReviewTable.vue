@@ -160,22 +160,22 @@ function getEventImage(event: Event): string {
       <table class="min-w-[920px] w-full border-collapse text-left">
         <thead>
           <tr class="bg-primary-50/70 dark:bg-primary-950/30">
-            <th class="px-5 py-4 text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+            <th class="px-3 py-2.5 text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
               Event name
             </th>
-            <th class="px-5 py-4 text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+            <th class="px-3 py-2.5 text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
               Organizer
             </th>
-            <th class="px-5 py-4 text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+            <th class="px-3 py-2.5 text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
               Submitted date
             </th>
-            <th class="px-5 py-4 text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+            <th class="px-3 py-2.5 text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
               Category
             </th>
-            <th class="px-5 py-4 text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+            <th class="px-3 py-2.5 text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
               Review status
             </th>
-            <th class="px-5 py-4 text-right text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+            <th class="px-3 py-2.5 text-right text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
               Action
             </th>
           </tr>
@@ -184,7 +184,7 @@ function getEventImage(event: Event): string {
           <tr v-if="loading">
             <td
               colspan="6"
-              class="px-5 py-16"
+              class="px-3 py-10"
             >
               <LoadingState text="Loading submissions..." />
             </td>
@@ -192,7 +192,7 @@ function getEventImage(event: Event): string {
           <tr v-else-if="events.length === 0">
             <td
               colspan="6"
-              class="px-5 py-12"
+              class="px-3 py-8"
             >
               <EmptyState
                 icon="i-lucide-calendar-days"
@@ -210,7 +210,7 @@ function getEventImage(event: Event): string {
               index % 2 === 0 ? 'bg-white dark:bg-slate-900' : 'bg-slate-50/40 dark:bg-slate-900/80'
             ]"
           >
-            <td class="px-5 py-4 align-middle">
+            <td class="px-3 py-2.5 align-middle">
               <div class="flex items-center gap-3">
                 <div class="size-12 shrink-0 overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-800">
                   <img
@@ -249,7 +249,7 @@ function getEventImage(event: Event): string {
                 </div>
               </div>
             </td>
-            <td class="px-5 py-4 align-middle">
+            <td class="px-3 py-2.5 align-middle">
               <div class="flex items-center gap-2">
                 <AppAvatar
                   :src="event.organizer?.avatar"
@@ -262,10 +262,10 @@ function getEventImage(event: Event): string {
                 </span>
               </div>
             </td>
-            <td class="px-5 py-4 align-middle text-sm font-medium text-slate-600 dark:text-slate-400 whitespace-nowrap">
+            <td class="px-3 py-2.5 align-middle text-sm font-medium text-slate-600 dark:text-slate-400 whitespace-nowrap">
               {{ formatSubmitted(event.created_at) }}
             </td>
-            <td class="px-5 py-4 align-middle">
+            <td class="px-3 py-2.5 align-middle">
               <span
                 class="inline-flex rounded-full px-3 py-1 text-[10px] font-bold tracking-wide"
                 :class="categoryPillClass(event)"
@@ -273,7 +273,7 @@ function getEventImage(event: Event): string {
                 {{ primaryCategory(event) }}
               </span>
             </td>
-            <td class="px-5 py-4 align-middle">
+            <td class="px-3 py-2.5 align-middle">
               <div class="flex items-center gap-2">
                 <span
                   class="h-2 w-2 shrink-0 rounded-full"
@@ -287,7 +287,7 @@ function getEventImage(event: Event): string {
                 </span>
               </div>
             </td>
-            <td class="px-5 py-4 align-middle text-right">
+            <td class="px-3 py-2.5 align-middle text-right">
               <TableRowActions
                 :actions="[
                   { label: 'View', icon: 'i-lucide-eye', to: `/admin/events/${event.id}` },

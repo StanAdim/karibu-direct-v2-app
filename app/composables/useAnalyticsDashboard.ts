@@ -1,5 +1,4 @@
 import type { AnalyticsAudience, AnalyticsQuery, AnalyticsSnapshot, AnalyticsTable } from '~/types'
-import { getEffectiveToken } from '~/utils/jwt'
 import { unwrapResource } from '~/utils/unwrapApiResource'
 
 function compactParams(query: AnalyticsQuery): Record<string, string | number> {
@@ -71,13 +70,13 @@ export function useAnalyticsDashboard(audience: AnalyticsAudience) {
   }
 
   async function downloadExport(format: 'csv' | 'xlsx'): Promise<void> {
-    const token = getEffectiveToken()
     const url = new URL(`${config.public.apiBase}${basePath}/export`)
     const params = compactParams(query)
     Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, String(value)))
     url.searchParams.set('format', format)
     const response = await fetch(url.toString(), {
-      headers: token ? { Authorization: `Bearer ${token}` } : {}
+      credentials: 'include',
+      headers: cookieAuthHeaders('GET')
     })
     if (!response.ok) {
       throw new Error('Export failed')

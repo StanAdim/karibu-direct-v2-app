@@ -1,12 +1,16 @@
 export default defineNuxtRouteMiddleware(() => {
   const authStore = useAuthStore()
   if (!authStore.isAuthenticated) {
-      console.log(`Lost authentication returned from auth store`)
     return navigateTo('/auth/login', { replace: true })
   }
 
   const primaryRole = authStore.user?.primary_role?.name
-  if (primaryRole !== 'Admin' && primaryRole !== 'Organizer' && primaryRole !== 'Attendee') {
+  if (
+    primaryRole !== 'Admin'
+    && primaryRole !== 'Organizer'
+    && primaryRole !== 'Attendee'
+    && !authStore.user?.is_admin
+  ) {
     const notifications = useNotifications()
     notifications.error({
       title: 'Access Denied',

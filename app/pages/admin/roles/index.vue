@@ -374,7 +374,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="space-y-10 pb-10">
+  <div class="space-y-5 pb-6">
     <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <h1 class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
@@ -395,7 +395,7 @@ onMounted(() => {
     </div>
 
     <section class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-      <div class="rounded-[1.75rem] border border-primary-500/10 bg-white p-6 shadow-sm dark:bg-slate-900">
+      <div class="rounded-2xl border border-primary-500/10 bg-white p-4 shadow-sm dark:bg-slate-900">
         <div class="flex items-start justify-between gap-4">
           <div>
             <p class="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500">
@@ -411,7 +411,7 @@ onMounted(() => {
         </div>
       </div>
 
-      <div class="rounded-[1.75rem] border border-tertiary/20 bg-white p-6 shadow-sm dark:bg-slate-900">
+      <div class="rounded-2xl border border-tertiary/20 bg-white p-4 shadow-sm dark:bg-slate-900">
         <div class="flex items-start justify-between gap-4">
           <div>
             <p class="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500">
@@ -427,7 +427,7 @@ onMounted(() => {
         </div>
       </div>
 
-      <div class="rounded-[1.75rem] border border-secondary/20 bg-white p-6 shadow-sm dark:bg-slate-900">
+      <div class="rounded-2xl border border-secondary/20 bg-white p-4 shadow-sm dark:bg-slate-900">
         <div class="flex items-start justify-between gap-4">
           <div>
             <p class="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500">
@@ -444,8 +444,8 @@ onMounted(() => {
       </div>
     </section>
 
-    <section class="overflow-hidden rounded-[2.5rem] bg-white shadow-sm dark:bg-slate-900">
-      <div class="flex items-center justify-between gap-3 border-b border-slate-200/60 bg-white/60 px-8 py-6">
+    <section class="overflow-hidden rounded-2xl bg-white shadow-sm dark:bg-slate-900">
+      <div class="flex items-center justify-between gap-3 border-b border-slate-200/60 bg-white/60 px-4 py-3">
         <h2 class="flex items-center gap-3 text-lg font-extrabold text-slate-900 dark:text-white">
           <span class="h-2 w-2 rounded-full bg-primary-500" />
           Access Control List
@@ -456,16 +456,16 @@ onMounted(() => {
         <table class="min-w-[980px] w-full border-collapse text-left">
           <thead>
             <tr class="border-y border-slate-200/70 bg-slate-50/60 text-left dark:border-slate-800">
-              <th class="px-8 py-4 text-[11px] font-black uppercase tracking-widest text-slate-500">
+              <th class="px-4 py-2.5 text-[11px] font-black uppercase tracking-widest text-slate-500">
                 Role &amp; Description
               </th>
-              <th class="px-8 py-4 text-center text-[11px] font-black uppercase tracking-widest text-slate-500">
+              <th class="px-4 py-2.5 text-center text-[11px] font-black uppercase tracking-widest text-slate-500">
                 Users
               </th>
-              <th class="px-8 py-4 text-[11px] font-black uppercase tracking-widest text-slate-500">
+              <th class="px-4 py-2.5 text-[11px] font-black uppercase tracking-widest text-slate-500">
                 Permissions
               </th>
-              <th class="px-8 py-4 text-right text-[11px] font-black uppercase tracking-widest text-slate-500">
+              <th class="px-4 py-2.5 text-right text-[11px] font-black uppercase tracking-widest text-slate-500">
                 Action
               </th>
             </tr>
@@ -486,7 +486,7 @@ onMounted(() => {
 
             <tr v-else-if="roles.length === 0">
               <td colspan="4" class="px-8 py-16">
-                <div class="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 px-8 py-12 text-center dark:border-slate-700 dark:bg-slate-800/30">
+                <div class="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 px-4 py-8 text-center dark:border-slate-700 dark:bg-slate-800/30">
                   <AppLucideIcon name="admin_panel_settings" class="text-5xl text-slate-400" />
                   <p class="mt-3 font-bold text-slate-900 dark:text-white">No roles found</p>
                   <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Create a role and assign permissions with checkboxes.</p>
@@ -500,7 +500,7 @@ onMounted(() => {
               :key="r.id"
               class="group transition-colors hover:bg-primary/[0.02]"
             >
-              <td class="px-8 py-6 align-middle">
+              <td class="px-4 py-3 align-middle">
                 <div class="flex items-center gap-4">
                   <div
                     class="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 font-bold text-slate-600 transition group-hover:bg-primary group-hover:text-white"
@@ -518,13 +518,13 @@ onMounted(() => {
                 </div>
               </td>
 
-              <td class="px-8 py-6 text-center align-middle">
+              <td class="px-4 py-3 text-center align-middle">
                 <span class="inline-flex items-center justify-center rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-primary-700 dark:bg-slate-800 dark:text-primary-300">
                   {{ formatCompactCount(r.users_count) }}
                 </span>
               </td>
 
-              <td class="px-8 py-6 align-middle">
+              <td class="px-4 py-3 align-middle">
                 <div class="flex max-w-[420px] flex-wrap items-center gap-1.5">
                   <button
                     v-if="r.permissions.length === 0"
@@ -553,7 +553,7 @@ onMounted(() => {
                 </div>
               </td>
 
-              <td class="px-8 py-6 text-right align-middle">
+              <td class="px-4 py-3 text-right align-middle">
                 <TableRowActions
                   :actions="[
                     { label: 'Edit', icon: 'edit', onSelect: () => openEditRole(r) },
@@ -573,7 +573,7 @@ onMounted(() => {
         </table>
       </div>
 
-      <div class="flex flex-col gap-4 border-t border-slate-200/70 px-8 py-6 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex flex-col gap-4 border-t border-slate-200/70 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <p class="text-xs font-medium text-slate-600">
           Showing {{ paginationFrom }}-{{ paginationTo }} of {{ pagination.total }} roles
         </p>
@@ -609,18 +609,18 @@ onMounted(() => {
 
       <div
         v-if="catalogLoading && catalogPermissions.length === 0"
-        class="rounded-3xl border border-dashed border-slate-200 py-12 text-center text-sm font-medium text-slate-500 dark:border-slate-700"
+        class="rounded-2xl border border-dashed border-slate-200 py-8 text-center text-sm font-medium text-slate-500 dark:border-slate-700"
       >
         Loading catalog…
       </div>
       <div
         v-else
-        class="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3"
+        class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"
       >
         <div
           v-for="group in permissionCatalogGroups"
           :key="group.key"
-          class="rounded-3xl border border-white/50 bg-white/70 p-6 dark:border-slate-800 dark:bg-slate-800/40"
+          class="rounded-2xl border border-white/50 bg-white/70 p-4 dark:border-slate-800 dark:bg-slate-800/40"
         >
           <h4 class="mb-4 font-bold capitalize text-slate-900 dark:text-white">
             {{ group.label }}
@@ -653,7 +653,7 @@ onMounted(() => {
 
     <button
       type="button"
-      class="fixed bottom-8 right-8 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-slate-900 text-white shadow-2xl transition hover:scale-110 active:scale-95"
+      class="fixed bottom-5 right-5 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-slate-900 text-white shadow-2xl transition hover:scale-110 active:scale-95"
       title="Help"
       @click="helpInfo"
     >
@@ -677,7 +677,7 @@ onMounted(() => {
       max-width="4xl"
       align="top"
     >
-      <div class="space-y-6">
+      <div class="space-y-4">
         <div class="flex items-start justify-between gap-4 pr-8">
           <div>
             <h2 class="text-xl font-extrabold text-slate-900 dark:text-white">
@@ -690,7 +690,7 @@ onMounted(() => {
           <AppLucideIcon name="admin_panel_settings" class="text-slate-400" />
         </div>
 
-        <form class="space-y-5" @submit.prevent="submitRole">
+        <form class="space-y-4" @submit.prevent="submitRole">
           <div class="grid gap-4 sm:grid-cols-2">
             <div class="sm:col-span-1">
               <label class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">

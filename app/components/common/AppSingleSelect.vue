@@ -6,6 +6,7 @@ type SelectOption = {
   label: string
   value: string
   disabled?: boolean
+  icon?: string
 }
 
 const model = defineModel<string | null>({ default: null })
@@ -161,8 +162,16 @@ function toggleOpen() {
         aria-haspopup="listbox"
         @click="toggleOpen"
       >
-        <span :class="selectedOption ? 'text-slate-900 dark:text-slate-100' : 'text-slate-500'">
-          {{ displayText }}
+        <span
+          class="flex min-w-0 items-center gap-2"
+          :class="selectedOption ? 'text-slate-900 dark:text-slate-100' : 'text-slate-500'"
+        >
+          <AppLucideIcon
+            v-if="selectedOption?.icon"
+            :name="selectedOption.icon"
+            class="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400"
+          />
+          <span class="truncate">{{ displayText }}</span>
         </span>
         <AppLucideIcon
           name="i-lucide-chevron-down"
@@ -220,7 +229,14 @@ function toggleOpen() {
             :disabled="option.disabled"
             @click="selectOption(option)"
           >
-            <span>{{ option.label }}</span>
+            <span class="flex min-w-0 items-center gap-2">
+              <AppLucideIcon
+                v-if="option.icon"
+                :name="option.icon"
+                class="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400"
+              />
+              <span class="truncate">{{ option.label }}</span>
+            </span>
             <AppLucideIcon
               v-if="model === option.value"
               name="i-lucide-check"

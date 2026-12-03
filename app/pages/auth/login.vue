@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { LoginCredentials } from '~/types'
-import { useNotifications } from '~/composables/useNotifications'
 
 definePageMeta({
   layout: 'auth',
@@ -10,8 +9,8 @@ definePageMeta({
 import AppModal from '~/components/common/AppModal.vue'
 
 const { login, loading } = useAuth()
+const api = useApi()
 const router = useRouter()
-const { success } = useNotifications()
 
 const form = reactive({
   email: '',
@@ -92,8 +91,11 @@ async function handleResetSubmit() {
   resetLoading.value = true
 
   try {
-    await new Promise(resolve => setTimeout(resolve, 1200))
+    await api.post('/auth/forgot-password', { email: resetForm.email }, { suppressErrorToast: true })
     resetStep.value = 2
+  }
+  catch {
+    resetErrors.email = 'Unable to send a reset link right now. Try again shortly.'
   }
   finally {
     resetLoading.value = false
@@ -106,13 +108,10 @@ async function handleSubmit() {
   try {
     const credentials: LoginCredentials = {
       email: form.email,
-      password: form.password
+      password: form.password,
+      remember_me: form.rememberMe
     }
-    const { redirectPath } = await login(credentials)
-    success('Logged in successfully')
-    if (redirectPath) {
-      router.push(redirectPath)
-    }
+    await login(credentials)
   }
   catch {
     form.password = ''
