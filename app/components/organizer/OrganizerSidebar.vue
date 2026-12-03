@@ -2,6 +2,7 @@
 import type { User } from '~/types'
 import { getFullName } from '~/types'
 import type { OrganizerNavItem } from '~/types/organizer'
+import HubSidebarNavItem from '~/components/common/HubSidebarNavItem.vue'
 
 const props = defineProps<{
   appName: string
@@ -16,83 +17,160 @@ const props = defineProps<{
 const emit = defineEmits<{
   'toggle-collapse': []
   'close-mobile': []
+  logout: []
 }>()
+
+const accountIds = new Set(['account', 'settings'])
+
+const workspaceItems = computed(() =>
+  props.items.filter(item => !accountIds.has(item.id))
+)
+const accountItems = computed(() =>
+  props.items.filter(item => accountIds.has(item.id))
+)
+
+const footerActionClass = [
+  'flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium',
+  'transition-all duration-200 ease-out hover:-translate-y-px hover:shadow-sm active:scale-[0.97]',
+  'text-slate-600 hover:bg-slate-50 hover:text-slate-900',
+  'dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white',
+  'motion-reduce:transition-none motion-reduce:transform-none'
+].join(' ')
 </script>
 
 <template>
   <aside
     :class="[
-      'fixed lg:sticky lg:self-start top-0 inset-y-0 lg:inset-auto shrink-0 border-r border-primary-500/10 bg-white dark:bg-slate-900 flex flex-col h-screen z-40 transition-all duration-300 lg:translate-x-0',
-      isSidebarOpen ? 'w-64' : 'w-20',
+      'fixed lg:sticky lg:self-start top-0 inset-y-0 lg:inset-auto z-40 flex h-screen shrink-0 flex-col border-r border-primary-500/10 bg-white dark:bg-slate-900 transition-all duration-300 lg:translate-x-0',
+      isSidebarOpen ? 'w-[272px]' : 'w-[4.75rem]',
       isMobileOpen ? 'translate-x-0' : '-translate-x-full'
     ]"
   >
-    <div class="p-4 flex items-center gap-3">
+    <div :class="['flex items-center gap-2 pt-5 pb-4', isSidebarOpen ? 'px-4' : 'justify-center px-2']">
       <NuxtLink
         to="/organizer/dashboard"
-        class="flex items-center gap-3"
+        class="group flex min-w-0 flex-1 items-center gap-3"
         @click="emit('close-mobile')"
       >
-        <div class="size-10 bg-primary-500 rounded-xl flex items-center justify-center text-white shrink-0">
-          <AppLucideIcon name="event_seat" class="text-white text-xl" />
+        <div class="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary-500 text-white shadow-lg shadow-primary-500/30 transition-transform duration-200 ease-out group-hover:scale-105 group-hover:shadow-primary-500/45 group-active:scale-95 motion-reduce:transform-none">
+          <AppLucideIcon name="event_seat" class="text-xl text-white" />
         </div>
-      <div v-if="isSidebarOpen" class="overflow-hidden">
-          <h1 class="font-bold text-lg leading-tight tracking-tight text-slate-900 dark:text-white">{{ appName }}</h1>
-          <p class="text-xs text-primary-500 font-semibold uppercase tracking-wider">Organizer</p>
+        <div v-if="isSidebarOpen" class="min-w-0 overflow-hidden">
+          <h1 class="truncate text-lg font-bold leading-tight tracking-tight text-slate-900 dark:text-white">
+            {{ appName }}
+          </h1>
+          <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-primary-500">
+            Organizer
+          </p>
         </div>
       </NuxtLink>
-    </div>
-
-    <nav class="flex-1 min-h-0 px-3 space-y-0.5 overflow-y-auto">
-      <NuxtLink
-        v-for="item in items"
-        :key="item.id"
-        :to="activePathForItem(item)"
-        :class="[
-          'flex items-center gap-2 px-3 py-2 rounded-xl transition-colors',
-          isActiveRoute(activePathForItem(item))
-            ? 'bg-primary-500/10 text-primary-500 font-medium'
-            : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
-        ]"
-        :title="!isSidebarOpen ? item.label : undefined"
-        @click="emit('close-mobile')"
-      >
-        <AppLucideIcon :name="item.icon" class="text-xl shrink-0 text-slate-600 dark:text-slate-400" />
-        <span v-if="isSidebarOpen" class="font-medium text-sm truncate">{{ item.label }}</span>
-      </NuxtLink>
-    </nav>
-
-    <div class="hidden lg:block p-4 border-t border-slate-100 dark:border-slate-800">
       <button
+        v-if="isSidebarOpen"
         type="button"
-        class="flex items-center justify-center w-full p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+        class="hidden size-8 shrink-0 items-center justify-center rounded-xl text-slate-400 transition-all duration-200 hover:bg-slate-50 hover:text-slate-700 hover:scale-105 active:scale-95 lg:inline-flex dark:hover:bg-slate-800 dark:hover:text-slate-200 motion-reduce:transform-none"
+        aria-label="Collapse sidebar"
         @click="emit('toggle-collapse')"
       >
-        <AppLucideIcon
-          :name="isSidebarOpen ? 'chevron_left' : 'chevron_right'"
-          class="text-slate-500"
-        />
+        <AppLucideIcon name="chevron_left" class="text-sm" />
       </button>
     </div>
 
-    <div v-if="user && isSidebarOpen" class="p-4">
-      <div class="bg-primary-500/5 rounded-xl p-4 border border-primary-500/10">
-        <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2 uppercase">Organizer Portal</p>
+    <nav class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 pb-2">
+      <p
+        v-if="isSidebarOpen"
+        class="px-3 pb-1 pt-1 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400 dark:text-slate-500"
+      >
+        Workspace
+      </p>
+
+      <HubSidebarNavItem
+        v-for="item in workspaceItems"
+        :key="item.id"
+        :to="activePathForItem(item)"
+        :icon="item.icon"
+        :label="item.label"
+        :active="isActiveRoute(activePathForItem(item))"
+        :collapsed="!isSidebarOpen"
+        @click="emit('close-mobile')"
+      />
+
+      <p
+        v-if="isSidebarOpen"
+        class="px-3 pb-1 pt-5 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400 dark:text-slate-500"
+      >
+        Account
+      </p>
+      <div v-else class="mx-auto my-2 h-px w-6 bg-slate-200 dark:bg-slate-700" />
+
+      <HubSidebarNavItem
+        v-for="item in accountItems"
+        :key="item.id"
+        :to="activePathForItem(item)"
+        :icon="item.icon"
+        :label="item.label"
+        :active="isActiveRoute(activePathForItem(item))"
+        :collapsed="!isSidebarOpen"
+        @click="emit('close-mobile')"
+      />
+    </nav>
+
+    <div class="mt-auto space-y-3 border-t border-slate-100 px-3 py-3 dark:border-slate-800">
+      <button
+        v-if="!isSidebarOpen"
+        type="button"
+        class="hidden w-full items-center justify-center rounded-xl p-2 text-slate-400 transition-all duration-200 hover:bg-slate-50 hover:text-slate-700 hover:scale-105 active:scale-95 lg:flex dark:hover:bg-slate-800 dark:hover:text-slate-200 motion-reduce:transform-none"
+        aria-label="Expand sidebar"
+        @click="emit('toggle-collapse')"
+      >
+        <AppLucideIcon name="chevron_right" class="text-base" />
+      </button>
+
+      <div
+        v-if="user && isSidebarOpen"
+        class="rounded-2xl border border-primary-500/10 bg-primary-500/5 p-3.5 transition-all duration-200 hover:-translate-y-px hover:border-primary-500/25 hover:shadow-sm dark:border-primary-500/15 dark:bg-primary-500/10 motion-reduce:transform-none"
+      >
+        <p class="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400 dark:text-slate-500">
+          Organizer Portal
+        </p>
         <div class="flex items-center gap-3">
-          <UAvatar
-            v-if="user.avatar"
+          <AppAvatar
             :src="user.avatar"
             :alt="getFullName(user)"
             size="sm"
+            class="ring-2 ring-white dark:ring-slate-800"
           />
-          <div v-else class="size-10 rounded-full bg-primary-500/10 flex items-center justify-center text-primary-500">
-            <AppLucideIcon name="business" class="text-primary-500 text-xl" />
-          </div>
-          <div class="overflow-hidden min-w-0">
-            <p class="text-sm font-bold truncate text-slate-900 dark:text-white">{{ getFullName(user) }}</p>
-            <p class="text-xs text-slate-500 truncate">{{ user.primary_role?.name || 'Organizer' }}</p>
+          <div class="min-w-0 overflow-hidden">
+            <p class="truncate text-sm font-bold text-slate-900 dark:text-white">
+              {{ getFullName(user) }}
+            </p>
+            <p class="truncate text-xs text-slate-500 dark:text-slate-400">
+              {{ user.primary_role?.name || 'Organizer' }}
+            </p>
           </div>
         </div>
+      </div>
+
+      <div
+        v-else-if="user && !isSidebarOpen"
+        class="flex justify-center"
+      >
+        <AppAvatar
+          :src="user.avatar"
+          :alt="getFullName(user)"
+          size="sm"
+          class="ring-2 ring-white transition-transform duration-200 hover:scale-105 dark:ring-slate-800"
+        />
+      </div>
+
+      <div v-if="isSidebarOpen" class="flex flex-col gap-0.5">
+        <button
+          type="button"
+          :class="footerActionClass"
+          @click="emit('logout')"
+        >
+          <AppLucideIcon name="i-lucide-log-out" :size="16" class="transition-transform duration-200 group-hover:-translate-x-0.5" />
+          Sign out
+        </button>
       </div>
     </div>
   </aside>

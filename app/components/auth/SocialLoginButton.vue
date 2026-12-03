@@ -46,7 +46,7 @@ const brandIcon = computed(() => socialBrandIcons[props.provider])
 <template>
   <button
     :class="[
-      'flex items-center justify-center gap-3 w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold text-sm transition-all',
+      'flex items-center justify-center gap-3 w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold text-sm',
       config.bgClass,
       config.textClass,
       loading && 'opacity-70 cursor-not-allowed'

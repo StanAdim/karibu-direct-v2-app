@@ -32,10 +32,10 @@ type ButtonColor = NonNullable<Props['color']>
 type ButtonSize = NonNullable<Props['size']>
 
 const colorClasses: Record<ButtonColor, string> = {
-  primary: 'bg-primary-500 text-white shadow-lg shadow-primary-500/30 hover:bg-primary-600 hover:-translate-y-0.5 active:translate-y-0',
-  neutral: 'bg-slate-100 text-slate-800 shadow-sm hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700',
-  danger: 'bg-red-500 text-white shadow-lg shadow-red-500/30 hover:bg-red-600 hover:-translate-y-0.5 active:translate-y-0',
-  success: 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/30 hover:bg-emerald-600 hover:-translate-y-0.5 active:translate-y-0'
+  primary: 'bg-primary-500 text-white shadow-lg shadow-primary-500/30 hover:bg-primary-600 hover:shadow-xl hover:shadow-primary-500/40',
+  neutral: 'bg-slate-100 text-slate-800 shadow-sm hover:bg-slate-200 hover:shadow-md dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700',
+  danger: 'bg-red-500 text-white shadow-lg shadow-red-500/30 hover:bg-red-600 hover:shadow-xl hover:shadow-red-500/40',
+  success: 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/30 hover:bg-emerald-600 hover:shadow-xl hover:shadow-emerald-500/40'
 }
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -51,7 +51,7 @@ const sizeClasses: Record<ButtonSize, string> = {
     :type="isLink ? undefined : props.type"
     :to="isLink ? props.to : undefined"
     :class="[
-      'inline-flex items-center rounded-xl font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary-400 disabled:opacity-60 disabled:cursor-not-allowed no-underline',
+      'ui-pressable inline-flex items-center rounded-xl font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary-400 disabled:opacity-60 disabled:cursor-not-allowed disabled:pointer-events-none no-underline',
       sizeClasses[props.size],
       colorClasses[props.color],
       props.block ? 'w-full justify-center' : ''
