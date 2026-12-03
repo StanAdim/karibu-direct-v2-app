@@ -405,7 +405,7 @@ async function handleBook() {
   catch (e: unknown) {
     const err = e as { data?: { message?: string }; message?: string; statusCode?: number }
     if (err?.statusCode === 409) return
-    notifications.error(err?.data?.message || err?.message || 'Booking failed')
+    notifications.error(normalizeFetchError(e).message || 'Booking failed')
   }
   finally {
     bookingLoading.value = false

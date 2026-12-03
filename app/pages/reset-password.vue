@@ -42,8 +42,7 @@ async function submit() {
     await navigateTo('/auth/login')
   }
   catch (err: unknown) {
-    const fetchError = err as { data?: { message?: string }; message?: string }
-    formError.value = fetchError.data?.message || fetchError.message || 'This reset link is invalid or has expired.'
+    formError.value = normalizeFetchError(err).message
     notifyError(formError.value)
   }
   finally {

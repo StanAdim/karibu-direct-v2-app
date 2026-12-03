@@ -1,4 +1,5 @@
 import type { LoginCredentials, RegisterCredentials, User, UserRole } from '~/types'
+import { normalizeFetchError } from '~/utils/normalizeFetchError'
 
 interface UseAuthReturn {
   user: ComputedRef<User | null>
@@ -40,10 +41,9 @@ export function useAuth(): UseAuthReturn {
       })
     }
     catch (error: unknown) {
-      const fetchError = error as { message?: string; data?: { message?: string } }
       notifications.error({
         title: 'Login Failed',
-        description: fetchError.data?.message || fetchError.message || 'Invalid credentials'
+        description: normalizeFetchError(error).message
       })
       throw error
     }
@@ -61,10 +61,9 @@ export function useAuth(): UseAuthReturn {
       await navigateTo('/auth/login')
     }
     catch (error: unknown) {
-      const fetchError = error as { message?: string; data?: { message?: string } }
       notifications.error({
         title: 'Registration Failed',
-        description: fetchError.data?.message || fetchError.message || 'Unable to create account'
+        description: normalizeFetchError(error).message
       })
       throw error
     }

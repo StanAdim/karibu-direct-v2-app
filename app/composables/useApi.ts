@@ -1,5 +1,6 @@
 import type { ApiRequestOptions, HttpMethod } from '~/types'
 import { cookieAuthHeaders } from '~/utils/jwt'
+import { normalizeFetchError } from '~/utils/normalizeFetchError'
 
 function delay(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms))
@@ -82,12 +83,10 @@ export function useApi(): UseApiReturn {
         const fetchError = error as {
           statusCode?: number
           status?: number
-          message?: string
-          data?: { message?: string; detail?: string }
         }
-
-        const statusCode = fetchError.statusCode || fetchError.status || 500
-        const message = fetchError.data?.message || fetchError.data?.detail || fetchError.message || 'An unexpected error occurred'
+        const normalized = normalizeFetchError(error)
+        const statusCode = fetchError.statusCode || fetchError.status || 0
+        const message = normalized.message
 
         if (statusCode === 401 && !options.skipAuthLogout && !isAuthSessionEndpoint(endpoint) && !didRefreshRetry) {
           didRefreshRetry = true

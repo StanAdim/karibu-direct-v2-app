@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import type { LoginCredentials, LoginResponse, RegisterCredentials, RegisterResponse, User, UserRole } from '~/types'
 import { clearLegacyTokenCookies } from '~/utils/jwt'
 import { useApi } from '~/composables/useApi'
+import { normalizeFetchError } from '~/utils/normalizeFetchError'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<User | null>(null)
@@ -108,7 +109,7 @@ export const useAuthStore = defineStore('auth', () => {
         throw new Error('Invalid email or password')
       }
 
-      throw error
+      throw new Error(normalizeFetchError(error).message)
     }
     finally {
       loading.value = false
@@ -125,6 +126,8 @@ export const useAuthStore = defineStore('auth', () => {
         first_name: credentials.first_name,
         last_name: credentials.last_name,
         phone: credentials.phone,
+      }, {
+        suppressErrorToast: true
       })
       return response
     }

@@ -38,6 +38,7 @@ const resetLoading = ref(false)
 
 const showPassword = ref(false)
 const socialLoading = ref<string | null>(null)
+const formError = ref('')
 
 function validateForm(): boolean {
   errors.email = ''
@@ -103,6 +104,7 @@ async function handleResetSubmit() {
 }
 
 async function handleSubmit() {
+  formError.value = ''
   if (!validateForm()) return
 
   try {
@@ -113,8 +115,9 @@ async function handleSubmit() {
     }
     await login(credentials)
   }
-  catch {
+  catch (error: unknown) {
     form.password = ''
+    formError.value = normalizeFetchError(error).message
   }
 }
 
@@ -165,6 +168,13 @@ async function handleSocialLogin(provider: string) {
 
     <!-- Login Form -->
     <form class="space-y-6" @submit.prevent="handleSubmit">
+      <p
+        v-if="formError"
+        class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200"
+        role="alert"
+      >
+        {{ formError }}
+      </p>
       <!-- Email -->
       <AppInput
         v-model="form.email"

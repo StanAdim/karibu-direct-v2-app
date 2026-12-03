@@ -55,7 +55,7 @@ function handleClose() {
         </p>
         <p
           v-if="toast.description"
-          class="mt-0.5 text-xs leading-snug opacity-90"
+          class="mt-0.5 break-words text-xs leading-snug opacity-90"
         >
           {{ toast.description }}
         </p>
