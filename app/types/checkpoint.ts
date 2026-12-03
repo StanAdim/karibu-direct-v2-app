@@ -4,6 +4,7 @@ export interface Checkpoint {
   name: string
   description?: string
   type: CheckpointType
+  checkpoint_type?: CheckpointType
   location?: string
   is_active: boolean
   scan_count: number
@@ -12,7 +13,7 @@ export interface Checkpoint {
   updated_at: string
 }
 
-export type CheckpointType = 'entry' | 'exit' | 'session' | 'booth' | 'custom'
+export type CheckpointType = string
 
 export interface CheckpointSettings {
   allow_multiple_scans: boolean
@@ -48,6 +49,7 @@ export interface CheckpointCreateInput {
   name: string
   description?: string
   type: CheckpointType
+  checkpoint_type?: CheckpointType
   location?: string
   settings?: Partial<CheckpointSettings>
 }
@@ -65,23 +67,37 @@ export interface CheckpointStats {
 }
 
 export function getCheckpointTypeLabel(type: CheckpointType): string {
-  const labels: Record<CheckpointType, string> = {
-    entry: 'Entry Point',
-    exit: 'Exit Point',
-    session: 'Session Check-in',
-    booth: 'Booth Visit',
+  const labels: Record<string, string> = {
+    entrance: 'Entrance',
+    entry: 'Entrance',
+    exit: 'Exit',
+    room: 'Room',
+    session: 'Session check-in',
+    workshop: 'Workshop',
+    exhibition: 'Exhibition',
+    booth: 'Booth',
+    networking: 'Networking',
+    food: 'Food',
+    other: 'Other',
     custom: 'Custom'
   }
-  return labels[type]
+  return labels[type] || type.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
 }
 
 export function getCheckpointTypeIcon(type: CheckpointType): string {
-  const icons: Record<CheckpointType, string> = {
+  const icons: Record<string, string> = {
+    entrance: 'i-lucide-log-in',
     entry: 'i-lucide-log-in',
     exit: 'i-lucide-log-out',
+    room: 'i-lucide-door-open',
     session: 'i-lucide-calendar-check',
+    workshop: 'i-lucide-hammer',
+    exhibition: 'i-lucide-store',
     booth: 'i-lucide-store',
+    networking: 'i-lucide-handshake',
+    food: 'i-lucide-utensils',
+    other: 'i-lucide-qr-code',
     custom: 'i-lucide-qr-code'
   }
-  return icons[type]
+  return icons[type] || 'i-lucide-qr-code'
 }

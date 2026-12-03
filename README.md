@@ -230,7 +230,7 @@ export default defineAppConfig({
 
 ## Authentication Flow
 
-1. Users authenticate via `/login` or `/register`
+1. Users authenticate via `/auth/login` or `/auth/create-account`
 2. JWT token is stored in a secure HTTP-only cookie
 3. Global middleware checks authentication on protected routes
 4. Role-based middleware restricts access to role-specific areas

@@ -2,7 +2,7 @@ export default defineNuxtRouteMiddleware(() => {
   const authStore = useAuthStore()
 
   if (!authStore.isAuthenticated) {
-    return navigateTo('/login', { replace: true })
+    return navigateTo('/auth/login', { replace: true })
   }
 
   const primaryRole = authStore.user?.primary_role?.name
@@ -23,7 +23,7 @@ function getDefaultRouteForRole(primaryRole?: string): string {
     case 'Admin':
       return '/admin/dashboard'
     case 'Attendee':
-      return '/attendee'
+      return '/attendee/dashboard'
     default:
       return '/'
   }

@@ -1,6 +1,6 @@
 <template>
   <div
-    class="animate-pulse overflow-hidden rounded-[var(--radius-public-card)] border border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900"
+    class="flex h-full animate-pulse flex-col overflow-hidden rounded-[var(--radius-public-card)] border border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900"
     role="status"
     aria-label="Loading event"
   >

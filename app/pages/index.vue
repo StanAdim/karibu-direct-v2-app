@@ -234,7 +234,7 @@ function getStartedRoute(): string {
   if (isAuthenticated.value && user.value) {
     return authStore.getDefaultRoute()
   }
-  return '/register'
+  return '/auth/create-account'
 }
 
 function handleSearch(query: string, location?: string) {
@@ -346,14 +346,16 @@ function handleSelectCity(city: string) {
 
         <div
           v-else
-          class="motion-stagger grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4"
+          class="motion-stagger grid grid-cols-1 items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-4"
         >
           <PublicMotionReveal
             v-for="item in featuredEvents"
             :key="item.id"
+            class="flex h-full flex-col"
             variant="fade-up"
           >
             <PublicEventCard
+              class="h-full"
               :id="item.id"
               :title="item.title"
               :image="featuredCover(item)"

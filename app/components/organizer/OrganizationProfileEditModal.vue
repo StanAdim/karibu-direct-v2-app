@@ -12,6 +12,15 @@ const emit = defineEmits<{
   'update:modelValue': [v: boolean]
 }>()
 
+const { options: organizationTypes } = useReferenceCatalog('organization_type')
+const orgTypeOptions = computed(() => {
+  const current = form.organization_type
+  const opts = [...organizationTypes.value]
+  if (current && !opts.some(o => o.value === current)) {
+    opts.unshift({ value: current, label: current })
+  }
+  return opts
+})
 const workspace = useOrganizerWorkspaceStore()
 const notifications = useNotifications()
 const config = useRuntimeConfig()
@@ -264,10 +273,18 @@ async function save(): Promise<void> {
           </label>
           <label class="block text-sm">
             <span class="text-slate-600 dark:text-slate-400">Type</span>
-            <input
+            <select
               v-model="form.organization_type"
               class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
             >
+              <option
+                v-for="opt in orgTypeOptions"
+                :key="opt.value"
+                :value="opt.value"
+              >
+                {{ opt.label }}
+              </option>
+            </select>
           </label>
           <label class="block text-sm">
             <span class="text-slate-600 dark:text-slate-400">Registration #</span>

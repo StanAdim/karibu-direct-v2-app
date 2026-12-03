@@ -47,7 +47,7 @@ async function deleteAccount(): Promise<void> {
       description: 'Your account has been permanently removed.'
     })
     authStore.clearAuth()
-    await navigateTo('/login')
+    await navigateTo('/auth/login')
   }
   catch {
     // useApi surfaced the error toast

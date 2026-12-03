@@ -331,8 +331,15 @@ watch(filteredNav, (items) => {
                 Event categories
               </h2>
               <p class="mt-1 text-sm font-medium text-slate-500 dark:text-slate-400">
-                Tags organizers can assign when publishing events.
+                Categories, session types, locations, and other catalogs live in Master Data.
               </p>
+              <NuxtLink
+                to="/admin/master-data?catalog=category"
+                class="mt-4 inline-flex items-center gap-2 text-sm font-bold text-primary-600 hover:text-primary-700"
+              >
+                Open Master Data
+                <AppLucideIcon name="i-lucide-arrow-right" class="h-4 w-4" />
+              </NuxtLink>
             </div>
             <div class="flex gap-2">
               <input

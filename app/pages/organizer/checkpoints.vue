@@ -30,17 +30,11 @@ const createModalOpen = ref(false)
 const newCheckpoint = reactive({
   name: '',
   description: '',
-  type: 'entry' as CheckpointType,
+  type: 'entrance' as CheckpointType,
   location: ''
 })
 
-const checkpointTypes: { value: CheckpointType; label: string }[] = [
-  { value: 'entry', label: 'Entry Point' },
-  { value: 'exit', label: 'Exit Point' },
-  { value: 'session', label: 'Session Check-in' },
-  { value: 'booth', label: 'Booth Visit' },
-  { value: 'custom', label: 'Custom' }
-]
+const { options: checkpointTypes } = useReferenceCatalog('checkpoint_type')
 
 async function loadCheckpoints(): Promise<void> {
   const id = eventId.value
@@ -91,6 +85,7 @@ async function createCheckpoint(): Promise<void> {
       name: newCheckpoint.name,
       description: newCheckpoint.description || undefined,
       type: newCheckpoint.type,
+      checkpoint_type: newCheckpoint.type,
       location: newCheckpoint.location || undefined,
       settings: { allow_multiple_scans: false, require_ticket: true }
     })
@@ -98,7 +93,7 @@ async function createCheckpoint(): Promise<void> {
     createModalOpen.value = false
     newCheckpoint.name = ''
     newCheckpoint.description = ''
-    newCheckpoint.type = 'entry'
+    newCheckpoint.type = 'entrance'
     newCheckpoint.location = ''
   }
   catch {

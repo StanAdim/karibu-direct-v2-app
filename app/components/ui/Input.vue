@@ -4,6 +4,7 @@ interface Props {
   type?: 'text' | 'email' | 'password' | 'number' | 'tel' | 'url' | 'search'
   placeholder?: string
   label?: string
+  labelHint?: string
   hint?: string
   error?: string
   required?: boolean
@@ -46,13 +47,23 @@ function onInput(event: Event) {
 
 <template>
   <div class="flex flex-col gap-1.5">
-    <label
+    <div
       v-if="label"
-      class="text-sm font-semibold text-slate-700 dark:text-slate-300 ml-1"
+      class="flex items-baseline justify-between gap-3 ml-1"
     >
-      {{ label }}
-      <span v-if="required" class="text-red-500">*</span>
-    </label>
+      <label class="text-sm font-semibold text-slate-700 dark:text-slate-300">
+        {{ label }}
+        <span v-if="required" class="text-red-500">*</span>
+      </label>
+      <div
+        v-if="$slots['label-hint'] || labelHint"
+        class="shrink-0 text-[11px] text-slate-400 dark:text-slate-500"
+      >
+        <slot name="label-hint">
+          {{ labelHint }}
+        </slot>
+      </div>
+    </div>
 
     <div class="relative">
       <span

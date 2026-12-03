@@ -59,9 +59,15 @@ const socialLinks = [
 ]
 
 const newsletterEmail = ref('')
+const legalDialogKind = ref<'terms' | 'privacy' | null>(null)
+
 function onNewsletterSubmit(e: Event): void {
   e.preventDefault()
   newsletterEmail.value = ''
+}
+
+function openLegalDialog(kind: 'terms' | 'privacy') {
+  legalDialogKind.value = kind
 }
 
 function linkIsExternal(href: string): boolean {
@@ -176,12 +182,20 @@ const imageLogo = computed(() => `/images/logo.png`)
           &copy; {{ new Date().getFullYear() }} {{ config.public.appName }}. All rights reserved.
         </p>
         <nav class="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-500" aria-label="Legal">
-          <NuxtLink to="/terms" class="transition-colors hover:text-primary-600 dark:hover:text-primary-400">
+          <button
+            type="button"
+            class="transition-colors hover:text-primary-600 dark:hover:text-primary-400"
+            @click="openLegalDialog('terms')"
+          >
             Terms
-          </NuxtLink>
-          <NuxtLink to="/privacy" class="transition-colors hover:text-primary-600 dark:hover:text-primary-400">
+          </button>
+          <button
+            type="button"
+            class="transition-colors hover:text-primary-600 dark:hover:text-primary-400"
+            @click="openLegalDialog('privacy')"
+          >
             Privacy
-          </NuxtLink>
+          </button>
           <NuxtLink to="/cookies" class="transition-colors hover:text-primary-600 dark:hover:text-primary-400">
             Cookies
           </NuxtLink>
@@ -189,5 +203,11 @@ const imageLogo = computed(() => `/images/logo.png`)
       </div>
       </PublicMotionReveal>
     </div>
+
+    <LegalDocumentDialog
+      :model-value="legalDialogKind !== null"
+      :kind="legalDialogKind ?? 'terms'"
+      @update:model-value="(open) => { if (!open) legalDialogKind = null }"
+    />
   </footer>
 </template>

@@ -12,6 +12,7 @@ const route = useRoute()
 const isSidebarOpen = ref(true)
 const isMobileSidebarOpen = ref(false)
 const searchQuery = ref('')
+const legalDialogKind = ref<'terms' | 'privacy' | null>(null)
 
 const navigationItems: OrganizerNavItem[] = [
   { id: 'overview', label: 'Overview', icon: 'i-lucide-layout-dashboard', to: '/organizer/dashboard' },
@@ -111,7 +112,7 @@ const pageTitle = computed(() => {
     <Transition name="fade">
       <div
         v-if="isMobileSidebarOpen"
-        class="lg:hidden fixed inset-0 bg-black/50 z-40"
+        class="lg:hidden fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-sm"
         aria-hidden="true"
         @click="closeMobileSidebar"
       />
@@ -127,6 +128,7 @@ const pageTitle = computed(() => {
       :user="user"
       @toggle-collapse="isSidebarOpen = !isSidebarOpen"
       @close-mobile="closeMobileSidebar"
+      @logout="logout"
     />
 
     <main class="flex-1 flex flex-col min-w-0">
@@ -152,11 +154,23 @@ const pageTitle = computed(() => {
       <footer class="mt-auto p-4 lg:p-6 border-t border-slate-100 dark:border-slate-800 text-center">
         <p class="text-xs text-slate-400 font-medium">
           &copy; {{ new Date().getFullYear() }} {{ config.public.appName }}. Built for professional organizers.
-          <a href="#" class="text-primary-500 ml-1 underline underline-offset-2">Terms & Support</a>
+          <button
+            type="button"
+            class="text-primary-500 ml-1 underline underline-offset-2"
+            @click="legalDialogKind = 'terms'"
+          >
+            Terms of Service
+          </button>
         </p>
       </footer>
     </main>
 
     <ToastContainer />
+
+    <LegalDocumentDialog
+      :model-value="legalDialogKind !== null"
+      :kind="legalDialogKind ?? 'terms'"
+      @update:model-value="(open) => { if (!open) legalDialogKind = null }"
+    />
   </div>
 </template>

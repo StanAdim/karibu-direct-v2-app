@@ -1,24 +1,22 @@
 <script setup lang="ts">
+import { getLegalDocument } from '~/utils/legalDocuments'
+
 definePageMeta({
   layout: 'public',
 })
-const year = new Date().getFullYear()
+
+const document = getLegalDocument('privacy')
 </script>
 
 <template>
   <PublicContentPage
-    title="Privacy Policy"
-    eyebrow="Legal"
-    :subtitle="`Last updated ${year}. Replace with counsel-approved copy before production.`"
+    :title="document.title"
+    :eyebrow="document.eyebrow"
+    :subtitle="`Last updated ${document.lastUpdatedLabel}`"
   >
-    <p>
-      We describe what information the platform may collect (such as account details, device data, and transaction metadata), how it is used to operate and improve the service, and the choices available to you.
+    <p class="text-base leading-relaxed text-slate-700 dark:text-slate-200">
+      {{ document.summary }}
     </p>
-    <p>
-      Organizers are responsible for their own attendee communications and compliance with local privacy regulations when exporting or marketing to lists.
-    </p>
-    <p class="text-xs text-slate-500 dark:text-slate-500">
-      Placeholder text for development and investor demos only.
-    </p>
+    <LegalDocumentBody :document="document" />
   </PublicContentPage>
 </template>

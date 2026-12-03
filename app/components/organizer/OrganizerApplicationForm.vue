@@ -23,6 +23,16 @@ const v = computed({
   get: () => props.modelValue,
   set: val => emit('update:modelValue', val)
 })
+
+const { options: organizationTypes } = useReferenceCatalog('organization_type')
+const orgTypeOptions = computed(() => {
+  const current = v.value.organization_type
+  const opts = [...organizationTypes.value]
+  if (current && !opts.some(o => o.value === current)) {
+    opts.unshift({ value: current, label: current })
+  }
+  return opts
+})
 </script>
 
 <template>
@@ -57,15 +67,24 @@ const v = computed({
           for="org-type"
           class="block text-sm font-medium text-slate-700 dark:text-slate-300"
         >Organization type *</label>
-        <input
+        <select
           id="org-type"
           :value="v.organization_type"
-          type="text"
-          placeholder="e.g. company, NGO"
           class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
           :disabled="disabled"
-          @input="patch('organization_type', ($event.target as HTMLInputElement).value)"
+          @change="patch('organization_type', ($event.target as HTMLSelectElement).value)"
         >
+          <option value="" disabled>
+            Select type
+          </option>
+          <option
+            v-for="opt in orgTypeOptions"
+            :key="opt.value"
+            :value="opt.value"
+          >
+            {{ opt.label }}
+          </option>
+        </select>
         <p
           v-if="errors.organization_type"
           class="text-xs text-red-600 mt-1"

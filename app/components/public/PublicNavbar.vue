@@ -125,12 +125,12 @@ function navLinkClass(link: NavLink & { active?: boolean }): string {
       <div class="flex items-center gap-2 sm:gap-3">
         <template v-if="showAuthButtons && !user">
           <NuxtLink
-            to="/login"
+            to="/auth/login"
             class="public-focus-ring hidden rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:text-primary-600 dark:text-slate-200 dark:hover:text-primary-400 sm:inline"
           >
             Log in
           </NuxtLink>
-          <AppButton to="/register" size="sm" class="!shadow-lg !shadow-primary-500/20">
+          <AppButton to="/auth/create-account" size="sm" class="!shadow-lg !shadow-primary-500/20">
             Sign up
           </AppButton>
         </template>
@@ -203,7 +203,7 @@ function navLinkClass(link: NavLink & { active?: boolean }): string {
           </NuxtLink>
           <template v-if="showAuthButtons && !user">
             <NuxtLink
-              to="/login"
+              to="/auth/login"
               class="rounded-xl px-3 py-3 text-base font-semibold text-slate-800 hover:bg-slate-50 dark:text-slate-100 dark:hover:bg-slate-900 sm:hidden"
               @click="isMobileMenuOpen = false"
             >

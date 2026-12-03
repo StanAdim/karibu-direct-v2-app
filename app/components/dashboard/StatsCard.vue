@@ -31,8 +31,8 @@ const variantClasses = {
 </script>
 
 <template>
-  <div class="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-    <div class="flex items-center justify-between mb-4">
+  <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+    <div class="flex items-center justify-between mb-3">
       <!-- Icon -->
       <div class="p-2 rounded-lg" :class="variantClasses[variant]">
         <AppLucideIcon v-if="materialIcon" :name="materialIcon" class="h-6 w-6" />
@@ -67,8 +67,8 @@ const variantClasses = {
     <!-- Content -->
     <template v-else>
       <p class="text-slate-500 dark:text-slate-400 text-sm font-medium">{{ title }}</p>
-      <p class="text-2xl font-bold text-slate-900 dark:text-white mt-1">{{ value }}</p>
-      <p v-if="subtitle || description" class="text-xs text-slate-400 mt-2">{{ subtitle || description }}</p>
+      <p class="text-2xl font-bold text-slate-900 dark:text-white mt-0.5">{{ value }}</p>
+      <p v-if="subtitle || description" class="text-xs text-slate-400 mt-1">{{ subtitle || description }}</p>
     </template>
   </div>
 </template>

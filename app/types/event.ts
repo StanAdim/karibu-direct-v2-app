@@ -73,7 +73,7 @@ export interface EventPublicSessionItem {
 }
 
 export interface EventVenue {
-  type: 'physical' | 'virtual' | 'hybrid'
+  type: string
   name?: string
   address?: string
   city?: string
@@ -130,6 +130,8 @@ export interface EventCategory {
   name: string
   slug?: string
   description?: string
+  is_active?: boolean
+  sort_order?: number
 }
 
 export type EventExploreSortBy = 'relevancy' | 'date' | 'price_asc' | 'price_desc'

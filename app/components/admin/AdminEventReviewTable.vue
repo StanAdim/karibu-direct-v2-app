@@ -238,6 +238,9 @@ function getEventImage(event: Event): string {
                       class="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
                     >
                       Featured
+                      <template v-if="event.featured_order">
+                        · {{ event.featured_order }}
+                      </template>
                     </span>
                   </p>
                   <p class="text-xs font-medium text-slate-500 dark:text-slate-400">

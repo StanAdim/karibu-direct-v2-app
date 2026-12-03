@@ -301,8 +301,18 @@ async function _cancelEvent() {
 }
 
 const featureLoading = ref(false)
+const sliderOrderSaving = ref(false)
+const sliderOrderDraft = ref(1)
 const canFeatureOnLanding = computed(() =>
   Boolean(event.value && event.value.status === 'published' && event.value.visibility === 'public')
+)
+
+watch(
+  () => event.value?.featured_order,
+  (order) => {
+    if (order && order > 0) sliderOrderDraft.value = order
+  },
+  { immediate: true }
 )
 
 async function toggleFeaturedOnLanding() {
@@ -324,6 +334,28 @@ async function toggleFeaturedOnLanding() {
   }
   finally {
     featureLoading.value = false
+  }
+}
+
+async function saveFeaturedSliderOrder() {
+  if (!event.value || !isAdminWorkspace.value || !event.value.is_featured) return
+  const position = Math.max(1, Math.min(20, Math.floor(Number(sliderOrderDraft.value) || 1)))
+  sliderOrderDraft.value = position
+  sliderOrderSaving.value = true
+  try {
+    const rows = await eventsStore.fetchFeaturedSliderEvents(20)
+    const ids = rows.map(row => row.id).filter(id => id !== event.value!.id)
+    const insertAt = Math.min(position - 1, ids.length)
+    ids.splice(insertAt, 0, event.value.id)
+    await eventsStore.reorderFeaturedEvents(ids)
+    await eventsStore.fetchEvent(event.value.id)
+    notifications.success('Slider position updated')
+  }
+  catch {
+    notifications.error('Could not update slider position')
+  }
+  finally {
+    sliderOrderSaving.value = false
   }
 }
 
@@ -767,6 +799,9 @@ onUnmounted(() => {
                   class="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-950/50 dark:text-amber-300"
                 >
                   Featured
+                  <template v-if="event.featured_order">
+                    · slide {{ event.featured_order }}
+                  </template>
                 </span>
                 <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                   <AppLucideIcon name="users" class="h-3.5 w-3.5" />
@@ -859,6 +894,36 @@ onUnmounted(() => {
             >
               {{ pendingEditRequest ? 'Edit request pending' : 'Request to Edit' }}
             </AppButton>
+            <div
+              v-if="isAdminWorkspace && event.is_featured"
+              class="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2 py-1 dark:border-slate-700 dark:bg-slate-900"
+            >
+              <label
+                for="featured-slider-order"
+                class="whitespace-nowrap pl-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400"
+              >
+                Slide
+              </label>
+              <input
+                id="featured-slider-order"
+                v-model.number="sliderOrderDraft"
+                type="number"
+                min="1"
+                max="20"
+                class="h-8 w-14 rounded-lg border border-slate-200 bg-white px-2 text-sm font-semibold text-slate-900 focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-400/30 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                :disabled="sliderOrderSaving"
+                @keydown.enter.prevent="saveFeaturedSliderOrder"
+              >
+              <AppButton
+                color="neutral"
+                size="sm"
+                :disabled="sliderOrderSaving"
+                class="!shadow-none"
+                @click="saveFeaturedSliderOrder"
+              >
+                {{ sliderOrderSaving ? 'Saving…' : 'Set' }}
+              </AppButton>
+            </div>
             <AppButton
               v-if="isAdminWorkspace"
               color="neutral"

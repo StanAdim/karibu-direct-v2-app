@@ -52,11 +52,7 @@ const visibilityOptions: { value: EventVisibility; label: string; description: s
   { value: 'unlisted', label: 'Unlisted', description: 'Only accessible via direct link' }
 ]
 
-const venueTypes = [
-  { value: 'physical', label: 'In-Person', icon: 'i-lucide-map-pin' },
-  { value: 'virtual', label: 'Virtual', icon: 'i-lucide-video' },
-  { value: 'hybrid', label: 'Hybrid', icon: 'i-lucide-monitor-smartphone' }
-]
+const { options: venueTypes } = useReferenceCatalog('venue_type')
 
 function resetForm() {
   form.title = ''
@@ -276,7 +272,7 @@ function handleCancel() {
                 @click="form.venue.type = type.value"
               >
                 <AppLucideIcon
-                  :name="type.icon"
+                  :name="type.icon || 'i-lucide-map-pin'"
                   class="h-4 w-4"
                 />
                 {{ type.label }}

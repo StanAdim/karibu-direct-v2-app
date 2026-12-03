@@ -161,7 +161,7 @@ export const useAuthStore = defineStore('auth', () => {
       }
     }
     clearAuth()
-    navigateTo('/login')
+    navigateTo('/auth/login')
   }
 
   const initAuth = async (): Promise<void> => {
@@ -197,7 +197,7 @@ export const useAuthStore = defineStore('auth', () => {
       case 'Organizer':
         return '/organizer/dashboard'
       case 'Attendee':
-        return '/attendee'
+        return '/attendee/dashboard'
       default:
         return '/'
     }

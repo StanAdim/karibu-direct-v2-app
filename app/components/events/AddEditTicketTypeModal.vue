@@ -49,6 +49,8 @@ const form = reactive<FormState>({
 
 const errors = reactive<Record<string, string>>({})
 
+const { options: ticketKinds } = useReferenceCatalog('ticket_kind')
+
 const statusOptions: Array<{ value: TicketTypeStatus; label: string }> = [
   { value: 'available', label: 'Available' },
   { value: 'unavailable', label: 'Unavailable' },
@@ -173,13 +175,29 @@ function cancel() {
         @submit.prevent="submit"
       >
         <div class="grid gap-5 sm:grid-cols-2">
-          <AppInput
-            v-model="form.name"
-            label="Name"
-            placeholder="e.g., Early Bird"
-            required
-            :error="errors.name"
-          />
+          <div class="space-y-2">
+            <AppInput
+              v-model="form.name"
+              label="Name"
+              placeholder="e.g., Early Bird"
+              required
+              :error="errors.name"
+            />
+            <div
+              v-if="ticketKinds.length"
+              class="flex flex-wrap gap-1.5"
+            >
+              <button
+                v-for="kind in ticketKinds"
+                :key="kind.value"
+                type="button"
+                class="rounded-full border border-slate-200 px-2.5 py-0.5 text-xs font-semibold text-slate-600 hover:border-primary-400 hover:text-primary-700 dark:border-slate-700 dark:text-slate-300"
+                @click="form.name = kind.label"
+              >
+                {{ kind.label }}
+              </button>
+            </div>
+          </div>
 
           <AppSingleSelect
             v-model="form.status"

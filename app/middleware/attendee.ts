@@ -2,7 +2,7 @@ export default defineNuxtRouteMiddleware(() => {
   const authStore = useAuthStore()
   if (!authStore.isAuthenticated) {
       console.log(`Lost authentication returned from auth store`)
-    return navigateTo('/login', { replace: true })
+    return navigateTo('/auth/login', { replace: true })
   }
 
   const primaryRole = authStore.user?.primary_role?.name

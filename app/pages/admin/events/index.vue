@@ -21,6 +21,7 @@ const syncLoading = ref(false)
 const rejectLoading = ref(false)
 const deleteLoading = ref(false)
 const actionLoadingId = ref<string | null>(null)
+const featuredSliderRef = ref<{ reload: () => Promise<void> } | null>(null)
 const eventToReject = ref<Event | null>(null)
 const eventToDelete = ref<Event | null>(null)
 
@@ -119,7 +120,7 @@ async function handleFeature(event: Event) {
       title: 'Featured on landing',
       description: `${event.title} will appear in the homepage slider.`
     })
-    await loadEvents()
+    await Promise.all([loadEvents(), featuredSliderRef.value?.reload()])
   }
   catch {
     notifications.error({ title: 'Could not feature this event.' })
@@ -134,7 +135,7 @@ async function handleUnfeature(event: Event) {
   try {
     await eventsStore.unfeatureEvent(event.id)
     notifications.success({ title: 'Removed from landing slider' })
-    await loadEvents()
+    await Promise.all([loadEvents(), featuredSliderRef.value?.reload()])
   }
   catch {
     notifications.error({ title: 'Could not unfeature this event.' })
@@ -303,7 +304,7 @@ const paginationTo = computed(() => {
           Events
         </h1>
         <p class="mt-1 max-w-xl text-sm font-medium text-slate-500 dark:text-slate-400">
-          Moderate listings across all organizers: publish, cancel, edit, or remove.
+          Moderate listings, feature events on the homepage slider, and set the slide order.
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
@@ -325,6 +326,12 @@ const paginationTo = computed(() => {
         </AppButton>
       </div>
     </div>
+
+    <AdminFeaturedSliderOrder
+      ref="featuredSliderRef"
+      class="mt-8"
+      @changed="loadEvents"
+    />
 
     <AdminEventReviewTable
       class="mt-8"

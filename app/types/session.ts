@@ -3,16 +3,9 @@ import type { User } from './user'
 /**
  * Session format / agenda category — aligned with backend `SessionType` (StrEnum).
  */
-export type SessionType =
-  | 'keynote'
-  | 'workshop'
-  | 'panel'
-  | 'breakout'
-  | 'networking'
-  | 'demo'
-  | 'other'
+export type SessionType = string
 
-export const SESSION_TYPES: readonly SessionType[] = [
+export const SESSION_TYPES: readonly string[] = [
   'keynote',
   'workshop',
   'panel',
@@ -22,15 +15,13 @@ export const SESSION_TYPES: readonly SessionType[] = [
   'other'
 ] as const
 
-/** Map legacy API values to current `SessionType`. */
+/** Map legacy API values to current session type codes. Unknown codes pass through. */
 export function coerceSessionType(raw: string | undefined | null): SessionType {
   const v = (raw ?? '').toLowerCase()
-  if ((SESSION_TYPES as readonly string[]).includes(v)) {
-    return v as SessionType
-  }
+  if (!v) return 'other'
   if (v === 'talk') return 'breakout'
   if (v === 'break') return 'other'
-  return 'other'
+  return v
 }
 
 export type SessionLevel = 'beginner' | 'intermediate' | 'advanced' | 'all'

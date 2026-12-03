@@ -31,7 +31,7 @@ function formatPrice(price: string | number): string {
 
 <template>
   <article
-    class="group/card relative cursor-pointer overflow-hidden rounded-[var(--radius-public-card)]
+    class="group/card relative flex h-full cursor-pointer flex-col overflow-hidden rounded-[var(--radius-public-card)]
       border border-slate-200/80 bg-white/95 shadow-[var(--shadow-public-card)] backdrop-blur-sm
       transition-[var(--transition-public-surface)]
       hover:-translate-y-1.5 hover:scale-[1.01] hover:border-primary-200 hover:shadow-[var(--shadow-public-card-hover)]
@@ -43,7 +43,7 @@ function formatPrice(price: string | number): string {
     @keydown.enter.prevent="emit('click', id)"
     @keydown.space.prevent="emit('click', id)"
   >
-    <div class="relative aspect-square w-full overflow-hidden">
+    <div class="relative aspect-square w-full shrink-0 overflow-hidden">
       <img
         :src="image"
         :alt="title"
@@ -80,36 +80,37 @@ function formatPrice(price: string | number): string {
       </button>
     </div>
 
-    <div class="flex flex-col gap-2 p-5">
+    <div class="flex min-h-0 flex-1 flex-col gap-2 p-5">
       <div
-        v-if="category"
-        class="text-[11px] font-bold uppercase tracking-widest text-primary-600 dark:text-primary-400"
+        class="min-h-[1rem] text-[11px] font-bold uppercase tracking-widest text-primary-600 dark:text-primary-400"
       >
-        {{ category }}
+        {{ category || '\u00a0' }}
       </div>
 
-      <h3 class="text-lg font-bold leading-snug tracking-tight text-slate-900 transition-colors line-clamp-2 group-hover/card:text-primary-600 dark:text-white dark:group-hover/card:text-primary-400">
+      <h3 class="line-clamp-2 min-h-[2.75em] text-lg font-bold leading-snug tracking-tight text-slate-900 transition-colors group-hover/card:text-primary-600 dark:text-white dark:group-hover/card:text-primary-400">
         {{ title }}
       </h3>
 
-      <div class="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-400">
+      <div class="flex min-h-[1.25rem] items-start gap-2 text-sm text-slate-600 dark:text-slate-400">
         <AppLucideIcon name="location_on" class="mt-0.5 shrink-0 text-base text-primary-500/70" aria-hidden="true" />
-        <span class="line-clamp-2">{{ location }}</span>
+        <span class="line-clamp-1">{{ location }}</span>
       </div>
 
-      <div class="flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800">
-        <span
-          class="text-sm font-bold"
-          :class="formatPrice(price) === 'Free' ? 'text-primary-600 dark:text-primary-400' : 'text-slate-900 dark:text-slate-100'"
-        >
-          {{ formatPrice(price) }}
-        </span>
-        <span v-if="attendees" class="text-xs font-medium text-slate-400">{{ attendees }} attending</span>
-      </div>
+      <div class="mt-auto flex flex-col gap-2">
+        <div class="flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800">
+          <span
+            class="text-sm font-bold"
+            :class="formatPrice(price) === 'Free' ? 'text-primary-600 dark:text-primary-400' : 'text-slate-900 dark:text-slate-100'"
+          >
+            {{ formatPrice(price) }}
+          </span>
+          <span v-if="attendees" class="text-xs font-medium text-slate-400">{{ attendees }} attending</span>
+        </div>
 
-      <div class="public-card-cta mt-1 flex items-center justify-between gap-2 text-sm font-bold text-primary-600 dark:text-primary-400">
-        <span>{{ formatPrice(price) === 'Free' ? 'Register free' : 'View tickets' }}</span>
-        <AppLucideIcon name="arrow_forward" class="text-base transition-transform duration-300 group-hover/card:translate-x-0.5" aria-hidden="true" />
+        <div class="public-card-cta mt-1 flex items-center justify-between gap-2 text-sm font-bold text-primary-600 dark:text-primary-400">
+          <span>{{ formatPrice(price) === 'Free' ? 'Register free' : 'View tickets' }}</span>
+          <AppLucideIcon name="arrow_forward" class="text-base transition-transform duration-300 group-hover/card:translate-x-0.5" aria-hidden="true" />
+        </div>
       </div>
     </div>
   </article>

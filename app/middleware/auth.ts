@@ -7,7 +7,7 @@ export default defineNuxtRouteMiddleware(async () => {
   const token = getEffectiveToken()
 
   if (!token || isTokenExpired(token)) {
-    return navigateTo('/login', { replace: true })
+    return navigateTo('/auth/login', { replace: true })
   }
 
   if (!authStore.user && token) {
@@ -15,6 +15,6 @@ export default defineNuxtRouteMiddleware(async () => {
   }
 
   if (!authStore.isAuthenticated) {
-    return navigateTo('/login', { replace: true })
+    return navigateTo('/auth/login', { replace: true })
   }
 })

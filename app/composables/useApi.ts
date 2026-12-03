@@ -14,21 +14,20 @@ interface UseApiReturn {
   request: <T>(method: HttpMethod, endpoint: string, options?: ApiRequestOptions) => Promise<T>
 }
 
-type BareFetch = (
-  url: string,
-  init?: {
-    baseURL?: string
-    method?: string
-    headers?: Record<string, string>
-    body?: unknown
-    params?: Record<string, string | number | boolean>
-  }
-) => Promise<unknown>
+type BareFetchInit = {
+  baseURL: string
+  method: string
+  headers: Record<string, string>
+  body?: unknown
+  params?: Record<string, string | number | boolean>
+}
+
+type BareFetch = (url: string, init: BareFetchInit) => Promise<unknown>
 
 export function useApi(): UseApiReturn {
   const config = useRuntimeConfig()
   const notifications = useNotifications()
-  const bareFetch = $fetch as BareFetch
+  const bareFetch = $fetch as unknown as BareFetch
 
   async function request<T>(
     method: HttpMethod,
@@ -51,17 +50,21 @@ export function useApi(): UseApiReturn {
     const retryDelay = options.retry?.delayMs ?? 400
     let lastError: unknown
 
+    const init: BareFetchInit = {
+      baseURL: config.public.apiBase,
+      method,
+      headers
+    }
+    if (method !== 'GET' && options.body !== undefined) {
+      init.body = options.body
+    }
+    if (options.params) {
+      init.params = options.params
+    }
+
     for (let attempt = 1; attempt <= attempts; attempt++) {
       try {
-        const response = (await bareFetch(endpoint, {
-          baseURL: config.public.apiBase,
-          method,
-          headers,
-          body: options.body,
-          params: options.params
-        })) as T
-
-        return response
+        return await bareFetch(endpoint, init) as T
       }
       catch (error: unknown) {
         lastError = error

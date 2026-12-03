@@ -1,6 +1,6 @@
 import { getEffectiveToken, isTokenExpired } from '~/utils/jwt'
 
-const PUBLIC_ROUTES = ['/', '/login', '/register', '/forgot-password', '/reset-password', '/events']
+const PUBLIC_ROUTES = ['/', '/auth/login', '/auth/create-account', '/forgot-password', '/reset-password', '/events']
 
 export default defineNuxtRouteMiddleware(async (to) => {
   if (import.meta.server) return
@@ -17,7 +17,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
       await authStore.fetchUser()
     }
 
-    if (authStore.isAuthenticated && (to.path === '/login' || to.path === '/register')) {
+    if (authStore.isAuthenticated && (to.path === '/auth/login' || to.path === '/auth/create-account')) {
       const redirectPath = authStore.getDefaultRoute()
       return navigateTo(redirectPath, { replace: true })
     }
@@ -26,7 +26,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
   }
 
   if (!token || isTokenExpired(token)) {
-    return navigateTo('/login', { replace: true })
+    return navigateTo('/auth/login', { replace: true })
   }
 
   if (!authStore.user && token) {
@@ -34,6 +34,6 @@ export default defineNuxtRouteMiddleware(async (to) => {
   }
 
   if (!authStore.isAuthenticated) {
-    return navigateTo('/login', { replace: true })
+    return navigateTo('/auth/login', { replace: true })
   }
 })

@@ -443,7 +443,7 @@ async function toggleSavedEv() {
 
     <template v-else-if="event">
       <nav class="flex flex-wrap items-center gap-2 text-sm font-medium">
-        <NuxtLink to="/attendee" class="text-primary-500 hover:underline">
+        <NuxtLink to="/attendee/dashboard" class="text-primary-500 hover:underline">
           Home
         </NuxtLink>
         <AppLucideIcon name="chevron_right" class="text-slate-400 text-xs" />
@@ -465,7 +465,7 @@ async function toggleSavedEv() {
           View my tickets
         </NuxtLink>
         <NuxtLink
-          to="/attendee"
+          to="/attendee/dashboard"
           class="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:border-primary-500/40 transition-colors"
         >
           Dashboard

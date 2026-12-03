@@ -53,7 +53,8 @@ export const useCheckpointStore = defineStore('checkpoint', () => {
     const byId = { ...checkpointById.value }
     for (const c of list) {
       ids.push(c.id)
-      byId[c.id] = c
+      const type = c.type || c.checkpoint_type || 'other'
+      byId[c.id] = { ...c, type, checkpoint_type: c.checkpoint_type || type }
     }
     checkpointById.value = byId
     checkpointIdsByEvent.value = {
@@ -97,7 +98,11 @@ export const useCheckpointStore = defineStore('checkpoint', () => {
     try {
       const raw = await api.post<unknown>('/checkpoints/', payload)
       const created = unwrapResource<Checkpoint>(raw)
-      checkpointById.value = { ...checkpointById.value, [created.id]: created }
+      const type = created.type || created.checkpoint_type || payload.type
+      checkpointById.value = {
+        ...checkpointById.value,
+        [created.id]: { ...created, type, checkpoint_type: created.checkpoint_type || type }
+      }
       const existing = checkpointIdsByEvent.value[payload.event_id] ?? []
       checkpointIdsByEvent.value = {
         ...checkpointIdsByEvent.value,

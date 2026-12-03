@@ -123,7 +123,7 @@ async function handleSocialLogin(provider: string) {
   socialLoading.value = provider
   try {
     await new Promise(resolve => setTimeout(resolve, 1500))
-    router.push('/attendee')
+    router.push('/attendee/dashboard')
   }
   finally {
     socialLoading.value = null
@@ -236,7 +236,7 @@ async function handleSocialLogin(provider: string) {
     <p class="mt-8 text-center text-sm text-slate-500 dark:text-slate-400">
       Don't have an account?
       <NuxtLink
-        to="/register"
+        to="/auth/create-account"
         class="font-bold text-primary-500 hover:text-primary-500/80 transition-colors"
       >
         Create here for free

@@ -58,7 +58,7 @@ export function useAuth(): UseAuthReturn {
         description: 'Your account has been created successfully. Please log in to continue.'
       })
 
-      await navigateTo('/login')
+      await navigateTo('/auth/login')
     }
     catch (error: unknown) {
       const fetchError = error as { message?: string; data?: { message?: string } }

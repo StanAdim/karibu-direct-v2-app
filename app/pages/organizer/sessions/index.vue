@@ -20,16 +20,11 @@ const sessionToDelete = ref<Session | null>(null)
 
 const eventId = computed(() => route.query.event_id as string | undefined)
 
-const typeOptions = [
+const { options: sessionTypeOptions } = useReferenceCatalog('session_type')
+const typeOptions = computed(() => [
   { value: '', label: 'All Types' },
-  { value: 'keynote', label: 'Keynote' },
-  { value: 'workshop', label: 'Workshop' },
-  { value: 'panel', label: 'Panel' },
-  { value: 'breakout', label: 'Breakout' },
-  { value: 'networking', label: 'Networking' },
-  { value: 'demo', label: 'Demo' },
-  { value: 'other', label: 'Other' }
-]
+  ...sessionTypeOptions.value.map(o => ({ value: o.value, label: o.label }))
+])
 
 async function loadSessions() {
   await sessionsStore.fetchSessions({

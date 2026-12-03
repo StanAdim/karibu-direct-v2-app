@@ -54,15 +54,7 @@ const capacityText = computed({
   }
 })
 
-const sessionTypes: { value: SessionType; label: string; icon: string }[] = [
-  { value: 'keynote', label: 'Keynote', icon: 'i-lucide-mic-2' },
-  { value: 'workshop', label: 'Workshop', icon: 'i-lucide-hammer' },
-  { value: 'panel', label: 'Panel', icon: 'i-lucide-users' },
-  { value: 'breakout', label: 'Breakout', icon: 'i-lucide-presentation' },
-  { value: 'networking', label: 'Networking', icon: 'i-lucide-handshake' },
-  { value: 'demo', label: 'Demo', icon: 'i-lucide-monitor-play' },
-  { value: 'other', label: 'Other', icon: 'i-lucide-calendar' }
-]
+const { options: sessionTypes } = useReferenceCatalog('session_type')
 
 function handleSubmit() {
   if (!validate()) return
@@ -187,7 +179,7 @@ function handleSubmit() {
             @click="form.session_type = st.value"
           >
             <AppLucideIcon
-              :name="st.icon"
+              :name="st.icon || 'i-lucide-calendar'"
               class="h-4 w-4"
             />
             {{ st.label }}

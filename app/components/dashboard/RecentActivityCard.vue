@@ -99,8 +99,8 @@ function itemTimeAgo(item: RecentActivityItem): string | undefined {
 </script>
 
 <template>
-  <aside class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col">
-    <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
+  <aside class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col">
+    <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800">
       <h3 class="text-lg font-bold text-slate-900 dark:text-white">
         {{ title }}
       </h3>
@@ -122,7 +122,7 @@ function itemTimeAgo(item: RecentActivityItem): string | undefined {
       </div>
     </div>
 
-    <div v-if="displayItems.length === 0" class="py-8 px-5 text-center text-slate-400 dark:text-slate-500 text-sm">
+    <div v-if="displayItems.length === 0" class="py-6 px-4 text-center text-slate-400 dark:text-slate-500 text-sm">
       <p>{{ emptyLabel }}</p>
     </div>
 
@@ -133,7 +133,7 @@ function itemTimeAgo(item: RecentActivityItem): string | undefined {
       <li
         v-for="item in displayItems"
         :key="item.id"
-        class="flex items-start gap-4 px-5 py-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+        class="flex items-start gap-3 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
       >
         <span
           class="mt-1.5 h-2 w-2 shrink-0 rounded-full"

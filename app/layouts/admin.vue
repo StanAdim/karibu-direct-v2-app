@@ -29,6 +29,7 @@ watch(
       || path.startsWith('/admin/activity')
       || path.startsWith('/admin/registrations')
       || path.startsWith('/admin/health')
+      || path.startsWith('/admin/master-data')
     if (!keepSearch) {
       adminHeaderSearch.value = ''
     }
@@ -50,6 +51,9 @@ const headerSearchPlaceholder = computed(() => {
   }
   if (route.path.startsWith('/admin/settings')) {
     return 'Search configurations...'
+  }
+  if (route.path.startsWith('/admin/master-data')) {
+    return 'Search catalogs, values, locations...'
   }
   if (route.path.startsWith('/admin/organizer-applications')) {
     return 'Search applications, organizations, emails…'
@@ -78,6 +82,7 @@ const navigationItems = computed(() => [
   { label: 'Registrations', icon: 'i-lucide-ticket', to: '/admin/registrations', badge: 0 },
   { label: 'Audit log', icon: 'i-lucide-history', to: '/admin/activity', badge: 0 },
   { label: 'Roles', icon: 'i-lucide-shield-check', to: '/admin/roles', badge: 0 },
+  { label: 'Master Data', icon: 'i-lucide-database', to: '/admin/master-data', badge: 0 },
   { label: 'Health', icon: 'i-lucide-activity', to: '/admin/health', badge: adminStore.settings?.maintenance_mode ? 1 : 0 },
   { label: 'System Settings', icon: 'i-lucide-settings', to: '/admin/settings', badge: 0 }
 ])

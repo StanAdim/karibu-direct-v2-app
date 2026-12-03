@@ -36,11 +36,18 @@ function onDocumentClick(e: MouseEvent) {
 onMounted(() => document.addEventListener('click', onDocumentClick))
 onUnmounted(() => document.removeEventListener('click', onDocumentClick))
 
-const materialIconByType: Record<CheckpointType, string> = {
+const materialIconByType: Record<string, string> = {
+  entrance: 'meeting_room',
   entry: 'meeting_room',
   exit: 'logout',
+  room: 'door_front',
   session: 'event_available',
+  workshop: 'handyman',
+  exhibition: 'storefront',
   booth: 'storefront',
+  networking: 'handshake',
+  food: 'restaurant',
+  other: 'qr_code_2',
   custom: 'qr_code_2'
 }
 
@@ -57,7 +64,7 @@ const metricAccentClasses = [
 ]
 
 function materialIcon(type: CheckpointType): string {
-  return materialIconByType[type]
+  return materialIconByType[type] || 'qr_code_2'
 }
 
 function iconSurfaceClass(index: number): string {

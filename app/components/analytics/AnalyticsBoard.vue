@@ -51,9 +51,9 @@ onMounted(() => {
 })
 
 const overviewKeys = computed(() => {
-  const keys = ['events_total', 'events_upcoming', 'events_ongoing', 'events_completed', 'events_created']
+  const keys = ['events_total', 'events_upcoming', 'events_ongoing', 'events_completed']
   if (props.audience === 'admin') {
-    keys.splice(4, 0, 'organisers_registered', 'organisers_active')
+    keys.push('organisers_registered', 'organisers_active', 'events_created')
   }
   return keys
 })
@@ -151,14 +151,11 @@ const statusOptions = [
   { label: 'Checked in', value: 'checked_in' }
 ]
 
-const participationOptions = [
+const { options: sessionTypeOptions } = useReferenceCatalog('session_type')
+const participationOptions = computed(() => [
   { label: 'All session types', value: 'all' },
-  { label: 'Workshops', value: 'workshop' },
-  { label: 'Keynotes', value: 'keynote' },
-  { label: 'Panels', value: 'panel' },
-  { label: 'Networking sessions', value: 'networking' },
-  { label: 'Breakouts', value: 'breakout' }
-]
+  ...sessionTypeOptions.value.map(o => ({ label: o.label, value: o.value }))
+])
 </script>
 
 <template>

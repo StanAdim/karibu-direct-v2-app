@@ -33,19 +33,13 @@ const form = reactive<{
 }>({
   name: props.data?.name || '',
   description: props.data?.description,
-  type: props.data?.type || 'entry',
+  type: props.data?.type || props.data?.checkpoint_type || 'entrance',
   location: props.data?.location
 })
 
 const errors = reactive<Record<string, string>>({})
 
-const checkpointTypes: { value: CheckpointType; label: string }[] = [
-  { value: 'entry', label: 'Entry Point' },
-  { value: 'exit', label: 'Exit Point' },
-  { value: 'session', label: 'Session Check-in' },
-  { value: 'booth', label: 'Booth Visit' },
-  { value: 'custom', label: 'Custom' }
-]
+const { options: checkpointTypes } = useReferenceCatalog('checkpoint_type')
 
 function validateForm(): boolean {
   const nextErrors: Record<string, string> = {}
@@ -72,6 +66,7 @@ function submit() {
     name: form.name,
     description: form.description,
     type: form.type,
+    checkpoint_type: form.type,
     location: form.location
   }
 

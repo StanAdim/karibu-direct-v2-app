@@ -6,6 +6,7 @@ import type {
   EventAdminEditAccess,
   EventAdminEditRequest,
   EventCreateInput,
+  EventFeaturedHeroItem,
   EventFilters,
   EventStats,
   EventUpdateInput
@@ -574,8 +575,25 @@ export const useEventsStore = defineStore('events', () => {
     return applyFeaturedEvent(unwrapResource<Event>(raw))
   }
 
-  const reorderFeaturedEvents = async (eventIds: string[]): Promise<void> => {
-    await api.put('/events/featured/order', { event_ids: eventIds })
+  const fetchFeaturedSliderEvents = async (limit = 20): Promise<EventFeaturedHeroItem[]> => {
+    const raw = await api.get<unknown>(`/events/public/featured?limit=${limit}`, {
+      suppressErrorToast: true
+    })
+    if (Array.isArray(raw)) {
+      return raw as EventFeaturedHeroItem[]
+    }
+    if (raw && typeof raw === 'object' && Array.isArray((raw as { data?: unknown }).data)) {
+      return (raw as { data: EventFeaturedHeroItem[] }).data
+    }
+    return []
+  }
+
+  const reorderFeaturedEvents = async (eventIds: string[]): Promise<EventFeaturedHeroItem[]> => {
+    const raw = await api.put<EventFeaturedHeroItem[] | { data: EventFeaturedHeroItem[] }>(
+      '/events/featured/order',
+      { event_ids: eventIds }
+    )
+    return unwrapResource<EventFeaturedHeroItem[]>(raw)
   }
 
   const setPage = (page: number): void => {
@@ -716,6 +734,7 @@ export const useEventsStore = defineStore('events', () => {
     cancelEvent,
     featureEvent,
     unfeatureEvent,
+    fetchFeaturedSliderEvents,
     reorderFeaturedEvents,
     setPage,
     setPerPage,
