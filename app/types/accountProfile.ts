@@ -15,6 +15,7 @@ export interface AccountProfileSlice {
 export interface AccountPreferencesSlice {
   event_reminders: boolean
   marketing_notifications: boolean
+  display_currency?: string
 }
 
 export interface ProfileStatsSlice {

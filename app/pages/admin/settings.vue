@@ -16,7 +16,7 @@ const adminHeaderSearch = useState<string>('adminHeaderSearch', () => '')
 const { fixedLeftClass } = useHubSidebar('admin')
 
 const brand = computed(() => config.public.appName || 'KaribuDirect')
-const activeSection = ref<'general' | 'fees' | 'categories' | 'email'>('general')
+const activeSection = ref<'general' | 'fees' | 'trials' | 'categories' | 'email'>('general')
 
 const settings = reactive({
   general: {
@@ -28,6 +28,18 @@ const settings = reactive({
     mode: 'percent' as 'percent' | 'flat',
     percent: '3.5',
     flat: '1.50'
+  },
+  trial: {
+    enabled: true,
+    auto_activate: true,
+    duration_unit: 'days' as 'days' | 'months',
+    duration_value: 90,
+    eligible_plan_slugs: 'starter',
+    one_trial_per_organizer: true,
+    one_trial_per_organization: true,
+    notify_days_before: '14, 7, 3',
+    expire_policy: 'expire' as 'expire' | 'downgrade_to_default',
+    fallback_plan_slug: 'starter'
   }
 })
 
@@ -50,6 +62,19 @@ function applyRemote() {
   settings.fees.mode = s.fee_mode
   settings.fees.percent = String(s.fee_percent)
   settings.fees.flat = String(s.fee_flat)
+  const trial = s.subscriptions?.trial
+  if (trial) {
+    settings.trial.enabled = trial.enabled
+    settings.trial.auto_activate = trial.auto_activate
+    settings.trial.duration_unit = trial.duration_unit
+    settings.trial.duration_value = trial.duration_value
+    settings.trial.eligible_plan_slugs = (trial.eligible_plan_slugs || []).join(', ')
+    settings.trial.one_trial_per_organizer = trial.one_trial_per_organizer
+    settings.trial.one_trial_per_organization = trial.one_trial_per_organization
+    settings.trial.notify_days_before = (trial.notify_days_before || []).join(', ')
+    settings.trial.expire_policy = trial.expire_policy
+    settings.trial.fallback_plan_slug = trial.fallback_plan_slug
+  }
   emailTemplates.value = s.email_templates.map(t => ({ ...t }))
   lastEditAt.value = s.updated_at ? new Date(s.updated_at) : null
   lastEditBy.value = s.updated_by_name || ''
@@ -86,7 +111,25 @@ async function saveSettings() {
       fee_mode: settings.fees.mode,
       fee_percent: Number(settings.fees.percent) || 0,
       fee_flat: Number(settings.fees.flat) || 0,
-      email_templates: emailTemplates.value
+      email_templates: emailTemplates.value,
+      subscriptions: {
+        default_plan_slug: adminStore.settings?.subscriptions?.default_plan_slug || 'starter',
+        grace_days: adminStore.settings?.subscriptions?.grace_days ?? 7,
+        usage_warning_percent: adminStore.settings?.subscriptions?.usage_warning_percent ?? 80,
+        auto_assign_default_plan: adminStore.settings?.subscriptions?.auto_assign_default_plan ?? true,
+        trial: {
+          enabled: settings.trial.enabled,
+          auto_activate: settings.trial.auto_activate,
+          duration_unit: settings.trial.duration_unit,
+          duration_value: Number(settings.trial.duration_value) || 90,
+          eligible_plan_slugs: settings.trial.eligible_plan_slugs.split(',').map(s => s.trim()).filter(Boolean),
+          one_trial_per_organizer: settings.trial.one_trial_per_organizer,
+          one_trial_per_organization: settings.trial.one_trial_per_organization,
+          notify_days_before: settings.trial.notify_days_before.split(',').map(s => Number(s.trim())).filter(n => n > 0),
+          expire_policy: settings.trial.expire_policy,
+          fallback_plan_slug: settings.trial.fallback_plan_slug || 'starter'
+        }
+      }
     })
     applyRemote()
     notifications.success({ title: 'Settings saved', description: 'Platform configuration is live.' })
@@ -138,6 +181,7 @@ async function removeCategory(id: string) {
 const navItems: { id: typeof activeSection.value; label: string }[] = [
   { id: 'general', label: 'General Settings' },
   { id: 'fees', label: 'Fee Structure' },
+  { id: 'trials', label: 'Free trials' },
   { id: 'categories', label: 'Event Categories' },
   { id: 'email', label: 'Email Templates' }
 ]
@@ -317,6 +361,98 @@ watch(filteredNav, (items) => {
                 >
               </div>
             </button>
+          </div>
+        </section>
+
+        <section
+          v-show="activeSection === 'trials'"
+          id="settings-trials"
+          role="tabpanel"
+          class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5"
+        >
+          <h2 class="text-lg font-bold text-slate-900 dark:text-white">
+            Free trials
+          </h2>
+          <p class="mt-1 text-sm font-medium text-slate-500 dark:text-slate-400">
+            Default is a 90-day trial. Duration, eligibility, and reminders stay configurable.
+          </p>
+          <div class="mt-4 grid gap-4 sm:grid-cols-2">
+            <label class="flex items-center gap-2 text-sm font-semibold">
+              <input v-model="settings.trial.enabled" type="checkbox">
+              Enable free trials
+            </label>
+            <label class="flex items-center gap-2 text-sm font-semibold">
+              <input v-model="settings.trial.auto_activate" type="checkbox">
+              Activate on organiser registration
+            </label>
+            <label class="text-sm">
+              Duration
+              <input
+                v-model.number="settings.trial.duration_value"
+                class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"
+                type="number"
+                min="1"
+              >
+            </label>
+            <label class="text-sm">
+              Unit
+              <select
+                v-model="settings.trial.duration_unit"
+                class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"
+              >
+                <option value="days">
+                  Days
+                </option>
+                <option value="months">
+                  Months
+                </option>
+              </select>
+            </label>
+            <label class="sm:col-span-2 text-sm">
+              Eligible packages (slugs, comma separated)
+              <input
+                v-model="settings.trial.eligible_plan_slugs"
+                class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"
+                placeholder="starter"
+              >
+            </label>
+            <label class="sm:col-span-2 text-sm">
+              Reminder days before expiry
+              <input
+                v-model="settings.trial.notify_days_before"
+                class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"
+                placeholder="14, 7, 3"
+              >
+            </label>
+            <label class="flex items-center gap-2 text-sm font-semibold">
+              <input v-model="settings.trial.one_trial_per_organizer" type="checkbox">
+              One trial per organiser
+            </label>
+            <label class="flex items-center gap-2 text-sm font-semibold">
+              <input v-model="settings.trial.one_trial_per_organization" type="checkbox">
+              One trial per organisation
+            </label>
+            <label class="text-sm">
+              When the trial ends
+              <select
+                v-model="settings.trial.expire_policy"
+                class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"
+              >
+                <option value="expire">
+                  Expire access (keep events)
+                </option>
+                <option value="downgrade_to_default">
+                  Move to fallback package
+                </option>
+              </select>
+            </label>
+            <label class="text-sm">
+              Fallback package slug
+              <input
+                v-model="settings.trial.fallback_plan_slug"
+                class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"
+              >
+            </label>
           </div>
         </section>
 

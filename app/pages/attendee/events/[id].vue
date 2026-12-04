@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import type { Event, Session, TicketType } from '~/types'
+import type { Event, Session, Ticket, TicketType } from '~/types'
 import { unwrapList } from '~/utils/unwrapApiResource'
 import { getEventListingImageUrl, getEventWideBannerUrl } from '~/utils/eventImage'
 import EventHero from '~/components/attendee/events/EventHero.vue'
 import TicketSelectionCard from '~/components/attendee/events/TicketSelectionCard.vue'
 import FreeRegistrationForm from '~/components/attendee/events/FreeRegistrationForm.vue'
 import CheckoutSummary from '~/components/attendee/events/CheckoutSummary.vue'
+import BookingConfirmation from '~/components/attendee/events/BookingConfirmation.vue'
 import EventOrganizerCard from '~/components/attendee/events/AttendeeEventOrganizerCard.vue'
 import EventVenueCard from '~/components/attendee/events/AttendeeEventVenueCard.vue'
 import RelatedEvents from '~/components/attendee/events/RelatedEvents.vue'
@@ -22,11 +23,11 @@ import {
   useAttendeeEventBookingPrefill,
   type AttendeeSlotInput,
 } from '~/composables/useAttendeeEventBooking'
-import { clearBookingSession, loadBookingSession, watchPersistBookingSession } from '~/composables/useBookingSession'
+import { clearBookingSession, loadBookingSession, saveBookingSession, watchPersistBookingSession } from '~/composables/useBookingSession'
+import { loginUrlWithRedirect } from '~/utils/authRedirect'
 
 definePageMeta({
   layout: 'attendee',
-  middleware: 'attendee',
 })
 
 const route = useRoute()
@@ -37,6 +38,7 @@ const eventsStore = useEventsStore()
 const sessionsStore = useSessionsStore()
 const registrationStore = useRegistrationStore()
 const notifications = useNotifications()
+const { isAuthenticated } = useAuth()
 
 const eventId = computed(() => String(route.params.id ?? ''))
 
@@ -44,6 +46,11 @@ const pageLoading = ref(true)
 const lineupLoading = ref(false)
 const bookingLoading = ref(false)
 const relatedLoading = ref(false)
+const bookingError = ref<string | null>(null)
+const idempotencyKey = ref<string>('')
+const pendingOrderId = ref<string | null>(null)
+const confirmedTickets = ref<Ticket[]>([])
+const confirmationKind = ref<'free' | 'paid' | null>(null)
 
 const activeTab = ref<'about' | 'lineup' | 'reviews'>('about')
 const quantities = reactive<Record<string, number>>({})
@@ -104,6 +111,10 @@ const paidSubtotal = computed(() => {
 })
 
 const ctaLabel = computed(() => {
+  if (!isAuthenticated.value) {
+    if (totalTickets.value === 0) return 'Sign in to book'
+    return 'Sign in to continue'
+  }
   if (totalTickets.value === 0) return 'Select tickets'
   if (paidSubtotal.value > 0 && mixedCart.value) return 'Register & checkout'
   if (paidSubtotal.value > 0) return 'Proceed to checkout'
@@ -177,6 +188,8 @@ watch(
     stopPersist = watchPersistBookingSession(eventId, () => ({
       quantities: { ...quantities },
       attendees: attendeeSlots.value.map(a => ({ ...a })),
+      idempotency_key: idempotencyKey.value || null,
+      pending_order_id: pendingOrderId.value,
     }))
   },
   { immediate: true },
@@ -196,6 +209,8 @@ function applyPersisted(state: ReturnType<typeof loadBookingSession>): void {
       attendee_phone: a.attendee_phone,
     }))
   }
+  if (state.idempotency_key) idempotencyKey.value = state.idempotency_key
+  if (state.pending_order_id) pendingOrderId.value = state.pending_order_id
 }
 
 function getEventImage(ev: Event): string {
@@ -226,14 +241,10 @@ function formatSessionWhen(dateString: string): string {
   return `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })}`
 }
 
+const { formatFromSource } = useCurrency()
+
 function formatMoney(amount: number, currency: string): string {
-  if (amount <= 0) return 'Free'
-  try {
-    return new Intl.NumberFormat(undefined, { style: 'currency', currency: currency || 'TZS' }).format(amount)
-  }
-  catch {
-    return `${amount.toLocaleString()} ${currency}`
-  }
+  return formatFromSource(amount, currency)
 }
 
 function getLocationLine(ev: Event): string {
@@ -360,11 +371,12 @@ async function loadPage() {
       if (quantities[t.id] === undefined) quantities[t.id] = 0
     }
     applyPersisted(loadBookingSession(id))
-    await Promise.all([
-      loadLineup(id),
-      loadRelated(ev),
-      eventsStore.fetchMySavedEvents(),
-    ])
+    if (!idempotencyKey.value) {
+      idempotencyKey.value = globalThis.crypto?.randomUUID?.() ?? `book_${Date.now()}`
+    }
+    const extras: Promise<unknown>[] = [loadLineup(id), loadRelated(ev)]
+    if (isAuthenticated.value) extras.push(eventsStore.fetchMySavedEvents())
+    await Promise.all(extras)
   }
   finally {
     pageLoading.value = false
@@ -375,37 +387,90 @@ watch(eventId, () => {
   void loadPage()
 }, { immediate: true })
 
+function persistNow() {
+  const ev = event.value
+  if (!ev) return
+  saveBookingSession(ev.id, {
+    quantities: { ...quantities },
+    attendees: attendeeSlots.value.map(a => ({ ...a })),
+    idempotency_key: idempotencyKey.value || null,
+    pending_order_id: pendingOrderId.value,
+  })
+}
+
+async function loadConfirmedTickets(eventId: string, expected: number): Promise<Ticket[]> {
+  await registrationStore.fetchUserRegistrations()
+  const matches = registrationStore.userTickets
+    .filter(t => t.event_id === eventId && t.status !== 'cancelled')
+    .slice()
+    .sort((a, b) => new Date(b.purchased_at).getTime() - new Date(a.purchased_at).getTime())
+  return matches.slice(0, Math.max(expected, 0))
+}
+
 async function handleBook() {
   const ev = event.value
+  bookingError.value = null
   if (!ev || totalTickets.value === 0) {
     notifications.error('Select at least one ticket')
     return
   }
+  persistNow()
+  if (!isAuthenticated.value) {
+    await router.push(loginUrlWithRedirect(route.fullPath))
+    return
+  }
   bookingLoading.value = true
   try {
+    if (!idempotencyKey.value) {
+      idempotencyKey.value = globalThis.crypto?.randomUUID?.() ?? `book_${Date.now()}`
+    }
     const result = await submitEventBooking({
       api,
       event: ev,
       orderedTypes: expansionTypes.value,
       quantities,
       attendees: attendeeSlots.value,
+      idempotencyKey: idempotencyKey.value,
     })
-    await registrationStore.fetchUserRegistrations()
-    clearBookingSession(ev.id)
     if (result.kind === 'free_done') {
-      notifications.success('You are registered! Your tickets are in My Tickets.')
-      await router.push('/attendee/tickets')
+      const tickets = await loadConfirmedTickets(ev.id, result.freeRegistered)
+      if (!tickets.length) {
+        throw new Error('Registration succeeded but tickets are not ready yet. Refresh My Tickets.')
+      }
+      confirmedTickets.value = tickets
+      confirmationKind.value = 'free'
+      clearBookingSession(ev.id)
+      pendingOrderId.value = null
+      notifications.success('Registration confirmed.')
       return
     }
     if (result.orderId) {
-      notifications.success('Reservation created — complete payment to confirm.')
+      pendingOrderId.value = result.orderId
+      persistNow()
+      if (result.freeRegistered > 0) {
+        notifications.success('Free tickets confirmed. Continue to payment for the rest.')
+      }
+      else {
+        notifications.success('Reservation created — complete payment to confirm.')
+      }
       await router.push(`/checkout/${result.orderId}`)
     }
   }
   catch (e: unknown) {
-    const err = e as { data?: { message?: string }; message?: string; statusCode?: number }
-    if (err?.statusCode === 409) return
-    notifications.error(normalizeFetchError(e).message || 'Booking failed')
+    const err = e as { statusCode?: number; freeRegistered?: number }
+    bookingError.value = normalizeFetchError(e).message || 'Booking failed'
+    if (err?.freeRegistered) {
+      try {
+        confirmedTickets.value = await loadConfirmedTickets(ev.id, err.freeRegistered)
+        confirmationKind.value = 'free'
+      }
+      catch {
+        /* keep booking error */
+      }
+    }
+    if (err?.statusCode !== 409) {
+      notifications.error(bookingError.value)
+    }
   }
   finally {
     bookingLoading.value = false
@@ -431,6 +496,11 @@ async function shareEvent() {
 async function toggleSavedEv() {
   const ev = event.value
   if (!ev) return
+  if (!isAuthenticated.value) {
+    persistNow()
+    await router.push(loginUrlWithRedirect(route.fullPath))
+    return
+  }
   await eventsStore.toggleSavedEvent(ev.id, !eventsStore.isEventSaved(ev.id))
 }
 </script>
@@ -590,6 +660,39 @@ async function toggleSavedEv() {
                 <AppLucideIcon :name="eventsStore.isEventSaved(event.id) ? 'favorite' : 'favorite_border'" />
               </button>
             </div>
+
+            <BookingConfirmation
+              v-if="confirmationKind && confirmedTickets.length"
+              :tickets="confirmedTickets"
+              :title="confirmationKind === 'free' ? 'Registration confirmed' : 'Tickets confirmed'"
+              subtitle="Issued after the server verified your registration. Paid seats still require a successful payment."
+            />
+
+            <div
+              v-if="pendingOrderId"
+              class="rounded-xl border border-primary-500/30 bg-primary-500/10 px-3 py-3 text-sm space-y-2"
+            >
+              <p class="font-semibold text-slate-900 dark:text-white">
+                You have a reservation in progress.
+              </p>
+              <AppButton color="primary" size="sm" :to="`/checkout/${pendingOrderId}`">
+                Resume checkout
+              </AppButton>
+            </div>
+
+            <p
+              v-if="bookingError"
+              class="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800 dark:border-red-900/40 dark:bg-red-950/30 dark:text-red-200"
+            >
+              {{ bookingError }}
+            </p>
+
+            <p
+              v-if="!isAuthenticated"
+              class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs text-slate-600 dark:text-slate-300"
+            >
+              Choose tickets now — we&apos;ll keep your selection when you sign in.
+            </p>
 
             <div
               v-if="mixedCart"

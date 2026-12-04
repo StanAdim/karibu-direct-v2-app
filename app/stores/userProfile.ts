@@ -34,7 +34,8 @@ export const useUserProfileStore = defineStore('userProfile', () => {
 
   const preferences = reactive({
     event_reminders: true,
-    marketing_notifications: false
+    marketing_notifications: false,
+    display_currency: 'TZS'
   })
 
   const additional_info = reactive<Record<string, unknown>>({})
@@ -73,6 +74,7 @@ export const useUserProfileStore = defineStore('userProfile', () => {
 
     preferences.event_reminders = bundle.preferences.event_reminders
     preferences.marketing_notifications = bundle.preferences.marketing_notifications
+    preferences.display_currency = (bundle.preferences.display_currency || 'TZS').toUpperCase()
     replaceRecord(additional_info, bundle.additional_info ?? {})
     stats.events_attended = bundle.stats?.events_attended ?? 0
   }
@@ -192,21 +194,25 @@ export const useUserProfileStore = defineStore('userProfile', () => {
     }
   }
 
-  async function putPreferencesToServer(): Promise<boolean> {
+  async function putPreferencesToServer(options?: { silent?: boolean }): Promise<boolean> {
     savingPreferences.value = true
     error.value = null
     try {
       const raw = await api.put<unknown>('/profile/preferences', {
         event_reminders: preferences.event_reminders,
-        marketing_notifications: preferences.marketing_notifications
+        marketing_notifications: preferences.marketing_notifications,
+        display_currency: preferences.display_currency
       })
       const updated = unwrapResource<ProfileBundlePayload['preferences']>(raw)
       preferences.event_reminders = updated.event_reminders
       preferences.marketing_notifications = updated.marketing_notifications
-      toast.success({
-        title: 'Preferences saved',
-        description: 'Your notification settings were updated.'
-      })
+      preferences.display_currency = (updated.display_currency || preferences.display_currency || 'TZS').toUpperCase()
+      if (!options?.silent) {
+        toast.success({
+          title: 'Preferences saved',
+          description: 'Your notification settings were updated.'
+        })
+      }
       return true
     }
     catch (err: unknown) {
@@ -232,7 +238,8 @@ export const useUserProfileStore = defineStore('userProfile', () => {
   }
 
   async function updatePreferences(
-    payload?: Partial<Pick<typeof preferences, 'event_reminders' | 'marketing_notifications'>>
+    payload?: Partial<Pick<typeof preferences, 'event_reminders' | 'marketing_notifications' | 'display_currency'>>,
+    options?: { silent?: boolean }
   ): Promise<boolean> {
     if (payload) {
       if (typeof payload.event_reminders === 'boolean') {
@@ -241,12 +248,15 @@ export const useUserProfileStore = defineStore('userProfile', () => {
       if (typeof payload.marketing_notifications === 'boolean') {
         preferences.marketing_notifications = payload.marketing_notifications
       }
+      if (typeof payload.display_currency === 'string' && payload.display_currency) {
+        preferences.display_currency = payload.display_currency.toUpperCase()
+      }
     }
     if (prefsDebounceTimer) {
       clearTimeout(prefsDebounceTimer)
       prefsDebounceTimer = null
     }
-    return putPreferencesToServer()
+    return putPreferencesToServer(options)
   }
 
   async function uploadAvatar(file: File): Promise<boolean> {

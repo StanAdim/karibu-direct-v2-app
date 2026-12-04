@@ -123,6 +123,7 @@ function navLinkClass(link: NavLink & { active?: boolean }): string {
       </div>
 
       <div class="flex items-center gap-2 sm:gap-3">
+        <CurrencySelector class="hidden sm:block w-36" />
         <template v-if="showAuthButtons && !user">
           <NuxtLink
             to="/auth/login"

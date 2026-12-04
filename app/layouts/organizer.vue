@@ -27,6 +27,12 @@ const billingAlert = computed(() => {
   if (status === 'past_due' || status === 'expired') {
     return 'Your subscription needs attention. Renew to keep full organizer access.'
   }
+  if (billing.workspace?.is_trial && billing.workspace.trial_days_remaining != null) {
+    const days = billing.workspace.trial_days_remaining
+    if (days <= 14) {
+      return `Your free trial ends in ${days} day(s). Upgrade to keep full organizer access.`
+    }
+  }
   const usage = billing.workspace?.usage?.find(item => item.warning)
   if (usage) {
     return `${usage.label} is at ${usage.percent}% of your plan. Upgrade before you hit the limit.`

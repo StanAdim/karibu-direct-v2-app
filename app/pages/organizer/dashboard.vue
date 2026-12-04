@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import RecentActivityCard from '~/components/dashboard/RecentActivityCard.vue'
 import { formatMoney } from '~/utils/money'
 import { getEventListingImageUrl } from '~/utils/eventImage'
 
@@ -27,16 +26,6 @@ const loading = computed(() => workspace.loadingDashboard)
 
 const revenueSeries = computed(() =>
   (dash.value?.series || []).map(p => ({ date: p.date, value: p.revenue }))
-)
-
-const recentActivity = computed(() =>
-  (dash.value?.activity || []).map(item => ({
-    id: item.id,
-    title: item.title,
-    description: item.description,
-    timeAgo: item.at,
-    color: 'amber' as const
-  }))
 )
 
 const upcomingRows = computed(() =>
@@ -196,14 +185,6 @@ const eventBuckets = computed(() => ({
             </NuxtLink>
           </div>
         </article>
-
-        <RecentActivityCard
-          :items="recentActivity"
-          title="Recent activity"
-          view-all-to="/organizer/profile/activity"
-          view-all-label="View all logs"
-          empty-label="No recent activity for your workspace yet."
-        />
       </div>
     </section>
 

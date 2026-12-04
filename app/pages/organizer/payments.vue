@@ -1,35 +1,130 @@
 <script setup lang="ts">
+import { useDebounceFn } from '@vueuse/core'
+import { format } from 'date-fns'
+import { formatMoney } from '~/utils/money'
+import { downloadCsv } from '~/utils/csvExport'
+import type { OrganizerTxStatus, OrganizerTxType } from '~/types'
+
 definePageMeta({
   layout: 'organizer',
   middleware: 'organizer'
 })
 
-type PayoutMethod = {
-  id: string
-  name: string
-  description: string
-  type: 'bank' | 'wallet'
-  isPrimary?: boolean
-}
-
-type PaymentStat = {
-  id: string
-  label: string
-  value: string
-  helper: string
-}
-
-type PaymentTransaction = {
-  id: string
-  label: string
-  date: string
-  time: string
-  direction: 'incoming' | 'outgoing'
-  amount: string
-  status: 'completed' | 'processing'
-}
-
 const notifications = useNotifications()
+const store = useOrganizerFinanceStore()
+const { methods, primary, addMethod } = useOrganizerPayoutMethods()
+
+const searchQuery = ref('')
+const rangePreset = ref<'30' | '90' | '365'>('30')
+const filterType = ref<'all' | OrganizerTxType>('all')
+const filterStatus = ref<'all' | OrganizerTxStatus>('all')
+const selectedEvent = ref('all')
+const page = ref(1)
+const perPage = 10
+const methodModalOpen = ref(false)
+
+const rangeModel = computed({
+  get: () => rangePreset.value,
+  set: (value: string | null) => {
+    rangePreset.value = value === '90' || value === '365' ? value : '30'
+  }
+})
+const typeModel = computed({
+  get: () => filterType.value,
+  set: (value: string | null) => {
+    filterType.value = value === 'SALE' || value === 'REFUND' ? value : 'all'
+  }
+})
+const statusModel = computed({
+  get: () => filterStatus.value,
+  set: (value: string | null) => {
+    filterStatus.value = value === 'completed' || value === 'pending' || value === 'failed' ? value : 'all'
+  }
+})
+const eventModel = computed({
+  get: () => selectedEvent.value,
+  set: (value: string | null) => {
+    selectedEvent.value = value || 'all'
+  }
+})
+
+const rangeOptions = [
+  { label: 'Last 30 days', value: '30' },
+  { label: 'Last 90 days', value: '90' },
+  { label: 'Last 12 months', value: '365' }
+]
+const typeOptions = [
+  { label: 'All types', value: 'all' },
+  { label: 'Incoming', value: 'SALE' },
+  { label: 'Refunds', value: 'REFUND' }
+]
+const statusOptions = [
+  { label: 'All statuses', value: 'all' },
+  { label: 'Completed', value: 'completed' },
+  { label: 'Pending', value: 'pending' },
+  { label: 'Failed', value: 'failed' }
+]
+
+const finances = computed(() => store.finances)
+const summary = computed(() => finances.value?.summary)
+const currency = computed(() => summary.value?.currency || 'TZS')
+const eventOptions = computed(() => [
+  { label: 'All events', value: 'all' },
+  ...(finances.value?.events || []).map(e => ({ label: e.title, value: e.id }))
+])
+
+async function load() {
+  await store.fetchFinances({
+    page: page.value,
+    size: perPage,
+    tx_type: filterType.value,
+    status: filterStatus.value,
+    search: searchQuery.value || undefined,
+    days: Number(rangePreset.value),
+    event_id: selectedEvent.value
+  })
+}
+
+watch([filterType, filterStatus, rangePreset, selectedEvent], () => {
+  page.value = 1
+  void load()
+})
+watch(page, () => {
+  void load()
+})
+watch(searchQuery, useDebounceFn(() => {
+  page.value = 1
+  void load()
+}, 350))
+
+onMounted(() => {
+  void load()
+})
+
+const lastPage = computed(() => Math.max(1, Math.ceil((finances.value?.total ?? 0) / perPage)))
+const showingFrom = computed(() => {
+  const total = finances.value?.total ?? 0
+  if (!total) return 0
+  return (page.value - 1) * perPage + 1
+})
+const showingTo = computed(() => Math.min(page.value * perPage, finances.value?.total ?? 0))
+
+const feePercent = computed(() => {
+  const fees = summary.value?.platform_fees ?? 0
+  const rev = summary.value?.total_revenue ?? 0
+  if (rev <= 0) return 0
+  return Math.min(100, (fees / rev) * 100)
+})
+
+function formatTxDate(iso: string): { date: string, time: string } {
+  try {
+    const d = new Date(iso)
+    return { date: format(d, 'MMM d, yyyy'), time: format(d, 'h:mm a') }
+  }
+  catch {
+    return { date: iso, time: '' }
+  }
+}
 
 function copyText(value: string, label: string): void {
   void navigator.clipboard.writeText(value).then(
@@ -38,214 +133,212 @@ function copyText(value: string, label: string): void {
   )
 }
 
-const balanceStats = ref<PaymentStat[]>([
-  {
-    id: 'pending',
-    label: 'Pending',
-    value: '$12,400.00',
-    helper: 'Awaiting settlement'
-  },
-  {
-    id: 'total',
-    label: 'Total Earned',
-    value: '$142,920.00',
-    helper: 'Lifetime earnings'
-  }
-])
+function exportCsv() {
+  const rows = finances.value?.transactions ?? []
+  downloadCsv(
+    `payments-${format(new Date(), 'yyyy-MM-dd')}.csv`,
+    ['Reference', 'Event', 'Customer', 'Type', 'Date', 'Amount', 'Status', 'Method'],
+    rows.map(t => [t.id, t.event_title || t.entity, t.customer, t.type, t.date, t.amount, t.status, t.method || ''])
+  )
+  notifications.success('CSV of the current page started downloading.')
+}
 
-const payoutMethods = ref<PayoutMethod[]>([
-  {
-    id: '1',
-    name: 'Chase Business Platinum',
-    description: 'Ending in •••• 8829',
-    type: 'bank',
-    isPrimary: true
-  },
-  {
-    id: '2',
-    name: 'Mobile Money Wallet',
-    description: '+255 712 345 678',
-    type: 'wallet'
+function nextSettlementLabel(): string {
+  const dates = finances.value?.next_settlement_dates || []
+  if (!dates.length) return 'Tuesday and Friday'
+  try {
+    return dates
+      .map(d => format(new Date(`${d}T00:00:00Z`), 'EEE d MMM'))
+      .join(' · ')
   }
-])
-
-const transactions = ref<PaymentTransaction[]>([
-  {
-    id: '1',
-    label: 'Neon Nights Festival - Ticket Sales',
-    date: 'Oct 24, 2024',
-    time: '14:32 PM',
-    direction: 'incoming',
-    amount: '+$8,420.00',
-    status: 'completed'
-  },
-  {
-    id: '2',
-    label: 'Payout to Chase Bank (•••• 8829)',
-    date: 'Oct 22, 2024',
-    time: '09:15 AM',
-    direction: 'outgoing',
-    amount: '-$15,000.00',
-    status: 'processing'
+  catch {
+    return dates.join(', ')
   }
-])
+}
 </script>
 
 <template>
-  <div class="space-y-8">
-    <!-- Header -->
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-sky-500">
-          Financial Overview
-        </p>
-        <h1 class="mt-1 text-2xl md:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-          Payments &amp; Payouts
-        </h1>
-        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          Monitor incoming ticket revenue and manage how funds are paid out to you.
-        </p>
-      </div>
-
-      <div class="flex items-center gap-2 sm:gap-3">
+  <div class="space-y-6 pb-6">
+    <OrganizerWorkspaceHeader
+      eyebrow="Financial overview"
+      title="Payments"
+      description="Monitor incoming ticket revenue, refunds, and how funds settle to your payout method."
+    >
+      <template #actions>
         <AppButton
           color="neutral"
           size="sm"
           icon="account_balance"
+          to="/organizer/payouts"
         >
-          Manage Accounts
+          Payout methods
         </AppButton>
         <AppButton
           size="sm"
           icon="payments"
+          to="/organizer/payouts"
         >
-          Request Payout
+          Request payout
         </AppButton>
-      </div>
+      </template>
+    </OrganizerWorkspaceHeader>
+
+    <div
+      v-if="store.financesError"
+      class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/35 dark:text-red-100"
+    >
+      {{ store.financesError }}
     </div>
 
-    <!-- Top Grid -->
     <section class="grid grid-cols-1 gap-6 lg:grid-cols-3">
-      <!-- Balance Card -->
-      <article class="lg:col-span-2 rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 p-6 text-slate-50 shadow-lg">
+      <article class="rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 p-6 text-slate-50 shadow-lg lg:col-span-2">
         <div class="flex items-start justify-between gap-4">
           <div>
             <p class="text-xs font-semibold uppercase tracking-[0.16em] text-sky-300">
-              Available Balance
+              Available balance
             </p>
             <p class="mt-3 text-4xl font-extrabold tracking-tight">
-              $24,850.42
+              {{ store.financesLoading && !summary ? '—' : formatMoney(summary?.available_balance ?? 0, currency) }}
             </p>
           </div>
           <span class="rounded-full bg-slate-800/70 px-3 py-1 text-[11px] font-semibold text-slate-200">
-            Available Now
+            Lifetime net
           </span>
         </div>
-
         <div class="mt-6 grid gap-4 sm:grid-cols-2">
-          <div
-            v-for="stat in balanceStats"
-            :key="stat.id"
-            class="rounded-xl bg-slate-900/60 p-4 ring-1 ring-slate-800"
-          >
+          <div class="rounded-xl bg-slate-900/60 p-4 ring-1 ring-slate-800">
             <p class="text-xs font-medium uppercase tracking-wide text-slate-400">
-              {{ stat.label }}
+              Pending
             </p>
             <p class="mt-2 text-lg font-semibold">
-              {{ stat.value }}
+              {{ formatMoney(summary?.pending_amount ?? 0, currency) }}
             </p>
             <p class="mt-1 text-[11px] text-slate-500">
-              {{ stat.helper }}
+              {{ summary?.pending_count ?? 0 }} open checkouts
+            </p>
+          </div>
+          <div class="rounded-xl bg-slate-900/60 p-4 ring-1 ring-slate-800">
+            <p class="text-xs font-medium uppercase tracking-wide text-slate-400">
+              Captured this window
+            </p>
+            <p class="mt-2 text-lg font-semibold">
+              {{ formatMoney(summary?.total_revenue ?? 0, currency) }}
+            </p>
+            <p class="mt-1 text-[11px] text-slate-500">
+              {{ feePercent.toFixed(1) }}% fees · {{ formatMoney(summary?.refunded_amount ?? 0, currency) }} refunded
             </p>
           </div>
         </div>
-
         <p class="mt-4 text-[11px] text-slate-500">
-          Funds are settled every Tuesday and Friday to your primary payout method.
+          Next settlement windows: {{ nextSettlementLabel() }}. Payouts are prepared from available balance after fees.
         </p>
       </article>
 
-      <!-- Payout Methods -->
-      <aside class="space-y-4">
-        <div
-          v-for="method in payoutMethods"
-          :key="method.id"
-          class="rounded-2xl bg-slate-900 text-slate-50 shadow-md ring-1 ring-slate-800"
-          :class="method.type === 'wallet' ? 'bg-slate-950/90' : 'bg-slate-900'"
+      <aside class="space-y-3">
+        <article
+          v-if="primary"
+          class="rounded-2xl bg-slate-900 p-5 text-slate-50 shadow-md"
         >
-          <div class="flex items-center justify-between gap-3 px-5 py-4">
-            <div class="flex items-center gap-3">
-              <div
-                class="flex h-9 w-9 items-center justify-center rounded-xl"
-                :class="method.type === 'wallet' ? 'bg-emerald-500/10 text-emerald-300' : 'bg-sky-500/10 text-sky-300'"
-              >
-                <AppLucideIcon :name="method.type === 'wallet' ? 'account_balance_wallet' : 'credit_card'" class="text-[18px]" />
-              </div>
-              <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                  {{ method.type === 'wallet' ? 'Mobile Wallet' : 'Bank Account' }}
-                </p>
-                <p class="text-sm font-semibold text-slate-50">
-                  {{ method.name }}
-                </p>
-                <p class="text-[11px] text-slate-400">
-                  {{ method.description }}
-                </p>
-              </div>
-            </div>
-
-            <span
-              v-if="method.isPrimary"
-              class="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-300"
-            >
-              Primary
-            </span>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          class="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-xs font-semibold text-slate-600 hover:border-primary-400 hover:bg-primary-50/60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+          <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">
+            {{ primary.type === 'wallet' ? 'Primary wallet' : 'Primary bank' }}
+          </p>
+          <p class="mt-2 text-sm font-semibold">
+            {{ primary.name }}
+          </p>
+          <p class="text-[11px] text-slate-400">
+            {{ primary.description }}
+          </p>
+        </article>
+        <article
+          v-else
+          class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-5 dark:border-slate-700 dark:bg-slate-900"
         >
-          <AppLucideIcon name="add" class="text-sm" />
-          Add New Method
-        </button>
+          <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">
+            No payout method yet
+          </p>
+          <p class="mt-1 text-xs text-slate-500">
+            Add a destination on the payouts page. It is stored on this device until a processor is connected.
+          </p>
+        </article>
+        <p class="text-xs text-slate-500">
+          {{ methods.length }} saved method{{ methods.length === 1 ? '' : 's' }}
+        </p>
+        <AppButton
+          color="neutral"
+          size="sm"
+          icon="add"
+          block
+          @click="methodModalOpen = true"
+        >
+          Add method
+        </AppButton>
       </aside>
     </section>
 
-    <!-- Transaction History -->
-    <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
-      <div class="flex flex-col gap-3 border-b border-slate-100 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 dark:border-slate-800">
-        <div>
-          <h2 class="text-base font-semibold text-slate-900 dark:text-white">
-            Transaction History
-          </h2>
-          <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-            Detailed log of all incoming and outgoing funds.
-          </p>
-        </div>
-
-        <div class="flex items-center gap-2 text-xs">
-          <AppButton
-            color="neutral"
-            size="sm"
-            icon="filter_list"
-          >
-            Filter
-          </AppButton>
+    <section class="rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div class="flex flex-col gap-3 border-b border-slate-100 px-4 py-4 sm:px-6 dark:border-slate-800">
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900 dark:text-white">
+              Transaction history
+            </h2>
+            <p class="mt-0.5 text-xs text-slate-500">
+              Incoming sales and outgoing refunds.
+            </p>
+          </div>
           <AppButton
             color="neutral"
             size="sm"
             icon="file_download"
+            @click="exportCsv"
           >
             Export
           </AppButton>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <AppSearchInput
+            v-model="searchQuery"
+            class="min-w-[12rem] flex-1"
+            placeholder="Search event, customer, or reference"
+          />
+          <AppSingleSelect
+            v-model="rangeModel"
+            class="min-w-[10rem]"
+            hide-label
+            label="Range"
+            :options="rangeOptions"
+            :show-selected-chip="false"
+          />
+          <AppSingleSelect
+            v-model="eventModel"
+            class="min-w-[11rem]"
+            hide-label
+            label="Event"
+            :options="eventOptions"
+            :show-selected-chip="false"
+          />
+          <AppSingleSelect
+            v-model="typeModel"
+            class="min-w-[9rem]"
+            hide-label
+            label="Type"
+            :options="typeOptions"
+            :show-selected-chip="false"
+          />
+          <AppSingleSelect
+            v-model="statusModel"
+            class="min-w-[10rem]"
+            hide-label
+            label="Status"
+            :options="statusOptions"
+            :show-selected-chip="false"
+          />
         </div>
       </div>
 
       <div class="overflow-x-auto">
         <table class="min-w-full text-left text-sm">
-          <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:bg-slate-900 dark:text-slate-400">
+          <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:bg-slate-800/80 dark:text-slate-400">
             <tr>
               <th class="px-4 py-3 sm:px-6">
                 Transaction
@@ -267,58 +360,79 @@ const transactions = ref<PaymentTransaction[]>([
               </th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-slate-100 bg-white text-xs sm:text-sm dark:divide-slate-800 dark:bg-slate-900">
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tr v-if="store.financesLoading && !finances?.transactions.length">
+              <td
+                colspan="6"
+                class="px-4 py-10"
+              >
+                <LoadingState text="Loading payments..." />
+              </td>
+            </tr>
+            <tr v-else-if="!finances?.transactions.length">
+              <td
+                colspan="6"
+                class="px-4 py-10"
+              >
+                <EmptyState
+                  icon="i-lucide-credit-card"
+                  title="No payments in this window"
+                  description="Ticket checkouts and refunds for your events will show here."
+                />
+              </td>
+            </tr>
             <tr
-              v-for="tx in transactions"
-              :key="tx.id"
+              v-for="tx in finances?.transactions || []"
+              v-else
+              :key="tx.payment_id"
               class="hover:bg-slate-50 dark:hover:bg-slate-800/60"
             >
-              <td class="px-4 py-3 align-middle text-slate-900 sm:px-6 dark:text-white">
-                {{ tx.label }}
+              <td class="px-4 py-3 sm:px-6">
+                <p class="font-medium text-slate-900 dark:text-white">
+                  {{ tx.event_title || tx.entity }}
+                </p>
+                <p class="text-[11px] text-slate-400">
+                  {{ tx.customer }} · {{ tx.id }}
+                </p>
               </td>
-              <td class="px-4 py-3 align-middle text-slate-600 sm:px-6 dark:text-slate-300">
-                <div class="flex flex-col">
-                  <span class="font-medium">
-                    {{ tx.date }}
-                  </span>
-                  <span class="text-[11px] text-slate-400">
-                    {{ tx.time }}
-                  </span>
-                </div>
+              <td class="px-4 py-3 text-slate-600 sm:px-6 dark:text-slate-300">
+                <p class="font-medium">
+                  {{ formatTxDate(tx.date).date }}
+                </p>
+                <p class="text-[11px] text-slate-400">
+                  {{ formatTxDate(tx.date).time }}
+                </p>
               </td>
-              <td class="px-4 py-3 align-middle sm:px-6">
+              <td class="px-4 py-3 sm:px-6">
                 <span
                   class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold"
-                  :class="tx.direction === 'incoming'
+                  :class="tx.type === 'SALE'
                     ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-200'
                     : 'bg-amber-50 text-amber-700 dark:bg-amber-900/40 dark:text-amber-200'"
                 >
-                  <AppLucideIcon :name="tx.direction === 'incoming' ? 'arrow_downward' : 'arrow_upward'" class="mr-0.5 text-[14px]" />
-                  {{ tx.direction === 'incoming' ? 'Incoming' : 'Outgoing' }}
+                  <AppLucideIcon
+                    :name="tx.type === 'SALE' ? 'arrow_downward' : 'arrow_upward'"
+                    class="mr-0.5 text-[14px]"
+                  />
+                  {{ tx.type === 'SALE' ? 'Incoming' : 'Refund' }}
                 </span>
               </td>
-              <td class="px-4 py-3 text-right align-middle font-semibold sm:px-6">
-                <span
-                  :class="tx.direction === 'incoming' ? 'text-emerald-600 dark:text-emerald-300' : 'text-amber-600 dark:text-amber-300'"
-                >
-                  {{ tx.amount }}
+              <td class="px-4 py-3 text-right font-semibold sm:px-6">
+                <span :class="tx.type === 'SALE' ? 'text-emerald-600 dark:text-emerald-300' : 'text-amber-600 dark:text-amber-300'">
+                  {{ formatMoney(tx.amount, tx.currency) }}
                 </span>
               </td>
-              <td class="px-4 py-3 text-right align-middle sm:px-6">
-                <span
-                  class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold"
-                  :class="tx.status === 'completed'
-                    ? 'bg-sky-50 text-sky-700 dark:bg-sky-900/40 dark:text-sky-200'
-                    : 'bg-amber-50 text-amber-700 dark:bg-amber-900/40 dark:text-amber-200'"
-                >
-                  {{ tx.status === 'completed' ? 'Completed' : 'Processing' }}
-                </span>
+              <td class="px-4 py-3 text-right sm:px-6">
+                <StatusBadge
+                  :status="tx.status"
+                  size="sm"
+                />
               </td>
-              <td class="px-4 py-3 text-right align-middle sm:px-6">
+              <td class="px-4 py-3 text-right sm:px-6">
                 <TableRowActions
                   :actions="[
-                    { label: 'Copy label', icon: 'i-lucide-copy', onSelect: () => copyText(tx.label, 'Label') },
-                    { label: 'Copy amount', icon: 'i-lucide-wallet', onSelect: () => copyText(tx.amount, 'Amount') }
+                    { label: 'Copy reference', icon: 'i-lucide-copy', onSelect: () => copyText(tx.id, 'Reference') },
+                    { label: 'Open event', icon: 'i-lucide-calendar', to: tx.event_id ? `/organizer/events/${tx.event_id}` : undefined, disabled: !tx.event_id }
                   ]"
                 />
               </td>
@@ -326,7 +440,22 @@ const transactions = ref<PaymentTransaction[]>([
           </tbody>
         </table>
       </div>
+      <div class="border-t border-slate-100 px-4 py-3 sm:px-6 dark:border-slate-800">
+        <AdminPagination
+          :page="page"
+          :last-page="lastPage"
+          :from="showingFrom"
+          :to="showingTo"
+          :total="finances?.total ?? 0"
+          noun="transactions"
+          @page-change="page = $event"
+        />
+      </div>
     </section>
+
+    <OrganizerPayoutMethodModal
+      v-model="methodModalOpen"
+      @save="addMethod($event)"
+    />
   </div>
 </template>
-

@@ -172,14 +172,11 @@ function remainingForTicket(t: PublicTicketTypeRow): number {
   return Math.max(0, t.quantity - sold - res)
 }
 
+const { formatFromSource } = useCurrency()
+
 function formatMoney(amount: number, currency: string): string {
   if (!amount) return 'Free'
-  try {
-    return new Intl.NumberFormat(undefined, { style: 'currency', currency: currency || 'TZS' }).format(amount)
-  }
-  catch {
-    return `${amount} ${currency}`
-  }
+  return formatFromSource(amount, currency)
 }
 
 function venueLine(ev: PublicEventDetailPayload): string {

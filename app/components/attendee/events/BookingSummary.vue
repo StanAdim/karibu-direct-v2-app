@@ -19,14 +19,10 @@ const props = withDefaults(defineProps<Props>(), {
   dense: false,
 })
 
+const { formatFromSource, isEstimate, displayCurrency } = useCurrency()
+
 function formatMoney(amount: number, currency: string): string {
-  if (amount <= 0) return 'Free'
-  try {
-    return new Intl.NumberFormat(undefined, { style: 'currency', currency: currency || 'TZS' }).format(amount)
-  }
-  catch {
-    return `${amount.toLocaleString()} ${currency}`
-  }
+  return formatFromSource(amount, currency)
 }
 
 const currency = computed(() => {
@@ -88,6 +84,12 @@ const hasPaid = computed(() => paidSubtotal.value > 0)
       </div>
       <p v-if="hasPaid" class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
         {{ feeNote }}
+      </p>
+      <p
+        v-if="hasPaid && isEstimate(currency, displayCurrency)"
+        class="text-[11px] text-amber-700 dark:text-amber-400 leading-snug"
+      >
+        Displayed in {{ displayCurrency }} as an estimate. You pay in {{ currency }}.
       </p>
     </div>
   </div>

@@ -5,6 +5,7 @@ export default defineNuxtRouteMiddleware(async () => {
   await authStore.initAuth()
 
   if (!authStore.isAuthenticated) {
-    return navigateTo('/auth/login', { replace: true })
+    const route = useRoute()
+    return navigateTo(loginUrlWithRedirect(route.fullPath), { replace: true })
   }
 })

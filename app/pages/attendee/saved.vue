@@ -21,6 +21,7 @@ interface SavedEvent {
   time: string
   location: string
   price: number | null
+  currency: string
   image: string
   isUpcoming: boolean
   isArchived: boolean
@@ -56,6 +57,7 @@ function mapEventToSavedEvent(event: Event): SavedEvent {
     time: start.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }),
     location: location || '—',
     price: getMinTicketPrice(event),
+    currency: event.ticket_types?.[0]?.currency || event.settlement_currency || 'TZS',
     image: getEventListingImageUrl(
       event,
       String(config.public.apiBase ?? ''),
@@ -84,9 +86,11 @@ const filteredEvents = computed(() => {
   }
 })
 
-function formatPrice(price: number | null): string {
+const { formatFromSource } = useCurrency()
+
+function formatPrice(price: number | null, currency = 'TZS'): string {
   if (price === null || price === 0) return 'Free Entry'
-  return `$${price.toFixed(2)}`
+  return formatFromSource(price, currency)
 }
 
 onMounted(() => {
@@ -202,7 +206,7 @@ onMounted(() => {
             <p class="flex items-center gap-1.5 text-sm mb-4">
               <AppLucideIcon name="payments" class="text-base text-slate-500" />
               <span :class="event.price === 0 ? 'text-emerald-600 dark:text-emerald-400 font-medium' : 'text-slate-700 dark:text-slate-300'">
-                {{ formatPrice(event.price) }}
+                {{ formatPrice(event.price, event.currency) }}
               </span>
             </p>
             <span class="mt-auto inline-flex items-center justify-center rounded-xl bg-primary-500 text-white text-sm font-semibold py-2.5 w-full hover:bg-primary-600 transition-colors">

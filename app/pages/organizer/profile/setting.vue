@@ -73,6 +73,21 @@ onMounted(() => void profileStore.fetchProfile())
     <div class="space-y-6">
       <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
         <div class="flex items-center gap-3 px-6 py-4 border-b border-slate-100 dark:border-slate-800">
+          <AppLucideIcon name="payments" class="text-primary-500" />
+          <h3 class="text-lg font-semibold text-slate-900 dark:text-white">
+            Display currency
+          </h3>
+        </div>
+        <div class="p-6 space-y-3">
+          <p class="text-sm text-slate-500 dark:text-slate-400">
+            Choose the currency used when you browse attendee-facing prices. Event settlement stays in TZS unless you configure a ticket otherwise.
+          </p>
+          <CurrencySelector :compact="false" class="max-w-sm" />
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+        <div class="flex items-center gap-3 px-6 py-4 border-b border-slate-100 dark:border-slate-800">
           <AppLucideIcon name="notifications" class="text-primary-500" />
           <h3 class="text-lg font-semibold text-slate-900 dark:text-white">
             Notifications

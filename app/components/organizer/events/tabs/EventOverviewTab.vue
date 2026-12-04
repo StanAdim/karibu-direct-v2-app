@@ -90,7 +90,7 @@ const attendeesHref = computed(() => ({
 const organizerCheckpointHref = computed(() => `/organizer/checkpoints?event_id=${props.event.id}`)
 
 const primaryCurrency = computed(() =>
-  (props.event.ticket_types?.[0]?.currency ?? 'USD').toUpperCase()
+  (props.event.ticket_types?.[0]?.currency ?? props.event.settlement_currency ?? 'TZS').toUpperCase()
 )
 
 function formatOrganizerMoney(amount: number): string {
@@ -151,7 +151,7 @@ const overviewTickets = computed<OverviewTicketRow[]>(() => {
       id: String(t.id),
       name: t.name,
       price: Number(t.price),
-      currency: t.currency || 'USD',
+      currency: t.currency || 'TZS',
       quantity: Number(t.quantity),
       sold_count: sold,
       status: String(t.status)

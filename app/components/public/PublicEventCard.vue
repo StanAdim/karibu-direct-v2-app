@@ -22,9 +22,11 @@ const emit = defineEmits<{
   favorite: [id: string | number]
 }>()
 
+const { formatFromSource } = useCurrency()
+
 function formatPrice(price: string | number): string {
   if (price === 'Free' || price === 0) return 'Free'
-  if (typeof price === 'number') return `TZS ${price.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`
+  if (typeof price === 'number') return formatFromSource(price, 'TZS')
   return String(price)
 }
 </script>

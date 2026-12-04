@@ -61,7 +61,7 @@ const perPage = 10
 const days = computed(() => Number(rangePreset.value))
 const finances = computed(() => adminStore.finances)
 const summary = computed(() => finances.value?.summary)
-const currency = computed(() => summary.value?.currency || 'USD')
+const currency = computed(() => summary.value?.currency || 'TZS')
 
 async function load() {
   await adminStore.fetchFinances({

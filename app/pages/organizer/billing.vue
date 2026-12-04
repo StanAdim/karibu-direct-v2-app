@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppModal from '~/components/common/AppModal.vue'
 import { formatMoney } from '~/utils/money'
 import type { BillingCycle, SubscriptionPlan } from '~/types'
 
@@ -27,6 +28,16 @@ const current = computed(() => store.current)
 const plans = computed(() => store.catalog?.plans || [])
 const addons = computed(() => store.catalog?.add_ons || [])
 const features = computed(() => store.catalog?.features || [])
+const detailsPlan = ref<SubscriptionPlan | null>(null)
+const FEATURE_PREVIEW_COUNT = 4
+
+function planFeatures(plan: SubscriptionPlan) {
+  return features.value.filter(item => hasFeature(plan, item.key))
+}
+
+function previewFeatures(plan: SubscriptionPlan) {
+  return planFeatures(plan).slice(0, FEATURE_PREVIEW_COUNT)
+}
 
 function priceFor(plan: SubscriptionPlan) {
   return cycle.value === 'annual' ? plan.annual_price : plan.monthly_price
@@ -130,8 +141,21 @@ async function markRead(id: string) {
             {{ current.plan.name }}
           </h2>
           <p class="text-sm capitalize text-slate-500">
-            {{ current.status.replace('_', ' ') }} · {{ current.billing_cycle }} · renews
-            {{ new Date(current.current_period_end).toLocaleDateString() }}
+            {{ current.status.replace('_', ' ') }} · {{ current.billing_cycle }}
+            <template v-if="current.is_trial">
+              · trial ends {{ new Date(current.trial_ends_at || current.current_period_end).toLocaleDateString() }}
+              · {{ current.trial_days_remaining }} day(s) left
+            </template>
+            <template v-else>
+              · renews {{ new Date(current.current_period_end).toLocaleDateString() }}
+            </template>
+          </p>
+          <p
+            v-if="current.is_trial && current.trial_started_at"
+            class="mt-1 text-xs text-slate-400"
+          >
+            Trial started {{ new Date(current.trial_started_at).toLocaleDateString() }}.
+            Upgrade any time — your events stay intact.
           </p>
         </div>
         <AppButton
@@ -205,43 +229,105 @@ async function markRead(id: string) {
       <article
         v-for="plan in plans"
         :key="plan.id"
-        class="flex flex-col rounded-2xl border bg-white p-5 shadow-sm dark:bg-slate-900"
+        class="flex h-full min-h-[22rem] flex-col rounded-2xl border bg-white p-4 shadow-sm dark:bg-slate-900"
         :class="current?.plan.id === plan.id ? 'border-primary-500' : 'border-slate-200/80 dark:border-slate-800'"
       >
-        <p class="text-lg font-bold text-slate-900 dark:text-white">
+        <p class="text-base font-bold text-slate-900 dark:text-white">
           {{ plan.name }}
         </p>
-        <p class="mt-1 min-h-10 text-sm text-slate-500">
+        <p class="mt-0.5 min-h-10 line-clamp-2 text-sm text-slate-500">
           {{ plan.tagline }}
         </p>
-        <p class="mt-4 text-3xl font-bold">
+        <p class="mt-3 text-2xl font-bold">
           {{ formatMoney(priceFor(plan), plan.currency) }}
           <span class="text-sm font-medium text-slate-400">/{{ cycle === 'annual' ? 'yr' : 'mo' }}</span>
         </p>
-        <p class="mt-2 text-xs text-slate-500">
+        <p class="mt-1 min-h-8 text-xs text-slate-500">
           {{ limitLabel(plan, 'max_events') }} events ·
           {{ limitLabel(plan, 'max_attendees_per_event') }} attendees/event ·
           {{ plan.transaction_fee_percent }}% ticket fee
         </p>
-        <ul class="mt-4 flex-1 space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
+        <ul class="mt-3 min-h-[6.5rem] space-y-1 text-sm text-slate-600 dark:text-slate-300">
           <li
-            v-for="feature in features.filter(item => hasFeature(plan, item.key))"
+            v-for="feature in previewFeatures(plan)"
+            :key="feature.key"
+          >
+            {{ feature.label }}
+          </li>
+        </ul>
+        <button
+          class="mt-2 self-start text-sm font-semibold text-primary-600 hover:text-primary-700 dark:text-primary-400"
+          type="button"
+          @click="detailsPlan = plan"
+        >
+          View details
+        </button>
+        <AppButton
+          class="mt-auto"
+          size="sm"
+          :color="current?.plan.id === plan.id ? 'neutral' : undefined"
+          :disabled="working"
+          type="button"
+          @click="choosePlan(plan)"
+        >
+          {{
+            current?.plan.id === plan.id
+              ? (current?.is_trial ? 'Keep this plan' : 'Renew')
+              : (current?.is_trial ? 'Upgrade' : 'Choose plan')
+          }}
+        </AppButton>
+      </article>
+    </section>
+
+    <AppModal
+      :model-value="Boolean(detailsPlan)"
+      max-width="sm"
+      @update:model-value="(open) => { if (!open) detailsPlan = null }"
+    >
+      <div
+        v-if="detailsPlan"
+        class="space-y-4 pr-6"
+      >
+        <div>
+          <h2 class="text-lg font-bold text-slate-900 dark:text-white">
+            {{ detailsPlan.name }}
+          </h2>
+          <p class="mt-1 text-sm text-slate-500">
+            {{ detailsPlan.tagline }}
+          </p>
+          <p class="mt-3 text-2xl font-bold">
+            {{ formatMoney(priceFor(detailsPlan), detailsPlan.currency) }}
+            <span class="text-sm font-medium text-slate-400">/{{ cycle === 'annual' ? 'yr' : 'mo' }}</span>
+          </p>
+          <p class="mt-1 text-xs text-slate-500">
+            {{ limitLabel(detailsPlan, 'max_events') }} events ·
+            {{ limitLabel(detailsPlan, 'max_attendees_per_event') }} attendees/event ·
+            {{ detailsPlan.transaction_fee_percent }}% ticket fee
+          </p>
+        </div>
+        <ul class="space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
+          <li
+            v-for="feature in planFeatures(detailsPlan)"
             :key="feature.key"
           >
             {{ feature.label }}
           </li>
         </ul>
         <AppButton
-          class="mt-5"
-          :color="current?.plan.id === plan.id ? 'neutral' : undefined"
+          size="sm"
+          :color="current?.plan.id === detailsPlan.id ? 'neutral' : undefined"
           :disabled="working"
           type="button"
-          @click="choosePlan(plan)"
+          @click="choosePlan(detailsPlan)"
         >
-          {{ current?.plan.id === plan.id ? 'Renew' : 'Choose plan' }}
+          {{
+            current?.plan.id === detailsPlan.id
+              ? (current?.is_trial ? 'Keep this plan' : 'Renew')
+              : (current?.is_trial ? 'Upgrade' : 'Choose plan')
+          }}
         </AppButton>
-      </article>
-    </section>
+      </div>
+    </AppModal>
 
     <section
       v-if="addons.length"

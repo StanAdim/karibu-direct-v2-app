@@ -261,17 +261,13 @@ function browseRowDate(evt: EventPublicBrowseItem): string {
   })
 }
 
+const { formatFromSource } = useCurrency()
+
 function browsePriceLabel(item: EventPublicBrowseItem): string {
   const p = item.min_ticket_price
   if (p == null || p === 0) return 'FREE'
-  const curRaw = item.currency ?? 'USD'
-  const currency = /^[A-Z]{3}$/i.test(curRaw) ? curRaw.toUpperCase() : 'USD'
-  try {
-    return `${new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(Number(p))}+`
-  }
-  catch {
-    return `$${Number(p).toFixed(2)}+`
-  }
+  const currency = (item.currency || 'TZS').toUpperCase()
+  return `${formatFromSource(Number(p), currency)}+`
 }
 
 function categoryBadge(item: EventPublicBrowseItem): string {

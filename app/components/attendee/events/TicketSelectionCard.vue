@@ -16,14 +16,10 @@ defineEmits<{
   'update:quantity': [value: number]
 }>()
 
+const { formatFromSource } = useCurrency()
+
 function formatMoney(amount: number, currency: string): string {
-  if (amount <= 0) return 'Free'
-  try {
-    return new Intl.NumberFormat(undefined, { style: 'currency', currency: currency || 'TZS' }).format(amount)
-  }
-  catch {
-    return `${amount.toLocaleString()} ${currency}`
-  }
+  return formatFromSource(amount, currency)
 }
 
 function formatSalesWindow(start: string, end: string): string {

@@ -151,6 +151,113 @@ export interface OrganizerDashboardUpcoming {
   selling_fast: boolean
 }
 
+export type OrganizerTxType = 'SALE' | 'REFUND'
+export type OrganizerTxStatus = 'completed' | 'pending' | 'failed'
+
+export interface OrganizerEventOption {
+  id: string
+  title: string
+}
+
+export interface OrganizerTicketTypeSlice {
+  id: string
+  name: string
+  tickets: number
+  revenue: number
+}
+
+export interface OrganizerFinanceSeriesPoint {
+  date: string
+  revenue: number
+  tickets: number
+}
+
+export interface OrganizerFinanceTransaction {
+  id: string
+  entity: string
+  entity_initials: string
+  customer: string
+  customer_email?: string | null
+  date: string
+  type: OrganizerTxType
+  amount: number
+  currency: string
+  status: OrganizerTxStatus
+  method?: string | null
+  ticket_type?: string | null
+  event_id?: string | null
+  event_title?: string | null
+  order_id?: string | null
+  payment_id: string
+}
+
+export interface OrganizerFinanceSummary {
+  currency: string
+  total_revenue: number
+  net_revenue: number
+  available_balance: number
+  pending_amount: number
+  pending_count: number
+  platform_fees: number
+  refunded_amount: number
+  failed_count: number
+  tickets_sold: number
+  series: OrganizerFinanceSeriesPoint[]
+}
+
+export interface OrganizerFinance {
+  summary: OrganizerFinanceSummary
+  transactions: OrganizerFinanceTransaction[]
+  events: OrganizerEventOption[]
+  ticket_types: OrganizerTicketTypeSlice[]
+  next_settlement_dates: string[]
+  total: number
+  page: number
+  size: number
+}
+
+export interface OrganizerAttendeeRow {
+  id: string
+  user_id: string
+  event_id: string
+  event_title?: string | null
+  ticket_type_id: string
+  ticket_type_name?: string | null
+  order_id?: string | null
+  attendee_name?: string | null
+  attendee_email?: string | null
+  attendee_phone?: string | null
+  status: string
+  ticket_number: string
+  confirmation_code: string
+  checked_in: boolean
+  checked_in_at?: string | null
+  created_at: string
+  updated_at: string
+  user_name?: string | null
+  user_email?: string | null
+  payment_status?: string | null
+  price: number
+  currency: string
+}
+
+export interface OrganizerAttendeeStats {
+  total: number
+  checked_in: number
+  pending: number
+  cancelled: number
+}
+
+export interface OrganizerAttendees {
+  items: OrganizerAttendeeRow[]
+  stats: OrganizerAttendeeStats
+  events: OrganizerEventOption[]
+  ticket_types: OrganizerTicketTypeSlice[]
+  total: number
+  page: number
+  size: number
+}
+
 export interface OrganizerDashboard {
   currency: string
   organization_name?: string | null

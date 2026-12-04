@@ -1,5 +1,6 @@
 import type { Event } from '~/types'
 import { isEventLive } from '~/types'
+import { formatMoney } from '~/utils/money'
 
 export type ExploreEventPrice = {
   kind: 'free' | 'paid' | 'mixed'
@@ -41,25 +42,42 @@ export function formatExploreDateTimeLine(dateString: string): string {
   return `${date} · ${time}`
 }
 
-function formatMoney(amount: number, currency: string): string {
-  try {
-    return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(amount)
-  }
-  catch {
-    return `${amount.toLocaleString()} ${currency}`
+function priceFromTicketTypes(event: Event): { min: number, max: number, currency: string } | null {
+  const types = (event.ticket_types ?? []).filter(t => Number(t.price) >= 0)
+  if (!types.length) return null
+  return {
+    min: Math.min(...types.map(t => Number(t.price))),
+    max: Math.max(...types.map(t => Number(t.price))),
+    currency: types[0]?.currency || event.ticket_currency || 'TZS',
   }
 }
 
-export function getExploreEventPrice(event: Event): ExploreEventPrice {
-  const types = event.ticket_types?.filter(t => t.price >= 0) || []
-  if (types.length === 0) return { kind: 'free', label: 'Free' }
-  const min = Math.min(...types.map(t => t.price))
-  const max = Math.max(...types.map(t => t.price))
-  const cur = types[0]?.currency || 'TZS'
+function priceFromListSummary(event: Event): { min: number, max: number, currency: string } | null {
+  if (event.min_ticket_price == null || !Number.isFinite(Number(event.min_ticket_price))) {
+    return null
+  }
+  const min = Number(event.min_ticket_price)
+  const max = event.max_ticket_price != null && Number.isFinite(Number(event.max_ticket_price))
+    ? Number(event.max_ticket_price)
+    : min
+  return {
+    min,
+    max,
+    currency: event.ticket_currency || 'TZS',
+  }
+}
+
+export function getExploreEventPrice(
+  event: Event,
+  formatFn: (amount: number, currency: string) => string = formatMoney,
+): ExploreEventPrice {
+  const range = priceFromTicketTypes(event) ?? priceFromListSummary(event)
+  if (!range) return { kind: 'paid', label: 'See tickets' }
+  const { min, max, currency: cur } = range
   if (min === 0 && max === 0) return { kind: 'free', label: 'Free' }
   if (min === 0 && max > 0) return { kind: 'mixed', label: 'From free' }
-  if (min === max) return { kind: 'paid', label: formatMoney(min, cur) }
-  return { kind: 'paid', label: `From ${formatMoney(min, cur)}` }
+  if (min === max) return { kind: 'paid', label: formatFn(min, cur) }
+  return { kind: 'paid', label: `From ${formatFn(min, cur)}` }
 }
 
 export function ticketAvailabilitySummary(ev: Event): string {

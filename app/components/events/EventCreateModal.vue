@@ -2,6 +2,7 @@
 import { computed, reactive, watch } from 'vue'
 import AppModal from '~/components/common/AppModal.vue'
 import AppButton from '~/components/ui/AppButton.vue'
+import AppSingleSelect from '~/components/common/AppSingleSelect.vue'
 import type { EventCreateInput, EventVisibility } from '~/types'
 import { useNotifications } from '~/composables/useNotifications'
 
@@ -41,7 +42,8 @@ const form = reactive<EventCreateInput>({
   visibility: 'public',
   capacity: 100,
   categories: [],
-  tags: []
+  tags: [],
+  settlement_currency: 'TZS'
 })
 
 const errors = reactive<Record<string, string>>({})
@@ -53,6 +55,10 @@ const visibilityOptions: { value: EventVisibility; label: string; description: s
 ]
 
 const { options: venueTypes } = useReferenceCatalog('venue_type')
+const currencyStore = useCurrencyStore()
+const currencyOptions = computed(() =>
+  currencyStore.currencies.map(c => ({ label: `${c.code} · ${c.name}`, value: c.code }))
+)
 
 function resetForm() {
   form.title = ''
@@ -72,6 +78,7 @@ function resetForm() {
   form.capacity = 100
   form.categories = []
   form.tags = []
+  form.settlement_currency = 'TZS'
   Object.keys(errors).forEach(key => delete errors[key])
 }
 
@@ -359,6 +366,13 @@ function handleCancel() {
             min="1"
             placeholder="100"
             :error="errors.capacity"
+          />
+
+          <AppSingleSelect
+            v-model="form.settlement_currency"
+            label="Settlement currency"
+            hint="Authoritative ticket and checkout currency. Attendees can still view estimates in another currency."
+            :options="currencyOptions.length ? currencyOptions : [{ label: 'TZS · Tanzanian Shilling', value: 'TZS' }]"
           />
         </div>
 

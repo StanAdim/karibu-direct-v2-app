@@ -171,10 +171,12 @@ function featuredDateBadge(iso: string): string {
   return `${month} ${d.getDate()}`
 }
 
-function featuredPrice(item: EventPublicBrowseItem): number | 'Free' {
+const { formatFromSource } = useCurrency()
+
+function featuredPrice(item: EventPublicBrowseItem): string | number {
   const p = item.min_ticket_price
   if (p == null || p === 0) return 'Free'
-  return Number(p)
+  return formatFromSource(Number(p), item.currency || 'TZS')
 }
 
 function featuredCover(item: EventPublicBrowseItem): string {

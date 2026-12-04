@@ -163,6 +163,27 @@ export const useSubscriptionStore = defineStore('subscriptions', () => {
     return unwrapResource<OrganizerSubscription>(raw)
   }
 
+  async function adminTrialAction(
+    body: {
+      organizer_id?: string
+      plan_id?: string
+      action: 'grant' | 'extend' | 'revoke' | 'terminate'
+      duration_unit?: 'days' | 'months'
+      duration_value?: number
+      extend_days?: number
+      start_immediately?: boolean
+      override_eligibility?: boolean
+      notes?: string
+    },
+    subscriptionId?: string
+  ) {
+    const path = subscriptionId
+      ? `/admin/subscriptions/organizers/${subscriptionId}/trial`
+      : '/admin/subscriptions/trials'
+    const raw = await api.post<unknown>(path, body)
+    return unwrapResource<OrganizerSubscription>(raw)
+  }
+
   return {
     catalog,
     current,
@@ -186,6 +207,7 @@ export const useSubscriptionStore = defineStore('subscriptions', () => {
     saveAddOn,
     fetchOrganizerSubscriptions,
     assignOrganizer,
-    patchOrganizer
+    patchOrganizer,
+    adminTrialAction
   }
 })

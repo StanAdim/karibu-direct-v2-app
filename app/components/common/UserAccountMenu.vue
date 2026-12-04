@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onClickOutside } from '@vueuse/core'
 import { computed, ref } from 'vue'
+import CurrencySelector from '~/components/common/CurrencySelector.vue'
 
 type MenuItem = {
   label: string
@@ -24,9 +25,13 @@ interface Props {
    * User email or primary identifier shown under "ACCOUNT" in the modal
    */
   userEmail?: string | null
+  /** Show display-currency picker in this menu. */
+  showCurrency?: boolean
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), {
+  showCurrency: true
+})
 
 const isMobileModalOpen = ref(false)
 const desktopOpen = ref(false)
@@ -34,7 +39,7 @@ const desktopWrap = ref<HTMLElement | null>(null)
 
 onClickOutside(desktopWrap, () => {
   desktopOpen.value = false
-})
+}, { ignore: ['.app-single-select-panel'] })
 
 /** Flatten to only actionable items (no account/label row) for the modal list */
 const modalMenuItems = computed(() => {
@@ -113,6 +118,23 @@ function handleItemClick(item: MenuItem) {
               class="mt-0.5 text-xs text-slate-500 dark:text-slate-400"
             >
               {{ subtitle }}
+            </p>
+          </div>
+
+          <div class="h-px bg-slate-100 dark:bg-slate-800" />
+
+          <div
+            v-if="showCurrency"
+            class="px-5 py-3"
+            @click.stop
+          >
+            <p class="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400 dark:text-slate-500">
+              <AppLucideIcon name="payments" :size="14" class="text-slate-400" />
+              Currency
+            </p>
+            <CurrencySelector class="mt-2 w-full min-w-0" />
+            <p class="mt-1.5 text-[11px] leading-snug text-slate-400 dark:text-slate-500">
+              Display only. Checkout is charged in the event currency.
             </p>
           </div>
 
@@ -213,6 +235,20 @@ function handleItemClick(item: MenuItem) {
           >
             {{ subtitle }}
           </p>
+        </div>
+
+        <div class="h-px bg-slate-100 dark:bg-slate-800" />
+
+        <div
+          v-if="showCurrency"
+          class="py-3"
+          @click.stop
+        >
+          <p class="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400 dark:text-slate-500">
+            <AppLucideIcon name="payments" :size="14" class="text-slate-400" />
+            Currency
+          </p>
+          <CurrencySelector class="mt-2 w-full min-w-0" />
         </div>
 
         <div class="h-px bg-slate-100 dark:bg-slate-800" />

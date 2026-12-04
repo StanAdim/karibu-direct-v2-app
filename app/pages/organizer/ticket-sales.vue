@@ -1,81 +1,117 @@
 <script setup lang="ts">
+import { useDebounceFn } from '@vueuse/core'
+import { format } from 'date-fns'
+import { formatMoney } from '~/utils/money'
+import { downloadCsv } from '~/utils/csvExport'
+
 definePageMeta({
   layout: 'organizer',
   middleware: 'organizer'
 })
 
-type TicketMetric = {
-  id: string
-  label: string
-  value: string
-  helper: string
-  trend?: string
-}
+const notifications = useNotifications()
+const store = useOrganizerFinanceStore()
 
-type TicketFilterOption = {
-  label: string
-  value: string
-}
+const searchQuery = ref('')
+const rangePreset = ref<'7' | '30' | '90'>('30')
+const selectedEvent = ref('all')
+const selectedTicketType = ref('all')
+const page = ref(1)
+const perPage = 10
 
-type TicketTransaction = {
-  id: string
-  date: string
-  time: string
-  customer: string
-  email: string
-  initials: string
-  ticketType: string
-  method: string
-  price: string
-}
-
-const metrics = ref<TicketMetric[]>([
-  {
-    id: 'gross',
-    label: 'Gross Revenue',
-    value: '$48,290.00',
-    helper: 'Before fees & refunds',
-    trend: '+12.4%'
-  },
-  {
-    id: 'net',
-    label: 'Net Revenue',
-    value: '$41,540.00',
-    helper: 'After fees & refunds',
-    trend: '+8.2%'
-  },
-  {
-    id: 'sold',
-    label: 'Tickets Sold',
-    value: '1,428',
-    helper: 'Target: 2,000'
+const rangeModel = computed({
+  get: () => rangePreset.value,
+  set: (value: string | null) => {
+    rangePreset.value = value === '7' || value === '90' ? value : '30'
   }
+})
+const eventModel = computed({
+  get: () => selectedEvent.value,
+  set: (value: string | null) => {
+    selectedEvent.value = value || 'all'
+  }
+})
+const ticketModel = computed({
+  get: () => selectedTicketType.value,
+  set: (value: string | null) => {
+    selectedTicketType.value = value || 'all'
+  }
+})
+
+const rangeOptions = [
+  { label: 'Last 7 days', value: '7' },
+  { label: 'Last 30 days', value: '30' },
+  { label: 'Last 90 days', value: '90' }
+]
+
+const finances = computed(() => store.finances)
+const summary = computed(() => finances.value?.summary)
+const currency = computed(() => summary.value?.currency || 'TZS')
+
+const eventOptions = computed(() => [
+  { label: 'All events', value: 'all' },
+  ...(finances.value?.events || []).map(e => ({ label: e.title, value: e.id }))
 ])
 
-const dateRanges: TicketFilterOption[] = [
-  { label: 'Last 30 Days', value: '30d' },
-  { label: 'Last 7 Days', value: '7d' },
-  { label: 'This Month', value: 'month' }
-]
+const ticketOptions = computed(() => [
+  { label: 'All ticket types', value: 'all' },
+  ...(finances.value?.ticket_types || []).map(t => ({ label: t.name, value: t.id }))
+])
 
-const eventFilters: TicketFilterOption[] = [
-  { label: 'All Events', value: 'all' },
-  { label: 'Neon Pulse: Underground Techno Night', value: 'neon-pulse' },
-  { label: 'Digital Horizon Summit 2025', value: 'digital-horizon' }
-]
+async function load() {
+  await store.fetchFinances({
+    page: page.value,
+    size: perPage,
+    tx_type: 'SALE',
+    search: searchQuery.value || undefined,
+    days: Number(rangePreset.value),
+    event_id: selectedEvent.value,
+    ticket_type_id: selectedTicketType.value
+  })
+}
 
-const ticketTypeFilters: TicketFilterOption[] = [
-  { label: 'All Ticket Types', value: 'all' },
-  { label: 'VIP Access', value: 'vip' },
-  { label: 'General Admission', value: 'general' },
-  { label: 'Early Bird', value: 'early-bird' }
-]
+watch([rangePreset, selectedEvent, selectedTicketType], () => {
+  page.value = 1
+  void load()
+})
 
-const notifications = useNotifications()
+watch(page, () => {
+  void load()
+})
 
-const selectedDateRange = ref(dateRanges[0].value)
-const selectedEventFilter = ref(eventFilters[0].value)
-const selectedTicketTypeFilter = ref(ticketTypeFilters[0].value)
+watch(searchQuery, useDebounceFn(() => {
+  page.value = 1
+  void load()
+}, 350))
+
+onMounted(() => {
+  void load()
+})
+
+const lastPage = computed(() => Math.max(1, Math.ceil((finances.value?.total ?? 0) / perPage)))
+const showingFrom = computed(() => {
+  const total = finances.value?.total ?? 0
+  if (!total) return 0
+  return (page.value - 1) * perPage + 1
+})
+const showingTo = computed(() => Math.min(page.value * perPage, finances.value?.total ?? 0))
+
+const revenueSeries = computed(() =>
+  (summary.value?.series || []).map(p => ({ date: p.date, value: p.revenue }))
+)
+
+function formatTxDate(iso: string): { date: string, time: string } {
+  try {
+    const d = new Date(iso)
+    return {
+      date: format(d, 'MMM d, yyyy'),
+      time: format(d, 'h:mm a')
+    }
+  }
+  catch {
+    return { date: iso, time: '' }
+  }
+}
 
 function copyText(value: string, label: string): void {
   void navigator.clipboard.writeText(value).then(
@@ -84,264 +120,291 @@ function copyText(value: string, label: string): void {
   )
 }
 
-const transactions = ref<TicketTransaction[]>([
-  {
-    id: '1',
-    date: 'Oct 24, 2024',
-    time: '14:22 PM',
-    customer: 'Jameson Dunhill',
-    email: 'j.dunhill@example.com',
-    initials: 'JD',
-    ticketType: 'VIP Access',
-    method: 'Card (•••• 4421)',
-    price: '$250.00'
-  },
-  {
-    id: '2',
-    date: 'Oct 24, 2024',
-    time: '13:05 PM',
-    customer: 'Mila Kunis',
-    email: 'mila.k@work.co',
-    initials: 'MK',
-    ticketType: 'Gen. Admission',
-    method: 'Mobile Money',
-    price: '$85.00'
-  },
-  {
-    id: '3',
-    date: 'Oct 23, 2024',
-    time: '18:45 PM',
-    customer: 'Robert Watson',
-    email: 'robert.wd@domain.com',
-    initials: 'RW',
-    ticketType: 'Early Bird',
-    method: 'Card (•••• 0019)',
-    price: '$65.00'
-  },
-  {
-    id: '4',
-    date: 'Oct 23, 2024',
-    time: '09:12 AM',
-    customer: 'Sarah Lo',
-    email: 's.lo@studio.io',
-    initials: 'SL',
-    ticketType: 'VIP Access',
-    method: 'Mobile Money',
-    price: '$250.00'
-  }
-])
+function exportCsv() {
+  const rows = finances.value?.transactions ?? []
+  downloadCsv(
+    `ticket-sales-${format(new Date(), 'yyyy-MM-dd')}.csv`,
+    ['Reference', 'Event', 'Customer', 'Email', 'Ticket type', 'Method', 'Date', 'Amount', 'Status'],
+    rows.map(t => [
+      t.id,
+      t.event_title || t.entity,
+      t.customer,
+      t.customer_email || '',
+      t.ticket_type || '',
+      t.method || '',
+      t.date,
+      t.amount,
+      t.status
+    ])
+  )
+  notifications.success('CSV of the current page started downloading.')
+}
+
+function ticketBadgeClass(name: string): string {
+  const n = name.toLowerCase()
+  if (n.includes('vip')) return 'bg-fuchsia-100 text-fuchsia-800 dark:bg-fuchsia-950/40 dark:text-fuchsia-200'
+  if (n.includes('early')) return 'bg-primary-500/15 text-primary-800 dark:text-primary-200'
+  return 'bg-sky-50 text-sky-800 dark:bg-sky-950/40 dark:text-sky-200'
+}
 </script>
 
 <template>
-  <div class="space-y-8">
-    <!-- Header -->
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <h1 class="text-2xl md:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-          Ticket Sales
-        </h1>
-        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          Real-time revenue and transaction overview across your events.
-        </p>
-      </div>
-
-      <div class="flex items-center gap-2 sm:gap-3">
-        <AppButton
-          color="neutral"
-          size="sm"
-          icon="file_download"
-        >
-          Export Report
-        </AppButton>
-        <AppButton
-          size="sm"
-          icon="add"
-        >
-          New Transaction
-        </AppButton>
-      </div>
-    </div>
-
-    <!-- Metrics -->
-    <section class="grid grid-cols-1 gap-5 md:grid-cols-3">
-      <article
-        v-for="metric in metrics"
-        :key="metric.id"
-        class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800"
-      >
-        <div class="flex items-start justify-between gap-3">
-          <div>
-            <p class="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
-              {{ metric.label }}
-            </p>
-            <p class="mt-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-              {{ metric.value }}
-            </p>
-          </div>
-          <div
-            v-if="metric.trend"
-            class="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-300"
-          >
-            <AppLucideIcon name="trending_up" class="mr-0.5 text-[14px]" />
-            {{ metric.trend }}
-          </div>
-        </div>
-        <p class="mt-3 text-xs text-slate-400">
-          {{ metric.helper }}
-        </p>
-      </article>
-    </section>
-
-    <!-- Filters -->
-    <section class="rounded-2xl bg-slate-50 p-4 shadow-sm ring-1 ring-slate-100 dark:bg-slate-900/60 dark:ring-slate-800">
-      <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div class="flex flex-1 flex-wrap items-center gap-3">
-          <div class="inline-flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 dark:bg-slate-950 dark:text-slate-100 dark:ring-slate-800">
-            <AppLucideIcon name="calendar_today" class="text-sm text-slate-400" />
-            <select
-              v-model="selectedDateRange"
-              class="border-0 bg-transparent p-0 text-xs font-semibold text-slate-700 focus:ring-0 dark:text-slate-100"
-            >
-              <option
-                v-for="option in dateRanges"
-                :key="option.value"
-                :value="option.value"
-              >
-                {{ option.label }}
-              </option>
-            </select>
-          </div>
-
-          <div class="inline-flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 dark:bg-slate-950 dark:text-slate-100 dark:ring-slate-800">
-            <AppLucideIcon name="event" class="text-sm text-slate-400" />
-            <select
-              v-model="selectedEventFilter"
-              class="border-0 bg-transparent p-0 text-xs font-semibold text-slate-700 focus:ring-0 dark:text-slate-100"
-            >
-              <option
-                v-for="option in eventFilters"
-                :key="option.value"
-                :value="option.value"
-              >
-                {{ option.label }}
-              </option>
-            </select>
-          </div>
-
-          <div class="inline-flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 dark:bg-slate-950 dark:text-slate-100 dark:ring-slate-800">
-            <AppLucideIcon name="confirmation_number" class="text-sm text-slate-400" />
-            <select
-              v-model="selectedTicketTypeFilter"
-              class="border-0 bg-transparent p-0 text-xs font-semibold text-slate-700 focus:ring-0 dark:text-slate-100"
-            >
-              <option
-                v-for="option in ticketTypeFilters"
-                :key="option.value"
-                :value="option.value"
-              >
-                {{ option.label }}
-              </option>
-            </select>
-          </div>
-        </div>
-
+  <div class="space-y-6 pb-6">
+    <OrganizerWorkspaceHeader
+      eyebrow="Sales"
+      title="Ticket sales"
+      description="Live ticket payments across your events. Filter by window, event, or ticket type."
+    >
+      <template #actions>
         <AppButton
           color="neutral"
           size="sm"
           icon="refresh"
+          :disabled="store.financesLoading"
+          @click="load"
         >
           Refresh
         </AppButton>
-      </div>
+        <AppButton
+          size="sm"
+          icon="file_download"
+          @click="exportCsv"
+        >
+          Export CSV
+        </AppButton>
+      </template>
+    </OrganizerWorkspaceHeader>
+
+    <div
+      v-if="store.financesError"
+      class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/35 dark:text-red-100"
+    >
+      {{ store.financesError }}
+    </div>
+
+    <section class="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <OrganizerMetricCard
+        label="Gross revenue"
+        icon="monetization_on"
+        :value="store.financesLoading && !summary ? '—' : formatMoney(summary?.total_revenue ?? 0, currency)"
+        helper="Successful captures in this window"
+        :loading="store.financesLoading && !summary"
+      />
+      <OrganizerMetricCard
+        label="Net after fees"
+        icon="account_balance"
+        :value="store.financesLoading && !summary ? '—' : formatMoney(summary?.net_revenue ?? 0, currency)"
+        :helper="`${formatMoney(summary?.platform_fees ?? 0, currency)} platform fees`"
+        :loading="store.financesLoading && !summary"
+      />
+      <OrganizerMetricCard
+        label="Tickets sold"
+        icon="confirmation_number"
+        :value="store.financesLoading && !summary ? '—' : (summary?.tickets_sold ?? 0).toLocaleString()"
+        :helper="`${summary?.failed_count ?? 0} failed payments`"
+        :loading="store.financesLoading && !summary"
+      />
     </section>
 
-    <!-- Recent Transactions -->
-    <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
-      <div class="flex items-center justify-between border-b border-slate-100 px-4 py-4 sm:px-6 dark:border-slate-800">
-        <div>
-          <h2 class="text-base font-semibold text-slate-900 dark:text-white">
-            Recent Transactions
-          </h2>
-          <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-            Detailed log of incoming funds for your events.
-          </p>
-        </div>
-        <p class="hidden text-xs text-slate-400 sm:block">
-          Displaying {{ transactions.length }} records
+    <section class="grid grid-cols-1 gap-5 lg:grid-cols-3">
+      <OrganizerAnalyticsChart
+        class="lg:col-span-2"
+        title="Revenue trend"
+        subtitle="Successful ticket payments in the selected window"
+        :series="revenueSeries"
+      />
+      <article class="rounded-xl border border-primary-500/10 bg-white p-4 shadow-sm dark:bg-slate-900">
+        <h2 class="text-sm font-bold text-slate-900 dark:text-white">
+          By ticket type
+        </h2>
+        <p class="mt-1 text-xs text-slate-500">
+          Registrations in this window
         </p>
+        <ul
+          v-if="(finances?.ticket_types || []).length"
+          class="mt-4 space-y-3"
+        >
+          <li
+            v-for="slice in finances?.ticket_types"
+            :key="slice.id"
+            class="flex items-center justify-between gap-3 text-sm"
+          >
+            <span class="truncate font-medium text-slate-700 dark:text-slate-200">
+              {{ slice.name }}
+            </span>
+            <span class="shrink-0 font-semibold text-slate-900 dark:text-white">
+              {{ slice.tickets.toLocaleString() }}
+            </span>
+          </li>
+        </ul>
+        <p
+          v-else
+          class="mt-6 text-sm text-slate-500"
+        >
+          No ticket mix yet.
+        </p>
+      </article>
+    </section>
+
+    <section class="rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div class="flex flex-col gap-3 border-b border-slate-100 px-4 py-4 sm:px-6 dark:border-slate-800">
+        <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900 dark:text-white">
+              Transactions
+            </h2>
+            <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+              Incoming ticket payments only.
+            </p>
+          </div>
+          <div class="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 lg:max-w-3xl">
+            <AppSearchInput
+              v-model="searchQuery"
+              class="min-w-[12rem] flex-1"
+              placeholder="Search customer, event, or reference"
+            />
+            <AppSingleSelect
+              v-model="rangeModel"
+              class="min-w-[10rem]"
+              hide-label
+              label="Range"
+              :options="rangeOptions"
+              :show-selected-chip="false"
+            />
+            <AppSingleSelect
+              v-model="eventModel"
+              class="min-w-[12rem]"
+              hide-label
+              label="Event"
+              :options="eventOptions"
+              :show-selected-chip="false"
+            />
+            <AppSingleSelect
+              v-model="ticketModel"
+              class="min-w-[12rem]"
+              hide-label
+              label="Ticket type"
+              :options="ticketOptions"
+              :show-selected-chip="false"
+            />
+          </div>
+        </div>
       </div>
 
       <div class="overflow-x-auto">
         <table class="min-w-full text-left text-sm">
-          <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:bg-slate-900 dark:text-slate-400">
+          <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:bg-slate-800/80 dark:text-slate-400">
             <tr>
               <th class="px-4 py-3 sm:px-6">
-                Date &amp; Time
+                Date
               </th>
               <th class="px-4 py-3 sm:px-6">
                 Customer
               </th>
               <th class="px-4 py-3 sm:px-6">
-                Ticket Type
+                Event
+              </th>
+              <th class="px-4 py-3 sm:px-6">
+                Ticket
               </th>
               <th class="px-4 py-3 sm:px-6">
                 Method
               </th>
               <th class="px-4 py-3 text-right sm:px-6">
-                Price
+                Amount
               </th>
               <th class="px-4 py-3 text-right sm:px-6">
                 Action
               </th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-slate-100 bg-white text-xs sm:text-sm dark:divide-slate-800 dark:bg-slate-900">
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tr v-if="store.financesLoading && !finances?.transactions.length">
+              <td
+                colspan="7"
+                class="px-4 py-10"
+              >
+                <LoadingState text="Loading ticket sales..." />
+              </td>
+            </tr>
+            <tr v-else-if="!finances?.transactions.length">
+              <td
+                colspan="7"
+                class="px-4 py-10"
+              >
+                <EmptyState
+                  icon="i-lucide-ticket"
+                  title="No ticket sales yet"
+                  description="Completed checkouts for your events will appear here."
+                >
+                  <template #actions>
+                    <AppButton
+                      to="/organizer/events"
+                      size="sm"
+                    >
+                      Open events
+                    </AppButton>
+                  </template>
+                </EmptyState>
+              </td>
+            </tr>
             <tr
-              v-for="tx in transactions"
-              :key="tx.id"
+              v-for="tx in finances?.transactions || []"
+              v-else
+              :key="tx.payment_id"
               class="hover:bg-slate-50 dark:hover:bg-slate-800/60"
             >
-              <td class="whitespace-nowrap px-4 py-3 align-middle text-slate-700 sm:px-6 dark:text-slate-200">
-                <div class="flex flex-col">
-                  <span class="font-medium">
-                    {{ tx.date }}
-                  </span>
-                  <span class="text-[11px] text-slate-400">
-                    {{ tx.time }}
-                  </span>
-                </div>
+              <td class="whitespace-nowrap px-4 py-3 sm:px-6">
+                <p class="font-medium text-slate-800 dark:text-slate-100">
+                  {{ formatTxDate(tx.date).date }}
+                </p>
+                <p class="text-[11px] text-slate-400">
+                  {{ formatTxDate(tx.date).time }}
+                </p>
               </td>
-              <td class="px-4 py-3 align-middle sm:px-6">
+              <td class="px-4 py-3 sm:px-6">
                 <div class="flex items-center gap-3">
                   <div class="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-100">
-                    {{ tx.initials }}
+                    {{ tx.entity_initials }}
                   </div>
-                  <div>
-                    <p class="font-medium text-slate-900 dark:text-white">
+                  <div class="min-w-0">
+                    <p class="truncate font-medium text-slate-900 dark:text-white">
                       {{ tx.customer }}
                     </p>
-                    <p class="text-[11px] text-slate-400">
-                      {{ tx.email }}
+                    <p class="truncate text-[11px] text-slate-400">
+                      {{ tx.customer_email || tx.id }}
                     </p>
                   </div>
                 </div>
               </td>
-              <td class="px-4 py-3 align-middle text-slate-700 sm:px-6 dark:text-slate-200">
-                <span class="inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700 dark:bg-blue-900/40 dark:text-blue-200">
-                  {{ tx.ticketType }}
+              <td class="max-w-[180px] truncate px-4 py-3 text-slate-600 sm:px-6 dark:text-slate-300">
+                {{ tx.event_title || tx.entity }}
+              </td>
+              <td class="px-4 py-3 sm:px-6">
+                <span
+                  v-if="tx.ticket_type"
+                  class="inline-flex max-w-[140px] truncate rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                  :class="ticketBadgeClass(tx.ticket_type)"
+                >
+                  {{ tx.ticket_type }}
                 </span>
+                <span
+                  v-else
+                  class="text-slate-400"
+                >—</span>
               </td>
-              <td class="px-4 py-3 align-middle text-slate-600 sm:px-6 dark:text-slate-300">
-                {{ tx.method }}
+              <td class="px-4 py-3 capitalize text-slate-600 sm:px-6 dark:text-slate-300">
+                {{ tx.method || '—' }}
               </td>
-              <td class="px-4 py-3 text-right align-middle font-semibold text-slate-900 sm:px-6 dark:text-white">
-                {{ tx.price }}
+              <td class="px-4 py-3 text-right font-semibold text-slate-900 sm:px-6 dark:text-white">
+                {{ formatMoney(tx.amount, tx.currency) }}
               </td>
-              <td class="px-4 py-3 text-right align-middle sm:px-6">
+              <td class="px-4 py-3 text-right sm:px-6">
                 <TableRowActions
                   :actions="[
-                    { label: 'Copy email', icon: 'i-lucide-copy', onSelect: () => copyText(tx.email, 'Email') },
-                    { label: 'Copy transaction ID', icon: 'i-lucide-hash', onSelect: () => copyText(tx.id, 'Transaction ID') }
+                    { label: 'Copy email', icon: 'i-lucide-copy', disabled: !tx.customer_email, onSelect: () => copyText(tx.customer_email || '', 'Email') },
+                    { label: 'Copy reference', icon: 'i-lucide-hash', onSelect: () => copyText(tx.id, 'Reference') },
+                    { label: 'Open event', icon: 'i-lucide-calendar', to: tx.event_id ? `/organizer/events/${tx.event_id}` : undefined, disabled: !tx.event_id }
                   ]"
                 />
               </td>
@@ -350,27 +413,17 @@ const transactions = ref<TicketTransaction[]>([
         </table>
       </div>
 
-      <div class="flex flex-col items-center justify-between gap-3 border-t border-slate-100 px-4 py-3 text-xs text-slate-500 sm:flex-row sm:px-6 dark:border-slate-800 dark:text-slate-400">
-        <p>Showing {{ transactions.length }} of {{ transactions.length }} results</p>
-        <div class="inline-flex items-center gap-1 rounded-full bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-500 dark:bg-slate-900 dark:text-slate-400">
-          <button
-            type="button"
-            class="rounded-full px-2 py-0.5 hover:bg-white dark:hover:bg-slate-800"
-          >
-            ‹ Previous
-          </button>
-          <span class="mx-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-primary-500 text-white">
-            1
-          </span>
-          <button
-            type="button"
-            class="rounded-full px-2 py-0.5 hover:bg-white dark:hover:bg-slate-800"
-          >
-            Next ›
-          </button>
-        </div>
+      <div class="border-t border-slate-100 px-4 py-3 sm:px-6 dark:border-slate-800">
+        <AdminPagination
+          :page="page"
+          :last-page="lastPage"
+          :from="showingFrom"
+          :to="showingTo"
+          :total="finances?.total ?? 0"
+          noun="sales"
+          @page-change="page = $event"
+        />
       </div>
     </section>
   </div>
 </template>
-

@@ -67,7 +67,8 @@ function emptyPlan(): SubscriptionPlan {
     currency: 'USD',
     transaction_fee_percent: 3.5,
     transaction_fee_flat: 0,
-    entitlements
+    entitlements,
+    trial_enabled: true
   }
 }
 
@@ -149,6 +150,15 @@ async function setStatus(id: string, status: string) {
   await store.patchOrganizer(id, { status })
   await store.fetchOrganizerSubscriptions({ page: orgPage.value, size: 12, search: orgSearch.value, status: orgStatus.value })
   notifications.success({ title: `Marked ${status}` })
+}
+
+async function trialAction(id: string, action: 'grant' | 'extend' | 'revoke' | 'terminate') {
+  await store.adminTrialAction(
+    action === 'extend' ? { action, extend_days: 14 } : { action, override_eligibility: true },
+    id
+  )
+  await store.fetchOrganizerSubscriptions({ page: orgPage.value, size: 12, search: orgSearch.value, status: orgStatus.value })
+  notifications.success({ title: `Trial ${action}` })
 }
 
 function featureOn(plan: SubscriptionPlan, key: string) {
@@ -309,7 +319,7 @@ function toggleFeature(key: string) {
             All statuses
           </option>
           <option
-            v-for="status in ['active', 'past_due', 'suspended', 'expired', 'cancelled', 'pending']"
+            v-for="status in ['active', 'trialing', 'past_due', 'suspended', 'expired', 'cancelled', 'pending']"
             :key="status"
             :value="status"
           >
@@ -355,27 +365,65 @@ function toggleFeature(key: string) {
               </td>
               <td class="px-4 py-3 capitalize">
                 {{ row.status.replace('_', ' ') }}
+                <span
+                  v-if="row.is_trial"
+                  class="ml-1 text-[10px] font-bold uppercase text-primary-600"
+                >trial · {{ row.trial_days_remaining }}d</span>
               </td>
               <td class="px-4 py-3 text-xs text-slate-500">
                 {{ new Date(row.current_period_end).toLocaleDateString() }}
               </td>
               <td class="px-4 py-3 text-right">
-                <button
-                  v-if="row.status !== 'suspended'"
-                  class="text-xs font-bold text-rose-600"
-                  type="button"
-                  @click="setStatus(row.id, 'suspended')"
-                >
-                  Suspend
-                </button>
-                <button
-                  v-else
-                  class="text-xs font-bold text-emerald-600"
-                  type="button"
-                  @click="setStatus(row.id, 'active')"
-                >
-                  Restore
-                </button>
+                <div class="flex flex-wrap justify-end gap-2">
+                  <button
+                    v-if="!row.is_trial"
+                    class="text-xs font-bold text-primary-600"
+                    type="button"
+                    @click="trialAction(row.id, 'grant')"
+                  >
+                    Grant trial
+                  </button>
+                  <button
+                    v-if="row.is_trial"
+                    class="text-xs font-bold text-primary-600"
+                    type="button"
+                    @click="trialAction(row.id, 'extend')"
+                  >
+                    Extend 14d
+                  </button>
+                  <button
+                    v-if="row.is_trial"
+                    class="text-xs font-bold text-amber-600"
+                    type="button"
+                    @click="trialAction(row.id, 'revoke')"
+                  >
+                    Revoke
+                  </button>
+                  <button
+                    v-if="row.is_trial"
+                    class="text-xs font-bold text-rose-600"
+                    type="button"
+                    @click="trialAction(row.id, 'terminate')"
+                  >
+                    End trial
+                  </button>
+                  <button
+                    v-if="row.status !== 'suspended'"
+                    class="text-xs font-bold text-rose-600"
+                    type="button"
+                    @click="setStatus(row.id, 'suspended')"
+                  >
+                    Suspend
+                  </button>
+                  <button
+                    v-else
+                    class="text-xs font-bold text-emerald-600"
+                    type="button"
+                    @click="setStatus(row.id, 'active')"
+                  >
+                    Restore
+                  </button>
+                </div>
               </td>
             </tr>
           </tbody>
@@ -466,6 +514,39 @@ function toggleFeature(key: string) {
               type="checkbox"
             >
             Public
+          </label>
+          <label class="flex items-center gap-2 text-sm font-semibold">
+            <input
+              v-model="editingPlan.trial_enabled"
+              type="checkbox"
+            >
+            Trial eligible
+          </label>
+          <label class="text-sm">
+            Trial duration (optional)
+            <input
+              v-model.number="editingPlan.trial_duration_value"
+              class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"
+              type="number"
+              min="1"
+            >
+          </label>
+          <label class="text-sm">
+            Trial unit
+            <select
+              v-model="editingPlan.trial_duration_unit"
+              class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"
+            >
+              <option :value="null">
+                Use platform default
+              </option>
+              <option value="days">
+                Days
+              </option>
+              <option value="months">
+                Months
+              </option>
+            </select>
           </label>
         </div>
         <div class="mt-4 grid gap-2 sm:grid-cols-2">

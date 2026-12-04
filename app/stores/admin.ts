@@ -13,9 +13,9 @@ import { useApi } from '~/composables/useApi'
 import { unwrapResource } from '~/utils/unwrapApiResource'
 
 const emptyOverview = (): AdminOverview => ({
-  currency: 'USD',
+  currency: 'TZS',
   total_revenue: 0,
-  total_revenue_display: '$0.00',
+  total_revenue_display: 'TSh 0',
   revenue_trend_percent: null,
   active_users: 0,
   users_active_hint: '',

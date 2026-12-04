@@ -158,6 +158,7 @@ export interface SubscriptionMonetizationSettings {
   grace_days: number
   usage_warning_percent: number
   auto_assign_default_plan: boolean
+  trial?: import('./subscription').TrialSettings
 }
 
 export interface PlatformSettings {

@@ -1,5 +1,6 @@
 export * from './user'
 export * from './accountProfile'
+export * from './currency'
 export * from './auth'
 export * from './api'
 export * from './event'

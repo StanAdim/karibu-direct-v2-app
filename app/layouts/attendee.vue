@@ -70,7 +70,7 @@ const mainNavItems = computed(() => {
 })
 
 onMounted(() => {
-  if (import.meta.client && authStore.user?.primary_role?.name !== 'Organizer') {
+  if (import.meta.client && authStore.isAuthenticated && authStore.user?.primary_role?.name !== 'Organizer') {
     void organizerApplicationStore.fetchMine().catch(() => {})
   }
 })

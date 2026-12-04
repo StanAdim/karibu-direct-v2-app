@@ -1,5 +1,7 @@
 export type BillingCycle = 'monthly' | 'annual'
 
+export type TrialStatus = 'none' | 'pending' | 'active' | 'expired' | 'converted' | 'cancelled'
+
 export type SubscriptionStatus =
   | 'pending'
   | 'trialing'
@@ -45,6 +47,10 @@ export interface SubscriptionPlan {
   transaction_fee_percent: number
   transaction_fee_flat: number
   entitlements: PlanEntitlements
+  trial_enabled: boolean
+  trial_duration_unit?: 'days' | 'months' | null
+  trial_duration_value?: number | null
+  trial_entitlements?: PlanEntitlements | null
 }
 
 export interface SubscriptionAddOn {
@@ -117,6 +123,26 @@ export interface OrganizerSubscription {
   usage: UsageMetric[]
   access_granted: boolean
   notes?: string | null
+  trial_status: TrialStatus | string
+  trial_started_at?: string | null
+  trial_ends_at?: string | null
+  trial_converted_at?: string | null
+  trial_days_remaining?: number | null
+  is_trial: boolean
+}
+
+export interface TrialSettings {
+  enabled: boolean
+  auto_activate: boolean
+  duration_unit: 'days' | 'months'
+  duration_value: number
+  eligible_plan_slugs: string[]
+  one_trial_per_organizer: boolean
+  one_trial_per_organization: boolean
+  notify_days_before: number[]
+  expire_policy: 'expire' | 'downgrade_to_default'
+  fallback_plan_slug: string
+  entitlements?: PlanEntitlements | null
 }
 
 export interface BillingCatalog {
@@ -124,6 +150,7 @@ export interface BillingCatalog {
   limits: LimitCatalogItem[]
   plans: SubscriptionPlan[]
   add_ons: SubscriptionAddOn[]
+  trial?: TrialSettings | null
 }
 
 export interface SubscriptionCheckout {
@@ -146,4 +173,9 @@ export interface OrganizerBillingWorkspace {
   entitlements: PlanEntitlements
   upgrade_suggested: boolean
   billing_href: string
+  trial_status?: string | null
+  trial_started_at?: string | null
+  trial_ends_at?: string | null
+  trial_days_remaining?: number | null
+  is_trial?: boolean
 }

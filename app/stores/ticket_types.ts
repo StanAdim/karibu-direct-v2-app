@@ -24,7 +24,7 @@ function asTicketType(raw: unknown): TicketType {
     name: String(r.name ?? ''),
     description: r.description ?? null,
     price: typeof r.price === 'number' ? r.price : Number(r.price ?? 0),
-    currency: String(r.currency ?? 'USD'),
+    currency: String(r.currency ?? 'TZS'),
     quantity: typeof r.quantity === 'number' ? r.quantity : Number(r.quantity ?? 0),
     sold_count: typeof r.sold_count === 'number' ? r.sold_count : Number(r.sold_count ?? 0),
     reserved_count: typeof r.reserved_count === 'number' ? r.reserved_count : undefined,

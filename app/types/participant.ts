@@ -12,6 +12,8 @@ export interface Participant {
   phone?: string
   ticket: ParticipantTicket
   status: ParticipantStatus
+  /** Present on workspace attendee lists spanning multiple events. */
+  event_title?: string
   registered_at: string
   checked_in_at?: string
   checked_out_at?: string
@@ -63,6 +65,10 @@ export interface Registration {
   user_name?: string | null
   user_email?: string | null
   event_title?: string | null
+  ticket_type_name?: string | null
+  attendee_name?: string | null
+  attendee_email?: string | null
+  attendee_phone?: string | null
 }
 
 export type OrganizerTicketTypeSource = {
@@ -165,9 +171,14 @@ export function participantFromOrganizerRegistration(
   reg: Registration,
   ticketTypesById?: Map<string, TicketType>
 ): Participant {
-  const tt = ticketTypesById?.get(reg.ticket_type_id) ?? stubEventTicketType(reg.ticket_type_id)
-  const { first_name, last_name } = splitFullName(reg.user_name)
-  const email = String(reg.user_email ?? '').trim() || 'unknown@attendee.local'
+  const sourceType = ticketTypesById?.get(reg.ticket_type_id) ?? stubEventTicketType(reg.ticket_type_id)
+  const tt = {
+    ...sourceType,
+    name: reg.ticket_type_name || sourceType.name
+  }
+  const { first_name, last_name } = splitFullName(reg.attendee_name || reg.user_name)
+  const email = String(reg.attendee_email || reg.user_email || '').trim() || 'unknown@attendee.local'
+  const price = Number(reg.total_amount ?? tt.price) || tt.price
 
   return {
     id: `${reg.id}-attendee`,
@@ -176,14 +187,16 @@ export function participantFromOrganizerRegistration(
     first_name: first_name || 'Guest',
     last_name,
     email,
+    phone: reg.attendee_phone || undefined,
+    event_title: reg.event_title || undefined,
     ticket: {
       id: reg.id,
-      ticket_type: tt,
+      ticket_type: { ...tt, price, currency: reg.currency || tt.currency },
       ticket_number: reg.ticket_number || reg.id,
       qr_code: reg.confirmation_code ?? '',
-      price: tt.price,
-      currency: tt.currency,
-      payment_status: mapApiRegistrationToPaymentStatus(reg, tt.price),
+      price,
+      currency: reg.currency || tt.currency,
+      payment_status: mapApiRegistrationToPaymentStatus(reg, price),
       purchased_at: reg.created_at,
     },
     status: mapApiRegistrationToParticipantStatus(reg),

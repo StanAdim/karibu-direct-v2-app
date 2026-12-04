@@ -16,6 +16,7 @@ const {
   loading,
   tableLoading,
   error,
+  upgradeHref,
   query,
   page,
   refresh,
@@ -246,9 +247,16 @@ const participationOptions = computed(() => [
 
     <div
       v-if="error"
-      class="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200"
+      class="flex flex-col gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200 sm:flex-row sm:items-center sm:justify-between"
     >
-      {{ error }}
+      <p>{{ error }}</p>
+      <NuxtLink
+        v-if="upgradeHref"
+        :to="upgradeHref"
+        class="inline-flex shrink-0 items-center justify-center rounded-xl bg-rose-800 px-4 py-2 text-sm font-bold text-white dark:bg-rose-200 dark:text-rose-950"
+      >
+        View plans
+      </NuxtLink>
     </div>
 
     <div

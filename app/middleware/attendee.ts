@@ -1,7 +1,7 @@
-export default defineNuxtRouteMiddleware(() => {
+export default defineNuxtRouteMiddleware((to) => {
   const authStore = useAuthStore()
   if (!authStore.isAuthenticated) {
-    return navigateTo('/auth/login', { replace: true })
+    return navigateTo(loginUrlWithRedirect(to.fullPath), { replace: true })
   }
 
   const primaryRole = authStore.user?.primary_role?.name

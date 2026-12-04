@@ -34,7 +34,9 @@ export function useAuth(): UseAuthReturn {
     try {
       const result = await authStore.login(credentials)
       const router = useRouter()
-      await router.replace(result.redirectPath)
+      const route = useRoute()
+      const next = safeInternalPath(route.query.redirect) || result.redirectPath
+      await router.replace(next)
       notifications.success({
         title: 'Login successful',
         description: 'You have been signed in successfully.'
@@ -58,7 +60,12 @@ export function useAuth(): UseAuthReturn {
         description: 'Your account has been created successfully. Please log in to continue.'
       })
 
-      await navigateTo('/auth/login')
+      const route = useRoute()
+      const redirect = safeInternalPath(route.query.redirect)
+      await navigateTo({
+        path: '/auth/login',
+        query: redirect ? { redirect } : {},
+      })
     }
     catch (error: unknown) {
       notifications.error({

@@ -75,6 +75,21 @@ onMounted(() => void profileStore.fetchProfile())
     />
 
     <div class="space-y-6">
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+        <div class="flex items-center gap-3 px-6 py-4 border-b border-slate-100 dark:border-slate-800">
+          <AppLucideIcon name="payments" class="text-primary-500" />
+          <h3 class="text-lg font-semibold text-slate-900 dark:text-white">
+            Display currency
+          </h3>
+        </div>
+        <div class="p-6 space-y-3">
+          <p class="text-sm text-slate-500 dark:text-slate-400">
+            Prices are stored in Tanzanian Shilling (TZS). Choose how amounts appear on event pages. Checkout still charges the event settlement currency.
+          </p>
+          <CurrencySelector :compact="false" class="max-w-sm" />
+        </div>
+      </div>
+
       <!-- Notifications -->
       <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
         <div class="flex items-center gap-3 px-6 py-4 border-b border-slate-100 dark:border-slate-800">

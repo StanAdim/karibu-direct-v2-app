@@ -87,6 +87,7 @@ const navigationItems = computed(() => [
   { label: 'Audit log', icon: 'i-lucide-history', to: '/admin/activity', badge: 0 },
   { label: 'Roles', icon: 'i-lucide-shield-check', to: '/admin/roles', badge: 0 },
   { label: 'Master Data', icon: 'i-lucide-database', to: '/admin/master-data', badge: 0 },
+  { label: 'Currencies', icon: 'i-lucide-banknote', to: '/admin/currencies', badge: 0 },
   { label: 'Health', icon: 'i-lucide-activity', to: '/admin/health', badge: adminStore.settings?.maintenance_mode ? 1 : 0 },
   { label: 'System Settings', icon: 'i-lucide-settings', to: '/admin/settings', badge: 0 }
 ])

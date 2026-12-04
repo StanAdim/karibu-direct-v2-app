@@ -28,6 +28,11 @@ export interface Event {
   categories: string[]
   tags: string[]
   ticket_types: TicketType[]
+  settlement_currency?: string
+  /** Present on list/explore payloads (ticket types themselves are omitted there). */
+  min_ticket_price?: number | null
+  max_ticket_price?: number | null
+  ticket_currency?: string | null
   settings: EventSettings
   created_at: string
   updated_at: string
@@ -187,6 +192,7 @@ export interface EventCreateInput {
   /** Category ids returned by the categories API. */
   categories?: string[]
   tags?: string[]
+  settlement_currency?: string
 }
 
 export interface EventUpdateInput extends Partial<EventCreateInput> {

@@ -1,5 +1,21 @@
 import type { AnalyticsAudience, AnalyticsQuery, AnalyticsSnapshot, AnalyticsTable } from '~/types'
+import { normalizeFetchError } from '~/utils/normalizeFetchError'
 import { unwrapResource } from '~/utils/unwrapApiResource'
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    return value as Record<string, unknown>
+  }
+  return null
+}
+
+function subscriptionUpgradeHref(error: unknown): string | null {
+  const rec = asRecord(error)
+  const data = asRecord(rec?.data)
+  const details = asRecord(data?.details)
+  const href = details?.upgrade_href
+  return typeof href === 'string' && href.startsWith('/') ? href : null
+}
 
 function compactParams(query: AnalyticsQuery): Record<string, string | number> {
   const params: Record<string, string | number> = {}
@@ -21,6 +37,7 @@ export function useAnalyticsDashboard(audience: AnalyticsAudience) {
   const loading = ref(false)
   const tableLoading = ref(false)
   const error = ref<string | null>(null)
+  const upgradeHref = ref<string | null>(null)
   const query = reactive<AnalyticsQuery>({
     days: 90,
     group_by: 'day'
@@ -32,6 +49,7 @@ export function useAnalyticsDashboard(audience: AnalyticsAudience) {
   async function loadSnapshot(): Promise<void> {
     loading.value = true
     error.value = null
+    upgradeHref.value = null
     try {
       const raw = await api.get<AnalyticsSnapshot | { data: AnalyticsSnapshot }>(basePath, {
         params: compactParams(query),
@@ -41,7 +59,8 @@ export function useAnalyticsDashboard(audience: AnalyticsAudience) {
     }
     catch (err: unknown) {
       snapshot.value = null
-      error.value = err instanceof Error ? err.message : 'Unable to load analytics'
+      error.value = normalizeFetchError(err).message || 'Unable to load analytics'
+      upgradeHref.value = audience === 'organizer' ? subscriptionUpgradeHref(err) : null
     }
     finally {
       loading.value = false
@@ -112,6 +131,7 @@ export function useAnalyticsDashboard(audience: AnalyticsAudience) {
     loading,
     tableLoading,
     error,
+    upgradeHref,
     query,
     page,
     loadSnapshot,

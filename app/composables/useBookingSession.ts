@@ -11,6 +11,8 @@ export interface PersistedAttendeeSlot {
 export interface PersistedBookingState {
   quantities: Record<string, number>
   attendees: PersistedAttendeeSlot[]
+  idempotency_key?: string | null
+  pending_order_id?: string | null
   saved_at: number
 }
 
@@ -27,7 +29,11 @@ export function loadBookingSession(eventId: string): PersistedBookingState | nul
     if (!parsed || typeof parsed !== 'object') return null
     if (!parsed.quantities || typeof parsed.quantities !== 'object') return null
     if (!Array.isArray(parsed.attendees)) return null
-    return parsed
+    return {
+      ...parsed,
+      idempotency_key: typeof parsed.idempotency_key === 'string' ? parsed.idempotency_key : null,
+      pending_order_id: typeof parsed.pending_order_id === 'string' ? parsed.pending_order_id : null,
+    }
   }
   catch {
     return null

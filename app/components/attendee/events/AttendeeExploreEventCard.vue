@@ -37,7 +37,8 @@ const imageUrl = computed(() =>
   ),
 )
 
-const price = computed(() => getExploreEventPrice(props.event))
+const { formatFromSource } = useCurrency()
+const price = computed(() => getExploreEventPrice(props.event, formatFromSource))
 const availability = computed(() => ticketAvailabilitySummary(props.event))
 const locationLine = computed(() => getExploreLocationLine(props.event))
 const categories = computed(() => exploreCategoryLabels(props.event).slice(0, 3))

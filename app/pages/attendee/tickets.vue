@@ -143,17 +143,11 @@ function getVenueLine(ticket: Ticket): string {
   return [v.name, v.city].filter(Boolean).join(', ')
 }
 
+const { formatFromSource } = useCurrency()
+
 function formatPrice(ticket: Ticket): string {
   if (ticket.price === 0) return 'Free'
-  try {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: ticket.currency || 'TZS',
-    }).format(ticket.price)
-  }
-  catch {
-    return `${ticket.price.toLocaleString()} ${ticket.currency}`
-  }
+  return formatFromSource(ticket.price, ticket.currency || 'TZS')
 }
 
 onMounted(() => {

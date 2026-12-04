@@ -148,8 +148,9 @@ function randomIdempotencyKey(): string {
 }
 
 export interface SubmitBookingResult {
-  kind: 'free_done' | 'checkout_redirect'
+  kind: 'free_done' | 'checkout_redirect' | 'partial_checkout'
   orderId?: string
+  freeRegistered: number
 }
 
 export async function submitEventBooking(args: {
@@ -158,14 +159,15 @@ export async function submitEventBooking(args: {
   orderedTypes: TicketType[]
   quantities: Record<string, number>
   attendees: AttendeeSlotInput[]
+  idempotencyKey?: string
 }): Promise<SubmitBookingResult> {
-  const { api, event, orderedTypes, quantities, attendees } = args
+  const { api, event, orderedTypes, quantities, attendees, idempotencyKey } = args
   const lines = expandTicketLines(orderedTypes, quantities).filter(l => l.quantity > 0)
   if (lines.length === 0) {
     throw new Error('Select at least one ticket')
   }
 
-  const typesById = new Map(event.ticket_types.map(t => [t.id, t]))
+  const typesById = new Map((event.ticket_types ?? []).map(t => [t.id, t]))
 
   for (const line of lines) {
     const tt = typesById.get(line.ticket_type_id)
@@ -183,14 +185,16 @@ export async function submitEventBooking(args: {
   let attendeeIdx = 0
   const paidLinesAccum: typeof lines = []
   const paidAttendeesOrdered: AttendeeSlotInput[] = []
+  let freeRegistered = 0
 
   for (const line of lines) {
-    const tt = typesById.get(line.ticket_type_id)!
+    const tt = typesById.get(line.ticket_type_id)
+    if (!tt) throw new Error('Invalid ticket selection')
     const chunk = normalizedAttendees.slice(attendeeIdx, attendeeIdx + line.quantity)
     attendeeIdx += line.quantity
 
     if (Number(tt.price) <= 0) {
-      await api.post(`/events/${event.id}/register-free`, {
+      const raw = await api.post<unknown>(`/events/${event.id}/register-free`, {
         ticket_type_id: tt.id,
         attendees: chunk.map(a => ({
           attendee_name: a.attendee_name,
@@ -198,6 +202,9 @@ export async function submitEventBooking(args: {
           attendee_phone: a.attendee_phone,
         })),
       })
+      const body = unwrapResource<{ registrations?: unknown[] }>(raw)
+      const count = Array.isArray(body?.registrations) ? body.registrations.length : chunk.length
+      freeRegistered += count
     }
     else {
       paidLinesAccum.push(line)
@@ -206,22 +213,37 @@ export async function submitEventBooking(args: {
   }
 
   if (paidLinesAccum.length === 0) {
-    return { kind: 'free_done' }
+    return { kind: 'free_done', freeRegistered }
   }
 
-  const raw = await api.post(`/events/${event.id}/checkout`, {
-    items: paidLinesAccum.map(l => ({ ticket_type_id: l.ticket_type_id, quantity: l.quantity })),
-    attendees: paidAttendeesOrdered.map(a => ({
-      attendee_name: a.attendee_name,
-      attendee_email: a.attendee_email,
-      attendee_phone: a.attendee_phone,
-    })),
-    idempotency_key: randomIdempotencyKey(),
-  })
-  const body = unwrapResource<{ order?: { id: string } }>(raw)
-  const oid = body?.order?.id
-  if (!oid) throw new Error('Checkout did not return an order id')
-  return { kind: 'checkout_redirect', orderId: oid }
+  try {
+    const displayCurrency = useCurrencyStore().displayCurrency
+    const raw = await api.post<unknown>(`/events/${event.id}/checkout`, {
+      items: paidLinesAccum.map(l => ({ ticket_type_id: l.ticket_type_id, quantity: l.quantity })),
+      attendees: paidAttendeesOrdered.map(a => ({
+        attendee_name: a.attendee_name,
+        attendee_email: a.attendee_email,
+        attendee_phone: a.attendee_phone,
+      })),
+      idempotency_key: idempotencyKey || randomIdempotencyKey(),
+      display_currency: displayCurrency,
+    })
+    const body = unwrapResource<{ order?: { id: string } }>(raw)
+    const oid = body?.order?.id
+    if (!oid) throw new Error('Checkout did not return an order id')
+    return {
+      kind: freeRegistered > 0 ? 'partial_checkout' : 'checkout_redirect',
+      orderId: oid,
+      freeRegistered,
+    }
+  }
+  catch (error) {
+    if (freeRegistered > 0) {
+      const wrapped = error as Error & { freeRegistered?: number }
+      wrapped.freeRegistered = freeRegistered
+    }
+    throw error
+  }
 }
 
 export function useAttendeeEventBookingPrefill() {

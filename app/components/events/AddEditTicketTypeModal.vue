@@ -2,6 +2,7 @@
 import { computed, reactive, watch } from 'vue'
 import AppModal from '~/components/common/AppModal.vue'
 import AppButton from '~/components/ui/AppButton.vue'
+import AppSingleSelect from '~/components/common/AppSingleSelect.vue'
 import type { TicketType, TicketTypeStatus } from '~/types'
 import type { TicketTypeUpsertInput } from '~/stores/ticket_types'
 
@@ -50,6 +51,10 @@ const form = reactive<FormState>({
 const errors = reactive<Record<string, string>>({})
 
 const { options: ticketKinds } = useReferenceCatalog('ticket_kind')
+const currencyStore = useCurrencyStore()
+const currencyOptions = computed(() =>
+  currencyStore.currencies.map(c => ({ label: `${c.code} · ${c.name}`, value: c.code }))
+)
 
 const statusOptions: Array<{ value: TicketTypeStatus; label: string }> = [
   { value: 'available', label: 'Available' },
@@ -220,10 +225,10 @@ function cancel() {
             :error="errors.price"
           />
 
-          <AppInput
+          <AppSingleSelect
             v-model="form.currency"
-            label="Currency"
-            placeholder="TZS"
+            label="Settlement currency"
+            :options="currencyOptions.length ? currencyOptions : [{ label: 'TZS · Tanzanian Shilling', value: 'TZS' }]"
             :error="errors.currency"
           />
 

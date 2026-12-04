@@ -192,7 +192,7 @@ function toggleOpen() {
           <div
             v-if="open"
             ref="panelRef"
-            class="max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-xl dark:border-slate-700 dark:bg-slate-800"
+            class="app-single-select-panel max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-xl dark:border-slate-700 dark:bg-slate-800"
             role="listbox"
             :style="panelStyle"
           >
