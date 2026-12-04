@@ -53,6 +53,7 @@ const groups = computed(() => {
       items: pick([
         '/admin/analytics',
         '/admin/finances',
+        '/admin/subscriptions',
         '/admin/activity'
       ])
     },

@@ -32,6 +32,7 @@ watch(
       || path.startsWith('/admin/registrations')
       || path.startsWith('/admin/health')
       || path.startsWith('/admin/master-data')
+      || path.startsWith('/admin/subscriptions')
     if (!keepSearch) {
       adminHeaderSearch.value = ''
     }
@@ -81,6 +82,7 @@ const navigationItems = computed(() => [
   { label: 'Organizer Applications', icon: 'i-lucide-building-2', to: '/admin/organizer-applications', badge: adminStore.overview.pending_organizer_applications },
   { label: 'Analytics', icon: 'i-lucide-chart-line', to: '/admin/analytics', badge: 0 },
   { label: 'Finances', icon: 'i-lucide-wallet', to: '/admin/finances', badge: adminStore.overview.pending_payments },
+  { label: 'Subscriptions', icon: 'i-lucide-badge-dollar-sign', to: '/admin/subscriptions', badge: 0 },
   { label: 'Registrations', icon: 'i-lucide-ticket', to: '/admin/registrations', badge: 0 },
   { label: 'Audit log', icon: 'i-lucide-history', to: '/admin/activity', badge: 0 },
   { label: 'Roles', icon: 'i-lucide-shield-check', to: '/admin/roles', badge: 0 },

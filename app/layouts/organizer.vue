@@ -13,6 +13,26 @@ const { isSidebarOpen, toggleSidebar } = useHubSidebar('organizer')
 const isMobileSidebarOpen = ref(false)
 const searchQuery = ref('')
 const legalDialogKind = ref<'terms' | 'privacy' | null>(null)
+const billing = useSubscriptionStore()
+
+onMounted(() => {
+  void billing.fetchWorkspace()
+})
+
+const billingAlert = computed(() => {
+  const status = billing.workspace?.status
+  if (status === 'suspended') {
+    return 'Your subscription is suspended. Restore billing to keep publishing events.'
+  }
+  if (status === 'past_due' || status === 'expired') {
+    return 'Your subscription needs attention. Renew to keep full organizer access.'
+  }
+  const usage = billing.workspace?.usage?.find(item => item.warning)
+  if (usage) {
+    return `${usage.label} is at ${usage.percent}% of your plan. Upgrade before you hit the limit.`
+  }
+  return null
+})
 
 const navigationItems: OrganizerNavItem[] = [
   { id: 'overview', label: 'Overview', icon: 'i-lucide-layout-dashboard', to: '/organizer/dashboard' },
@@ -23,6 +43,7 @@ const navigationItems: OrganizerNavItem[] = [
   { id: 'analytics', label: 'Analytics', icon: 'i-lucide-chart-line', to: '/organizer/analytics' },
   { id: 'payouts', label: 'Payouts', icon: 'i-lucide-wallet', to: '/organizer/payouts' },
   { id: 'payments', label: 'Payments', icon: 'i-lucide-credit-card', to: '/organizer/payments' },
+  { id: 'billing', label: 'Billing', icon: 'i-lucide-badge-dollar-sign', to: '/organizer/billing' },
   { id: 'settings', label: 'Settings', icon: 'i-lucide-settings', to: '/organizer/settings' }
 ]
 
@@ -88,6 +109,7 @@ const pageTitle = computed(() => {
   if (route.path.startsWith('/organizer/organization')) return 'My account'
   if (route.path.startsWith('/organizer/settings')) return 'Settings'
   if (route.path.startsWith('/organizer/analytics')) return 'Analytics'
+  if (route.path.startsWith('/organizer/billing')) return 'Billing'
   if (route.path.startsWith('/organizer/payouts')) return 'Payouts'
   if (route.path.startsWith('/organizer/dashboard') || route.path === '/organizer') return 'Overview'
   const currentItem = navigationItems.find(item => isActiveRoute(activePathForItem(item)))
@@ -148,6 +170,13 @@ const pageTitle = computed(() => {
       </OrganizerHeader>
 
       <div class="p-4 lg:p-6 space-y-4 flex-1">
+        <NuxtLink
+          v-if="billingAlert"
+          to="/organizer/billing"
+          class="block rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/40 dark:text-amber-100"
+        >
+          {{ billingAlert }}
+        </NuxtLink>
         <slot />
       </div>
 

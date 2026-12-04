@@ -153,6 +153,13 @@ export interface EmailTemplateSetting {
   body: string
 }
 
+export interface SubscriptionMonetizationSettings {
+  default_plan_slug: string
+  grace_days: number
+  usage_warning_percent: number
+  auto_assign_default_plan: boolean
+}
+
 export interface PlatformSettings {
   platform_name: string
   support_email: string
@@ -161,6 +168,7 @@ export interface PlatformSettings {
   fee_percent: number
   fee_flat: number
   email_templates: EmailTemplateSetting[]
+  subscriptions?: SubscriptionMonetizationSettings
   updated_at?: string | null
   updated_by?: string | null
   updated_by_name?: string | null
