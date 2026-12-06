@@ -20,7 +20,7 @@ watch(
       if (!payload) continue
       try {
         next[ticket.id] = await QRCode.toDataURL(payload, {
-          errorCorrectionLevel: 'M',
+          errorCorrectionLevel: payload.length < 120 ? 'H' : 'M',
           margin: 2,
           width: 280,
         })
@@ -44,7 +44,7 @@ watch(
           {{ title || 'Tickets confirmed' }}
         </h2>
         <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">
-          {{ subtitle || 'These passes were issued after the server confirmed your registration or payment.' }}
+          {{ subtitle || 'Each QR is a signed pass. Staff verify it and check you in at the door.' }}
         </p>
       </div>
     </div>
@@ -68,6 +68,12 @@ watch(
           <p class="font-mono text-sm font-bold text-slate-900 dark:text-white break-all">
             {{ ticket.ticket_number }}
           </p>
+          <p
+            v-if="ticket.confirmation_code"
+            class="text-xs text-slate-500"
+          >
+            Confirmation {{ ticket.confirmation_code }}
+          </p>
           <p class="text-sm text-slate-600 dark:text-slate-400">
             {{ ticket.event?.title }}
           </p>
@@ -75,7 +81,7 @@ watch(
       </li>
     </ul>
 
-    <AppButton to="/attendee/tickets" color="primary" block icon="confirmation_number">
+    <AppButton to="/attendee/tickets" color="primary" block icon="i-lucide-ticket">
       View My Tickets
     </AppButton>
   </div>

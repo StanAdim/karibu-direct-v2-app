@@ -22,6 +22,8 @@ const selectedCheckIn = ref<'all' | 'checked_in' | 'not_checked_in'>('all')
 const page = ref(1)
 const perPage = 10
 const detailOpen = ref(false)
+const scanOpen = ref(false)
+const scanBusy = ref(false)
 const detailParticipant = ref<Participant | null>(null)
 const checkInBusyId = ref<string | null>(null)
 
@@ -183,6 +185,22 @@ async function copyEmail(email: string) {
   }
 }
 
+async function onScanConfirm(payload: { code: string, attendeeName: string | null }) {
+  scanBusy.value = true
+  try {
+    await registrationStore.checkIn({ qr_token: payload.code })
+    notifications.success(payload.attendeeName ? `${payload.attendeeName} checked in` : 'Checked in')
+    scanOpen.value = false
+    await load()
+  }
+  catch {
+    notifications.error('Check-in failed')
+  }
+  finally {
+    scanBusy.value = false
+  }
+}
+
 async function checkIn(p: Participant) {
   if (p.status === 'checked_in') {
     notifications.info('Already checked in')
@@ -238,6 +256,13 @@ function exportCsv() {
       description="Search, filter, and check in ticket holders across every event in this workspace."
     >
       <template #actions>
+        <AppButton
+          size="sm"
+          icon="qr_code_scanner"
+          @click="scanOpen = true"
+        >
+          Scan ticket
+        </AppButton>
         <AppButton
           color="neutral"
           size="sm"
@@ -573,5 +598,12 @@ function exportCsv() {
         </div>
       </div>
     </AppModal>
+
+    <TicketCheckInScanner
+      v-model="scanOpen"
+      :event-id="selectedEvent === 'all' ? undefined : selectedEvent"
+      :loading="scanBusy"
+      @confirm="onScanConfirm"
+    />
   </div>
 </template>

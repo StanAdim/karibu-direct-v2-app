@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { refDebounced } from '@vueuse/core'
-import type { Participant } from '~/types'
+import type { Participant, TicketScanConfirmation } from '~/types'
 import { getParticipantFullName, getStatusLabel } from '~/types'
 import AppButton from '~/components/ui/AppButton.vue'
 import AppAvatar from '~/components/common/AppAvatar.vue'
@@ -52,6 +52,8 @@ const detailOpen = computed({
   }
 })
 const checkInBusyId = ref<string | null>(null)
+const scanOpen = ref(false)
+const scanBusy = ref(false)
 
 const ticketTypeOptions = computed(() => {
   const map = new Map<string, string>()
@@ -303,6 +305,22 @@ function openDetail(p: Participant) {
   detailParticipant.value = p
 }
 
+async function onScanConfirm(payload: TicketScanConfirmation) {
+  scanBusy.value = true
+  try {
+    await registrationStore.checkIn({ qr_token: payload.code })
+    notifications.success(payload.attendeeName ? `${payload.attendeeName} checked in` : 'Checked in')
+    scanOpen.value = false
+    emit('refresh')
+  }
+  catch {
+    notifications.error('Check-in failed')
+  }
+  finally {
+    scanBusy.value = false
+  }
+}
+
 async function manualCheckIn(p: Participant) {
   if (p.status === 'checked_in') {
     notifications.info('Already checked in')
@@ -340,13 +358,23 @@ function orderReference(p: Participant): string {
 <template>
   <div class="space-y-8 text-[#0a1120] dark:text-slate-100">
     <!-- Hero -->
-    <section class="space-y-2">
-      <h2 class="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-4xl">
-        {{ eventTitle || 'Attendee list' }}
-      </h2>
-      <p class="font-medium text-slate-600 dark:text-slate-400">
-        Manage your guest list and track real-time check-ins.
-      </p>
+    <section class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div class="space-y-2">
+        <h2 class="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-4xl">
+          {{ eventTitle || 'Attendee list' }}
+        </h2>
+        <p class="font-medium text-slate-600 dark:text-slate-400">
+          Manage your guest list and track real-time check-ins.
+        </p>
+      </div>
+      <AppButton
+        v-if="canEdit"
+        icon="qr_code_scanner"
+        class="shrink-0"
+        @click="scanOpen = true"
+      >
+        Scan ticket
+      </AppButton>
     </section>
 
     <div
@@ -727,21 +755,22 @@ function orderReference(p: Participant): string {
         </div>
       </div>
 
-      <div
-        class="flex flex-col justify-center rounded-3xl bg-primary-500 p-6 text-white shadow-xl shadow-primary-500/20"
+      <button
+        v-if="canEdit"
+        type="button"
+        class="flex flex-col justify-center rounded-3xl bg-primary-500 p-6 text-left text-white shadow-xl shadow-primary-500/20"
+        @click="scanOpen = true"
       >
         <p class="mb-1 text-xs font-bold uppercase tracking-widest text-white/80">
-          Live update
+          Door
         </p>
         <p class="text-sm font-bold">
-          Scanning active
+          Scan a ticket QR
         </p>
-        <div class="mt-2 flex items-center gap-1">
-          <div class="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
-          <div class="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
-          <div class="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
-        </div>
-      </div>
+        <p class="mt-2 text-xs text-white/80">
+          Verify the pass, then check the guest in.
+        </p>
+      </button>
     </div>
 
     </template>
@@ -843,5 +872,12 @@ function orderReference(p: Participant): string {
         </div>
       </div>
     </AppModal>
+
+    <TicketCheckInScanner
+      v-model="scanOpen"
+      :event-id="eventId"
+      :loading="scanBusy"
+      @confirm="onScanConfirm"
+    />
   </div>
 </template>

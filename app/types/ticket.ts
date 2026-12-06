@@ -11,6 +11,7 @@ export interface Ticket {
   ticket_type_id: string
   ticket_type_name: string
   qr_code: string
+  confirmation_code?: string
   status: TicketStatus
   price: number
   currency: string

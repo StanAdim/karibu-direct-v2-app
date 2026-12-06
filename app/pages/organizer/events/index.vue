@@ -405,7 +405,7 @@ onMounted(loadEvents)
               {{ event.title }}
             </h2>
             <div class="rounded-lg bg-primary-50 p-2 text-primary-500 dark:bg-primary-500/10 dark:text-primary-300">
-              <AppLucideIcon name="confirmation_number" class="text-[20px]" />
+              <AppLucideIcon name="i-lucide-ticket" class="text-[20px]" />
             </div>
           </div>
 

@@ -97,7 +97,7 @@ defineProps<{
             </div>
           </div>
           <div class="flex items-start gap-2">
-            <AppLucideIcon name="confirmation_number" class="mt-0.5 shrink-0 text-primary-300" />
+            <AppLucideIcon name="i-lucide-ticket" class="mt-0.5 shrink-0 text-primary-300" />
             <div class="w-full">
               <p class="text-[11px] font-bold uppercase tracking-wide text-white/60">
                 Tickets

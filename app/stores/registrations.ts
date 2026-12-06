@@ -7,6 +7,7 @@ import type {
   Registration,
   RegistrationCheckInPayload,
   RegistrationTicket,
+  TicketVerifyResult,
   Ticket,
   TicketStatus
 } from '~/types'
@@ -56,6 +57,21 @@ export const useRegistrationStore = defineStore('registration', () => {
 
   function asString(input: unknown): string {
     return typeof input === 'string' ? input : ''
+  }
+
+  function ticketHolder(reg: Record<string, unknown>): Ticket['user'] {
+    const userObj = asRecord(reg.user)
+    const email = asString(userObj.email)
+    if (!email) return undefined
+    return {
+      id: asString(userObj.id),
+      email,
+      first_name: asString(userObj.first_name),
+      last_name: asString(userObj.last_name),
+      status: 'active',
+      created_at: asString(userObj.created_at),
+      updated_at: asString(userObj.updated_at),
+    }
   }
 
   function asNumber(input: unknown, fallback = 0): number {
@@ -128,6 +144,8 @@ export const useRegistrationStore = defineStore('registration', () => {
       ticket_type_id: asString(reg.ticket_type_id),
       ticket_type_name: asString(reg.ticket_type_name) || asString(reg.ticket_type) || 'Ticket',
       qr_code: asString(reg.qr_code),
+      confirmation_code: asString(reg.confirmation_code) || undefined,
+      user: ticketHolder(reg),
       status: deriveTicketStatusFromFlatRegistration(registration, validUntil),
       price: asNumber(reg.price, asNumber(reg.total_amount, 0)),
       currency: asString(reg.currency) || 'TZS',
@@ -300,6 +318,14 @@ export const useRegistrationStore = defineStore('registration', () => {
     }
   }
 
+  async function verifyTicketCode(code: string, eventId?: string): Promise<TicketVerifyResult> {
+    const raw = await api.post<unknown>('/checkins/verify', {
+      code,
+      event_id: eventId || undefined,
+    }, { suppressErrorToast: true })
+    return unwrapResource<TicketVerifyResult>(raw)
+  }
+
   async function checkIn(payload: RegistrationCheckInPayload): Promise<unknown> {
     loadingCheckIn.value = true
     setError(null)
@@ -345,6 +371,7 @@ export const useRegistrationStore = defineStore('registration', () => {
     fetchRegistration,
     cancelRegistration,
     fetchTicket,
+    verifyTicketCode,
     checkIn,
     clearCurrent
   }

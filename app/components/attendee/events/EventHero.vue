@@ -110,7 +110,7 @@ function badgeForEvent(ev: Event): { label: string; class: string } {
             </div>
           </div>
           <div class="flex items-start gap-2">
-            <AppLucideIcon name="confirmation_number" class="text-primary-300 shrink-0 mt-0.5" />
+            <AppLucideIcon name="i-lucide-ticket" class="text-primary-300 shrink-0 mt-0.5" />
             <div>
               <p class="text-[11px] uppercase font-bold text-white/60 tracking-wide">
                 Tickets

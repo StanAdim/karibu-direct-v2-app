@@ -199,7 +199,7 @@ function ticketBadgeClass(name: string): string {
       />
       <OrganizerMetricCard
         label="Tickets sold"
-        icon="confirmation_number"
+        icon="i-lucide-ticket"
         :value="store.financesLoading && !summary ? '—' : (summary?.tickets_sold ?? 0).toLocaleString()"
         :helper="`${summary?.failed_count ?? 0} failed payments`"
         :loading="store.financesLoading && !summary"

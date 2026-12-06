@@ -46,7 +46,7 @@ type DashboardStat = {
 }
 
 const defaultStats: DashboardStat[] = [
-  { title: 'Total Tickets', value: '0', materialIcon: 'confirmation_number', variant: 'blue' },
+  { title: 'Total Tickets', value: '0', materialIcon: 'i-lucide-ticket', variant: 'blue' },
   { title: 'Saved Events', value: '0', materialIcon: 'favorite', variant: 'purple' },
   { title: 'Attended', value: '0', materialIcon: 'event_available', variant: 'amber', subtitle: 'Checked in' },
   { title: 'Rewards Points', value: '0', materialIcon: 'military_tech', variant: 'slate', subtitle: 'Rewards' },
@@ -238,19 +238,24 @@ onNuxtReady(() => {
         <AppButton to="/attendee/events" icon="explore" color="primary">
           Explore events
         </AppButton>
-        <AppButton to="/attendee/tickets" icon="confirmation_number" color="neutral">
+        <AppButton to="/attendee/tickets" icon="i-lucide-ticket" color="neutral">
           My tickets
         </AppButton>
       </div>
     </div>
 
-    <div v-if="!dashboardReady" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-      <div v-for="n in 4" :key="n" class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 animate-pulse space-y-2">
-        <div class="h-4 bg-slate-200 dark:bg-slate-800 rounded w-1/2" />
-        <div class="h-7 bg-slate-200 dark:bg-slate-800 rounded w-2/3" />
+    <div v-if="!dashboardReady" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div v-for="n in 4" :key="n" class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 animate-pulse">
+        <div class="flex items-start gap-3">
+          <div class="size-11 shrink-0 rounded-xl bg-slate-200 dark:bg-slate-800" />
+          <div class="flex-1 space-y-2 pt-0.5">
+            <div class="h-4 bg-slate-200 dark:bg-slate-800 rounded w-2/3" />
+            <div class="h-7 bg-slate-200 dark:bg-slate-800 rounded w-1/3" />
+          </div>
+        </div>
       </div>
     </div>
-    <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+    <div v-else class="grid grid-cols-2 sm:grid-cols-4 gap-3">
       <StatsCard
         v-for="stat in stats"
         :key="stat.title"

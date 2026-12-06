@@ -628,16 +628,16 @@ async function onSessionRegistrationSubmit(registrationId: string) {
   }
 }
 
-async function onSessionCheckInSubmit(qrCode: string) {
+async function onSessionCheckInSubmit(payload: { code: string, attendeeName: string | null }) {
   if (!checkInSession.value || !event.value) return
   sessionCheckInLoading.value = true
   try {
     await attendanceStore.qrCheckIn({
-      qr_code: qrCode,
+      qr_code: payload.code,
       session_id: checkInSession.value.id,
       event_id: event.value.id
     })
-    notifications.success('Checked in')
+    notifications.success(payload.attendeeName ? `${payload.attendeeName} checked in` : 'Checked in')
     showSessionCheckInModal.value = false
     checkInSession.value = null
   }
@@ -1156,6 +1156,7 @@ onUnmounted(() => {
     <SessionCheckInModal
       v-model="showSessionCheckInModal"
       :session="checkInSession"
+      :event-id="event?.id"
       :loading="sessionCheckInLoading"
       @submit="onSessionCheckInSubmit"
     />

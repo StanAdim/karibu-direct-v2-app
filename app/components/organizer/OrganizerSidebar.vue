@@ -54,8 +54,14 @@ const footerActionClass = [
         class="group flex min-w-0 flex-1 items-center gap-3"
         @click="emit('close-mobile')"
       >
-        <div class="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary-500 text-white shadow-lg shadow-primary-500/30 transition-transform duration-200 ease-out group-hover:scale-105 group-hover:shadow-primary-500/45 group-active:scale-95 motion-reduce:transform-none">
-          <AppLucideIcon name="event_seat" class="text-xl text-white" />
+        <div class="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-primary-500 text-white shadow-lg shadow-primary-500/30 transition-transform duration-200 ease-out group-hover:scale-105 group-hover:shadow-primary-500/45 group-active:scale-95 motion-reduce:transform-none">
+          <img
+            src="/images/logo.png"
+            alt=""
+            width="40"
+            height="40"
+            class="size-10 object-cover"
+          >
         </div>
         <div v-if="railExpanded" class="min-w-0 overflow-hidden">
           <h1 class="truncate text-lg font-bold leading-tight tracking-tight text-slate-900 dark:text-white">

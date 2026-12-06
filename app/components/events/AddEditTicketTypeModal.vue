@@ -229,6 +229,7 @@ function cancel() {
             v-model="form.currency"
             label="Settlement currency"
             :options="currencyOptions.length ? currencyOptions : [{ label: 'TZS · Tanzanian Shilling', value: 'TZS' }]"
+            :show-selected-chip="false"
             :error="errors.currency"
           />
 

@@ -103,8 +103,9 @@ async function showQrCode(ticket: Ticket): Promise<void> {
   qrCodeLoading.value = true
   qrModalOpen.value = true
   try {
-    qrCodeDataUrl.value = await QRCode.toDataURL(ticket.qr_code || ticket.ticket_number, {
-      errorCorrectionLevel: 'M',
+    const payload = ticket.qr_code || ticket.ticket_number
+    qrCodeDataUrl.value = await QRCode.toDataURL(payload, {
+      errorCorrectionLevel: payload.length < 120 ? 'H' : 'M',
       margin: 2,
       width: 480,
     })
@@ -259,7 +260,7 @@ onMounted(() => {
       v-else-if="filteredTickets.length === 0"
       class="rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-900/40 px-6 py-16 text-center"
     >
-      <AppLucideIcon name="confirmation_number" class="text-5xl text-slate-400 mx-auto mb-4" />
+      <AppLucideIcon name="i-lucide-ticket" class="text-5xl text-slate-400 mx-auto mb-4" />
       <h3 class="text-lg font-bold text-slate-900 dark:text-white">
         {{ tickets.length === 0 ? 'No tickets yet' : 'No matches' }}
       </h3>
@@ -332,7 +333,7 @@ onMounted(() => {
               <span class="line-clamp-2">{{ getVenueLine(ticket) }}</span>
             </p>
             <p class="flex items-start gap-2 min-w-0">
-              <AppLucideIcon name="confirmation_number" class="text-lg shrink-0 text-primary-500 mt-0.5" />
+              <AppLucideIcon name="i-lucide-ticket" class="text-lg shrink-0 text-primary-500 mt-0.5" />
               <span class="line-clamp-2">{{ ticket.ticket_type_name }}</span>
             </p>
             <p class="flex items-start gap-2 min-w-0">
@@ -425,11 +426,26 @@ onMounted(() => {
         <p class="mt-4 font-mono text-sm font-semibold text-slate-700 dark:text-slate-300">
           {{ selectedTicket.ticket_number }}
         </p>
+        <p
+          v-if="selectedTicket.confirmation_code"
+          class="mt-1 text-xs text-slate-500"
+        >
+          Confirmation {{ selectedTicket.confirmation_code }}
+        </p>
         <p class="mt-1 text-xs text-slate-500">
           {{ fullName(selectedTicket) }} · {{ selectedTicket.user?.email || '—' }}
         </p>
-        <p class="mt-3 text-xs text-slate-500 leading-relaxed max-w-sm mx-auto">
-          Present this code at check-in. Brightness up helps scanners read it quickly.
+        <p
+          v-if="selectedTicket.status === 'used'"
+          class="mt-3 text-xs font-medium text-amber-700 dark:text-amber-300"
+        >
+          This pass has already been checked in.
+        </p>
+        <p
+          v-else
+          class="mt-3 text-xs text-slate-500 leading-relaxed max-w-sm mx-auto"
+        >
+          Signed check-in pass. Staff scan it to verify the ticket and check you in. Turn brightness up if the room is bright.
         </p>
         <AppButton class="mt-6 w-full max-w-xs mx-auto justify-center" color="neutral" @click="qrModalOpen = false">
           Close

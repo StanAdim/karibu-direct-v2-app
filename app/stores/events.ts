@@ -279,13 +279,7 @@ export const useEventsStore = defineStore('events', () => {
         return []
       }
 
-      let raw: unknown
-      try {
-        raw = await api.get<unknown>('/api/1/events/saved/me', { suppressErrorToast: true })
-      }
-      catch {
-        raw = await api.get<unknown>('/events/saved/me')
-      }
+      const raw = await api.get<unknown>('/events/saved/me', { suppressErrorToast: true })
 
       const list = unwrapSavedEvents(raw).map(event => ({ ...event, is_saved: true }))
       savedEvents.value = list

@@ -113,7 +113,7 @@ const ACTIVITY_ACTION_ICONS: Record<string, { icon: string; wrap: string }> = {
   EVENT_FEATURED: { icon: 'i-lucide-star', wrap: AMBER },
   TICKET_PURCHASE: { icon: 'i-lucide-shopping-cart', wrap: VIOLET },
   TICKET_TYPE_CREATED: { icon: 'i-lucide-plus', wrap: VIOLET },
-  TICKET_TYPE_UPDATED: { icon: 'i-lucide-ticket-percent', wrap: VIOLET },
+  TICKET_TYPE_UPDATED: { icon: 'i-lucide-ticket', wrap: VIOLET },
   TICKET_TYPE_DELETED: { icon: 'i-lucide-trash-2', wrap: ROSE },
   REGISTRATION_CREATE: { icon: 'i-lucide-ticket', wrap: VIOLET },
   REGISTRATION_CANCEL: { icon: 'i-lucide-user-x', wrap: ROSE },

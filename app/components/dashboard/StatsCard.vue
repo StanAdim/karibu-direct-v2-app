@@ -32,43 +32,42 @@ const variantClasses = {
 
 <template>
   <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-    <div class="flex items-center justify-between mb-3">
-      <!-- Icon -->
-      <div class="p-2 rounded-lg" :class="variantClasses[variant]">
-        <AppLucideIcon v-if="materialIcon" :name="materialIcon" class="h-6 w-6" />
-        <AppLucideIcon v-else :name="icon" class="h-6 w-6" />
+    <div class="flex items-start gap-3">
+      <div class="size-11 shrink-0 rounded-xl flex items-center justify-center" :class="variantClasses[variant]">
+        <AppLucideIcon v-if="materialIcon" :name="materialIcon" class="h-5 w-5" />
+        <AppLucideIcon v-else :name="icon" class="h-5 w-5" />
       </div>
 
-      <!-- Trend -->
-      <span
-        v-if="trend"
-        class="text-xs font-bold flex items-center gap-1"
-        :class="{
-          'text-emerald-500': trend.direction === 'up',
-          'text-red-500': trend.direction === 'down',
-          'text-slate-400': trend.direction === 'neutral'
-        }"
-      >
-        <AppLucideIcon
-          v-if="trend.direction !== 'neutral'"
-          :name="trend.direction === 'up' ? 'trending_up' : 'trending_down'"
-          class="text-sm"
-        />
-        {{ trend.value }}
-      </span>
+      <div class="min-w-0 flex-1 text-right">
+        <div class="flex items-start justify-end gap-2">
+          <span
+            v-if="trend"
+            class="text-xs font-bold flex items-center gap-1 shrink-0"
+            :class="{
+              'text-emerald-500': trend.direction === 'up',
+              'text-red-500': trend.direction === 'down',
+              'text-slate-400': trend.direction === 'neutral'
+            }"
+          >
+            <AppLucideIcon
+              v-if="trend.direction !== 'neutral'"
+              :name="trend.direction === 'up' ? 'trending_up' : 'trending_down'"
+              class="text-sm"
+            />
+            {{ trend.value }}
+          </span>
+          <p class="text-slate-500 dark:text-slate-400 text-sm font-medium leading-snug">{{ title }}</p>
+        </div>
+
+        <template v-if="loading">
+          <USkeleton class="h-7 w-16 mt-1 ml-auto" />
+          <USkeleton class="h-3 w-24 mt-2 ml-auto" />
+        </template>
+        <template v-else>
+          <p class="text-2xl font-bold text-slate-900 dark:text-white mt-0.5 leading-tight">{{ value }}</p>
+          <p v-if="subtitle || description" class="text-xs text-slate-400 mt-1">{{ subtitle || description }}</p>
+        </template>
+      </div>
     </div>
-
-    <!-- Loading State -->
-    <template v-if="loading">
-      <USkeleton class="h-4 w-20 mb-2" />
-      <USkeleton class="h-8 w-24" />
-    </template>
-
-    <!-- Content -->
-    <template v-else>
-      <p class="text-slate-500 dark:text-slate-400 text-sm font-medium">{{ title }}</p>
-      <p class="text-2xl font-bold text-slate-900 dark:text-white mt-0.5">{{ value }}</p>
-      <p v-if="subtitle || description" class="text-xs text-slate-400 mt-1">{{ subtitle || description }}</p>
-    </template>
   </div>
 </template>

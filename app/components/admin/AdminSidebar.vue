@@ -110,8 +110,14 @@ const footerLinkClass = [
           :class="railExpanded ? '' : 'lg:flex-none lg:justify-center'"
           @click="emit('close-mobile')"
         >
-          <span class="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-primary-300 transition-transform duration-200 group-hover:scale-105 group-active:scale-95">
-            <AppLucideIcon name="i-lucide-shield-check" :size="16" />
+          <span class="mt-0.5 flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-white/5 transition-transform duration-200 group-hover:scale-105 group-active:scale-95">
+            <img
+              src="/images/logo.png"
+              alt=""
+              width="36"
+              height="36"
+              class="size-9 object-cover"
+            >
           </span>
           <span v-if="railExpanded" class="min-w-0">
             <span class="block truncate text-[17px] font-bold tracking-tight text-white">

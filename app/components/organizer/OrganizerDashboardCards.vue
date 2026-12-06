@@ -33,7 +33,7 @@ const cards = computed(() => {
       label: 'Tickets sold',
       value: s ? s.ticketsSold.toLocaleString() : '—',
       helper: s ? `${s.checkedIn.toLocaleString()} checked in` : 'Across your events',
-      icon: 'confirmation_number',
+      icon: 'i-lucide-ticket',
       to: '/organizer/ticket-sales',
       trend: null
     },
@@ -79,8 +79,17 @@ const cards = computed(() => {
       <div
         v-for="n in 6"
         :key="n"
-        class="h-28 animate-pulse rounded-xl border border-primary-500/10 bg-slate-100/80 dark:bg-slate-800/50"
-      />
+        class="animate-pulse rounded-xl border border-primary-500/10 bg-white p-4 dark:bg-slate-900"
+      >
+        <div class="flex items-start gap-3">
+          <div class="size-11 shrink-0 rounded-xl bg-slate-100 dark:bg-slate-800" />
+          <div class="flex-1 space-y-2 pt-0.5">
+            <div class="ml-auto h-4 w-24 rounded bg-slate-100 dark:bg-slate-800" />
+            <div class="ml-auto h-6 w-12 rounded bg-slate-100 dark:bg-slate-800" />
+            <div class="ml-auto h-3 w-32 rounded bg-slate-100 dark:bg-slate-800" />
+          </div>
+        </div>
+      </div>
     </div>
     <div
       v-else
@@ -92,30 +101,34 @@ const cards = computed(() => {
         :to="metric.to"
         class="rounded-xl border border-primary-500/10 bg-white p-4 shadow-sm transition hover:border-primary-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-primary-700"
       >
-        <div class="mb-2 flex items-start justify-between">
-          <div class="flex size-11 items-center justify-center rounded-xl bg-primary-500/10 text-primary-500">
+        <div class="flex items-start gap-3">
+          <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary-500/10 text-primary-500">
             <AppLucideIcon
               :name="metric.icon"
               class="text-xl"
             />
           </div>
-          <span
-            v-if="metric.trend"
-            class="rounded-full px-2 py-1 text-xs font-bold"
-            :class="metric.trend.isNegative ? 'bg-red-500/10 text-red-500' : 'bg-emerald-500/10 text-emerald-500'"
-          >
-            {{ metric.trend.value }}
-          </span>
+          <div class="min-w-0 flex-1 text-right">
+            <div class="flex items-start justify-end gap-2">
+              <span
+                v-if="metric.trend"
+                class="rounded-full px-2 py-1 text-xs font-bold"
+                :class="metric.trend.isNegative ? 'bg-red-500/10 text-red-500' : 'bg-emerald-500/10 text-emerald-500'"
+              >
+                {{ metric.trend.value }}
+              </span>
+              <p class="text-sm font-medium text-slate-500 dark:text-slate-400">
+                {{ metric.label }}
+              </p>
+            </div>
+            <p class="mt-0.5 truncate text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+              {{ metric.value }}
+            </p>
+            <p class="mt-2 text-xs text-slate-400">
+              {{ metric.helper }}
+            </p>
+          </div>
         </div>
-        <p class="text-sm font-medium text-slate-500 dark:text-slate-400">
-          {{ metric.label }}
-        </p>
-        <p class="mt-0.5 truncate text-xl font-bold tracking-tight text-slate-900 dark:text-white">
-          {{ metric.value }}
-        </p>
-        <p class="mt-2 text-xs text-slate-400">
-          {{ metric.helper }}
-        </p>
       </NuxtLink>
     </div>
   </section>

@@ -208,7 +208,7 @@ const popularCities = [
 
 const howItWorks = [
   { step: 1, title: 'Find Events', icon: 'search', description: 'Browse thousands of events or search for specific interests and locations.' },
-  { step: 2, title: 'Book Tickets', icon: 'local_activity', description: 'Secure your spot instantly with our fast and safe checkout process.' },
+  { step: 2, title: 'Book Tickets', icon: 'i-lucide-ticket', description: 'Secure your spot instantly with our fast and safe checkout process.' },
   { step: 3, title: 'Have Fun', icon: 'celebration', description: 'Get your tickets on your phone and enjoy your unforgettable experience.' }
 ]
 
@@ -224,7 +224,7 @@ const platformStats = computed(() => {
 
 const platformHighlights = [
   { icon: 'auto_awesome', title: 'Curated discovery', text: 'Hand-picked events and categories so the next night out is never a guess.' },
-  { icon: 'confirmation_number', title: 'Fast checkout', text: 'Secure your seat in a few taps with tickets that live on your phone.' },
+  { icon: 'i-lucide-ticket', title: 'Fast checkout', text: 'Secure your seat in a few taps with tickets that live on your phone.' },
   { icon: 'campaign', title: 'Tools for hosts', text: 'Sell tickets, grow an audience, and run the night with one workspace.' },
   { icon: 'diversity_1', title: 'Local scenes', text: 'From Dar to Zanzibar — find what’s happening where you are, or where you’re going.' }
 ]

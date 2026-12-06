@@ -531,7 +531,7 @@ async function toggleSavedEv() {
           to="/attendee/tickets"
           class="inline-flex items-center gap-2 rounded-xl border border-primary-500/30 bg-primary-500/10 px-4 py-2 text-sm font-bold text-primary-600 dark:text-primary-400 hover:bg-primary-500/15 transition-colors"
         >
-          <AppLucideIcon name="confirmation_number" class="text-base" />
+          <AppLucideIcon name="i-lucide-ticket" class="text-base" />
           View my tickets
         </NuxtLink>
         <NuxtLink

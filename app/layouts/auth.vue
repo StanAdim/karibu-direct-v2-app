@@ -16,7 +16,7 @@ withDefaults(defineProps<Props>(), {
   heroSubtitle: 'Join over 50,000+ people discovering and hosting world-class events every single day.',
   showHeroStats: true,
   stats: () => [
-    { icon: 'confirmation_number', title: '1M+ Tickets', subtitle: 'Sold this year alone' },
+    { icon: 'i-lucide-ticket', title: '1M+ Tickets', subtitle: 'Sold this year alone' },
     { icon: 'groups', title: '500+ Communities', subtitle: 'Active every weekend' }
   ]
 })
