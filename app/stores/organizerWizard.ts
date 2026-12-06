@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { TENANT_AGREEMENT_VERSION } from '~/utils/legalDocuments'
 import { useDebounceFn } from '@vueuse/core'
 import type { OrganizationProfile } from '~/types/organizer'
 import { normalizeWebsite } from '~/utils/organizerApplicationValidation'
@@ -42,6 +43,7 @@ export const useOrganizerWizardStore = defineStore('organizerWizard', () => {
   const district_text = ref('')
   const ward_text = ref('')
   const address = ref('')
+  const acceptTenantAgreement = ref(false)
 
   const fieldErrors = ref<Record<string, string>>({})
 
@@ -67,6 +69,7 @@ export const useOrganizerWizardStore = defineStore('organizerWizard', () => {
     district_text.value = ''
     ward_text.value = ''
     address.value = ''
+    acceptTenantAgreement.value = false
     fieldErrors.value = {}
     pendingFiles.value = emptyFiles()
     if (import.meta.client) {
@@ -219,7 +222,9 @@ export const useOrganizerWizardStore = defineStore('organizerWizard', () => {
       region: regionName.trim() || null,
       district: districtName.trim() || null,
       ward: wardName.trim() || null,
-      address: address.value.trim() || null
+      address: address.value.trim() || null,
+      accept_tenant_agreement: acceptTenantAgreement.value,
+      agreement_version: acceptTenantAgreement.value ? TENANT_AGREEMENT_VERSION : null
     }
   }
 
@@ -286,6 +291,7 @@ export const useOrganizerWizardStore = defineStore('organizerWizard', () => {
     district_text,
     ward_text,
     address,
+    acceptTenantAgreement,
     fieldErrors,
     pendingFiles,
     setPendingFile,

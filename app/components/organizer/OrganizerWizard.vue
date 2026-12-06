@@ -151,6 +151,13 @@ async function onSubmitCreate(): Promise<void> {
     wizard.step = 4
     return
   }
+  if (!wizard.acceptTenantAgreement) {
+    notifications.error({
+      title: 'Agreement required',
+      description: 'Accept the tenant responsibility agreement before submitting the organisation.'
+    })
+    return
+  }
   if (submitting.value) return
   submitting.value = true
   try {
@@ -266,6 +273,28 @@ onMounted(() => {
       </div>
       <div v-show="wizard.step === 4">
         <DocumentsStep :mode="variant" />
+        <label
+          v-if="variant === 'create'"
+          class="mt-4 flex items-start gap-3 rounded-xl border border-slate-200 p-3 text-sm dark:border-slate-700"
+        >
+          <input
+            v-model="wizard.acceptTenantAgreement"
+            type="checkbox"
+            class="mt-1"
+          >
+          <span>
+            I am authorised to bind this organisation. The organisation is responsible for its users,
+            events, content, and commercial commitments. KaribCon is responsible for operating and
+            securing the platform and for isolating tenant data.
+            <NuxtLink
+              to="/tenant-agreement"
+              class="font-semibold text-primary-600"
+              target="_blank"
+            >
+              Tenant Responsibility Agreement
+            </NuxtLink>
+          </span>
+        </label>
       </div>
 
       <div class="flex flex-wrap justify-between gap-2 pt-2">

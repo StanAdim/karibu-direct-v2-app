@@ -49,6 +49,7 @@ const props = withDefaults(defineProps<{
 })
 
 const isAdminWorkspace = computed(() => props.workspace === 'admin')
+const orgAccess = useOrgAccess()
 
 const route = useRoute()
 const eventsStore = useEventsStore()
@@ -103,9 +104,16 @@ const grantModalOpen = ref(false)
 const grantTarget = ref<EventAdminEditRequest | null>(null)
 
 function canEditArea(area: AdminEventEditArea): boolean {
-  if (!isAdminWorkspace.value)
-    return true
-  return grantedAreas.value.includes(area)
+  if (isAdminWorkspace.value)
+    return grantedAreas.value.includes(area)
+  const areaPermission: Record<AdminEventEditArea, string> = {
+    details: 'org.event.update',
+    sessions: 'org.session.manage',
+    ticket_types: 'org.ticket.manage',
+    checkpoints: 'org.checkpoint.manage',
+    attendees: 'org.registration.manage'
+  }
+  return orgAccess.can(areaPermission[area] || 'org.event.view')
 }
 
 const canEditDetails = computed(() => canEditArea('details'))

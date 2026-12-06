@@ -9,11 +9,13 @@ const PUBLIC_ROUTES = [
   '/events',
   '/terms',
   '/privacy',
+  '/tenant-agreement',
   '/cookies',
   '/help',
   '/support',
   '/guides',
   '/pricing',
+  '/invite',
   '/marketing',
   '/management'
 ]

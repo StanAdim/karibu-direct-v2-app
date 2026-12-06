@@ -1,4 +1,7 @@
-export type LegalDocumentKind = 'terms' | 'privacy'
+export type LegalDocumentKind = 'terms' | 'privacy' | 'tenant'
+
+/** Keep in step with api/app/governance/constants.py TENANT_AGREEMENT_VERSION. */
+export const TENANT_AGREEMENT_VERSION = '2026-12-06'
 
 export type LegalBlock =
   | { type: 'p'; text: string }
@@ -22,7 +25,7 @@ export interface LegalDocument {
   sections: LegalSection[]
 }
 
-const LAST_UPDATED = '3 December 2026'
+const LAST_UPDATED = '6 December 2026'
 
 const TERMS: LegalDocument = {
   kind: 'terms',
@@ -30,7 +33,7 @@ const TERMS: LegalDocument = {
   eyebrow: 'Legal',
   icon: 'i-lucide-scale',
   summary:
-    'These Terms of Service govern how you access and use KaribCon, including browsing events, creating an account, buying or holding tickets, and using organizer tools.',
+    'These Terms of Service govern how you access and use KaribCon, including browsing events, creating an account, buying or holding tickets, and using organizer tools. Organisations that host events are tenants: they keep their own operational and commercial responsibilities, and KaribCon keeps responsibility for the platform.',
   lastUpdatedLabel: LAST_UPDATED,
   pagePath: '/terms',
   sections: [
@@ -151,8 +154,76 @@ const TERMS: LegalDocument = {
       ],
     },
     {
+      id: 'separation',
+      title: '7. Separation of responsibilities',
+      blocks: [
+        {
+          type: 'p',
+          text: 'KaribCon provides event software and platform operations. The provider is not the organiser of a tenant’s event and is not responsible for the tenant’s internal business decisions, event operations, commercial commitments, or organisational activities.',
+        },
+        {
+          type: 'ul',
+          items: [
+            'Ticket prices, refunds, capacity, and the decision to hold, change, or cancel an event are the tenant’s.',
+            'A purchase or registration is a commitment of the tenant that configured it, together with any payment-provider terms that also apply.',
+            'Inviting teammates and assigning their access are acts of the tenant, not of the provider.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'tenant-accountability',
+      title: '8. Tenant accountability',
+      blocks: [
+        {
+          type: 'p',
+          text: 'Each organisation account is a tenant. The tenant is responsible for its users, team management, access permissions, submitted information, content accuracy, regulatory compliance, and the activities conducted through its account.',
+        },
+        {
+          type: 'ul',
+          items: [
+            'The organisation owner accepts the Tenant Responsibility Agreement for the organisation. Until the current version is accepted, event, team, content, and subscription changes stay blocked.',
+            'Team members act for the tenant. The tenant remains accountable for what they do with the access it grants.',
+            'The tenant must keep event, organisation, and attendee information accurate and use attendee data only with a lawful basis.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'provider-accountability',
+      title: '9. Provider accountability',
+      blocks: [
+        {
+          type: 'p',
+          text: 'The provider remains responsible for operating, maintaining, securing, and supporting the contracted platform. That includes service availability, infrastructure, backups, and the service levels agreed for the subscription.',
+        },
+        {
+          type: 'p',
+          text: 'Those duties do not transfer the tenant’s event or commercial obligations to the provider. Reviewing an organiser application or collecting a platform subscription fee is provider administration, not sponsorship of the tenant’s events.',
+        },
+      ],
+    },
+    {
+      id: 'isolation',
+      title: '10. Tenant data isolation',
+      blocks: [
+        {
+          type: 'p',
+          text: 'Events, registrations, files, reports, analytics, exports, and background processing are logically isolated per tenant. No tenant may access or change another tenant’s data.',
+        },
+        {
+          type: 'ul',
+          items: [
+            'Workspace queries, exports, and reminder jobs run inside the signed-in organisation only.',
+            'Private organisation documents are not available to other tenants.',
+            'Platform staff may drill into one tenant’s records only under provider-wide operations or an explicit access grant that names the organisation, the person, the purpose, the scopes, and an expiry time.',
+          ],
+        },
+      ],
+    },
+    {
       id: 'conduct',
-      title: '7. Acceptable use',
+      title: '11. Acceptable use',
       blocks: [
         {
           type: 'p',
@@ -172,7 +243,7 @@ const TERMS: LegalDocument = {
     },
     {
       id: 'ip',
-      title: '8. KaribCon intellectual property',
+      title: '12. KaribCon intellectual property',
       blocks: [
         {
           type: 'p',
@@ -182,7 +253,7 @@ const TERMS: LegalDocument = {
     },
     {
       id: 'availability',
-      title: '9. Availability and changes to the service',
+      title: '13. Availability and changes to the service',
       blocks: [
         {
           type: 'p',
@@ -196,7 +267,7 @@ const TERMS: LegalDocument = {
     },
     {
       id: 'disclaimer',
-      title: '10. Disclaimers',
+      title: '14. Disclaimers',
       blocks: [
         {
           type: 'p',
@@ -210,7 +281,7 @@ const TERMS: LegalDocument = {
     },
     {
       id: 'liability',
-      title: '11. Limitation of liability',
+      title: '15. Limitation of liability',
       blocks: [
         {
           type: 'p',
@@ -224,7 +295,7 @@ const TERMS: LegalDocument = {
     },
     {
       id: 'termination',
-      title: '12. Suspension and termination',
+      title: '16. Suspension and termination',
       blocks: [
         {
           type: 'p',
@@ -234,7 +305,7 @@ const TERMS: LegalDocument = {
     },
     {
       id: 'changes',
-      title: '13. Changes to these terms',
+      title: '17. Changes to these terms',
       blocks: [
         {
           type: 'p',
@@ -244,7 +315,7 @@ const TERMS: LegalDocument = {
     },
     {
       id: 'law',
-      title: '14. Governing law',
+      title: '18. Governing law',
       blocks: [
         {
           type: 'p',
@@ -258,7 +329,7 @@ const TERMS: LegalDocument = {
     },
     {
       id: 'contact',
-      title: '15. Contact',
+      title: '19. Contact',
       blocks: [
         {
           type: 'p',
@@ -358,6 +429,7 @@ const PRIVACY: LegalDocument = {
             'With organizers of events you register for, so they can fulfil the ticket, manage sessions, and run check-in.',
             'With service providers who host infrastructure, send email, process payments, or provide analytics, under contracts that limit their use of the data.',
             'With professional advisers or authorities when required by law or to protect users, the public, or the platform.',
+            'We do not disclose one tenant’s events, attendee lists, files, or reports to another tenant.',
             'In connection with a merger, financing, or transfer of operations, subject to appropriate confidentiality and notice where required.',
           ],
         },
@@ -383,7 +455,7 @@ const PRIVACY: LegalDocument = {
       blocks: [
         {
           type: 'p',
-          text: 'We use administrative, technical, and organizational measures appropriate to the sensitivity of the data, including encrypted transport, hashed passwords, role-based access, and activity logging. No method of transmission or storage is completely secure; you should also protect your own devices and credentials.',
+          text: 'We use administrative, technical, and organizational measures appropriate to the sensitivity of the data, including encrypted transport, hashed passwords, role-based access, logical tenant isolation, and activity logging. No method of transmission or storage is completely secure; you should also protect your own devices and credentials.',
         },
       ],
     },
@@ -454,9 +526,88 @@ const PRIVACY: LegalDocument = {
   ],
 }
 
+const TENANT_AGREEMENT: LegalDocument = {
+  kind: 'tenant',
+  title: 'Tenant Responsibility Agreement',
+  eyebrow: 'Organiser agreement',
+  icon: 'i-lucide-building-2',
+  summary:
+    'This agreement splits platform operations, which stay with KaribCon, from the organisation’s events, people, content, and commercial commitments, which stay with the tenant.',
+  lastUpdatedLabel: LAST_UPDATED,
+  pagePath: '/tenant-agreement',
+  sections: [
+    {
+      id: 'parties',
+      title: '1. Parties',
+      blocks: [
+        {
+          type: 'p',
+          text: 'This agreement is between the organisation that holds a KaribCon organiser account (the tenant) and the operator of the KaribCon platform (the provider). It applies when the tenant submits an organiser application or an owner accepts the current version in the workspace.',
+        },
+      ],
+    },
+    {
+      id: 'separation',
+      title: '2. Separation of responsibilities',
+      blocks: [
+        {
+          type: 'p',
+          text: 'The provider supplies the hosted platform. The tenant remains solely responsible for its internal business decisions, event operations, commercial commitments, and organisational activities. The provider does not become the organiser of the tenant’s event.',
+        },
+      ],
+    },
+    {
+      id: 'tenant',
+      title: '3. Tenant accountability',
+      blocks: [
+        {
+          type: 'ul',
+          items: [
+            'The tenant manages its users, team roles, and access permissions.',
+            'The tenant is responsible for the accuracy of information and content it submits.',
+            'The tenant complies with laws that apply to its events, ticketing, marketing, and attendee data.',
+            'The tenant honours tickets and communications issued through its account.',
+            'Only an organisation owner may accept this agreement. Event, team, content, and subscription changes stay blocked until the current version is accepted.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'provider',
+      title: '4. Provider accountability',
+      blocks: [
+        {
+          type: 'ul',
+          items: [
+            'Operate, maintain, secure, and support the contracted platform.',
+            'Provide the agreed availability, infrastructure, and backups.',
+            'Keep each tenant’s records logically isolated.',
+            'Review organiser applications and administer the platform subscription.',
+          ],
+        },
+        {
+          type: 'note',
+          text: 'Those duties do not move the tenant’s event or commercial obligations onto the provider.',
+        },
+      ],
+    },
+    {
+      id: 'isolation',
+      title: '5. Data isolation',
+      blocks: [
+        {
+          type: 'p',
+          text: 'No tenant may access or change another tenant’s events, registrations, files, reports, analytics, exports, or background processing. Platform staff reach one tenant’s records only for provider-wide operations or under an explicit access grant that names the organisation, the person, the purpose, the scopes, and an expiry time.',
+        },
+      ],
+    },
+  ],
+}
+
 const DOCUMENTS: Record<LegalDocumentKind, LegalDocument> = {
   terms: TERMS,
   privacy: PRIVACY,
+  tenant: TENANT_AGREEMENT,
 }
 
 export function getLegalDocument(kind: LegalDocumentKind): LegalDocument {

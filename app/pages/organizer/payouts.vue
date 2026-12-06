@@ -4,7 +4,8 @@ import { formatMoney } from '~/utils/money'
 
 definePageMeta({
   layout: 'organizer',
-  middleware: 'organizer'
+  middleware: ['organizer', 'org-permission'],
+  orgPermission: 'org.finance.view'
 })
 
 const notifications = useNotifications()

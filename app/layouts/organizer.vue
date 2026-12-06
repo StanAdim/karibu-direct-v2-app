@@ -14,9 +14,11 @@ const isMobileSidebarOpen = ref(false)
 const searchQuery = ref('')
 const legalDialogKind = ref<'terms' | 'privacy' | null>(null)
 const billing = useSubscriptionStore()
+const governance = useGovernanceStore()
 
 onMounted(() => {
   void billing.fetchWorkspace()
+  void governance.fetchStatus().catch(() => {})
 })
 
 const billingAlert = computed(() => {
@@ -40,18 +42,41 @@ const billingAlert = computed(() => {
   return null
 })
 
-const navigationItems: OrganizerNavItem[] = [
-  { id: 'overview', label: 'Overview', icon: 'i-lucide-layout-dashboard', to: '/organizer/dashboard' },
-  { id: 'account', label: 'My account', icon: 'i-lucide-user', to: '/organizer/organization' },
-  { id: 'events', label: 'Events', icon: 'i-lucide-calendar', to: '/organizer/events' },
-  { id: 'tickets', label: 'Tickets', icon: 'i-lucide-ticket', to: '/organizer/ticket-sales' },
-  { id: 'attendees', label: 'Attendees', icon: 'i-lucide-users', to: '/organizer/participants' },
-  { id: 'analytics', label: 'Analytics', icon: 'i-lucide-chart-line', to: '/organizer/analytics' },
-  { id: 'payouts', label: 'Payouts', icon: 'i-lucide-wallet', to: '/organizer/payouts' },
-  { id: 'payments', label: 'Payments', icon: 'i-lucide-credit-card', to: '/organizer/payments' },
-  { id: 'billing', label: 'Billing', icon: 'i-lucide-badge-dollar-sign', to: '/organizer/billing' },
-  { id: 'settings', label: 'Settings', icon: 'i-lucide-settings', to: '/organizer/settings' }
-]
+const { can, organization } = useOrgAccess()
+
+const navigationItems = computed<OrganizerNavItem[]>(() => {
+  const items: OrganizerNavItem[] = [
+    { id: 'overview', label: 'Overview', icon: 'i-lucide-layout-dashboard', to: '/organizer/dashboard' }
+  ]
+  if (can('org.profile.view')) {
+    items.push({ id: 'account', label: 'My account', icon: 'i-lucide-user', to: '/organizer/organization' })
+  }
+  if (can('org.event.view')) {
+    items.push({ id: 'events', label: 'Events', icon: 'i-lucide-calendar', to: '/organizer/events' })
+  }
+  if (can('org.finance.view')) {
+    items.push({ id: 'tickets', label: 'Tickets', icon: 'i-lucide-ticket', to: '/organizer/ticket-sales' })
+  }
+  if (can('org.registration.view')) {
+    items.push({ id: 'attendees', label: 'Attendees', icon: 'i-lucide-users', to: '/organizer/participants' })
+  }
+  if (can('org.analytics.view')) {
+    items.push({ id: 'analytics', label: 'Analytics', icon: 'i-lucide-chart-line', to: '/organizer/analytics' })
+  }
+  if (can('org.finance.view')) {
+    items.push({ id: 'payouts', label: 'Payouts', icon: 'i-lucide-wallet', to: '/organizer/payouts' })
+    items.push({ id: 'payments', label: 'Payments', icon: 'i-lucide-credit-card', to: '/organizer/payments' })
+  }
+  if (can('org.billing.view')) {
+    items.push({ id: 'billing', label: 'Billing', icon: 'i-lucide-badge-dollar-sign', to: '/organizer/billing' })
+  }
+  if (can('org.team.manage')) {
+    items.push({ id: 'team', label: 'Team', icon: 'i-lucide-users-round', to: '/organizer/team' })
+  }
+  items.push({ id: 'governance', label: 'Responsibilities', icon: 'i-lucide-scale', to: '/organizer/governance' })
+  items.push({ id: 'settings', label: 'Settings', icon: 'i-lucide-settings', to: '/organizer/settings' })
+  return items
+})
 
 const userMenuItems = computed(() => [
   [{
@@ -60,10 +85,16 @@ const userMenuItems = computed(() => [
     disabled: true
   }],
   [{
-    label: 'My Organization',
+    label: organization.value?.organization_name || 'My Organization',
     icon: 'i-lucide-building',
     to: '/organizer/organization'
-  }, {
+  }, ...(can('org.team.manage')
+    ? [{
+        label: 'Team',
+        icon: 'i-lucide-users-round',
+        to: '/organizer/team'
+      }]
+    : []), {
     label: 'Profile',
     icon: 'i-lucide-user',
     to: '/organizer/profile'
@@ -112,13 +143,14 @@ function closeMobileSidebar() {
 const pageTitle = computed(() => {
   if (route.path.startsWith('/organizer/profile/setting')) return 'Profile settings'
   if (route.path.startsWith('/organizer/profile')) return 'Profile'
+  if (route.path.startsWith('/organizer/team')) return 'Team'
   if (route.path.startsWith('/organizer/organization')) return 'My account'
   if (route.path.startsWith('/organizer/settings')) return 'Settings'
   if (route.path.startsWith('/organizer/analytics')) return 'Analytics'
   if (route.path.startsWith('/organizer/billing')) return 'Billing'
   if (route.path.startsWith('/organizer/payouts')) return 'Payouts'
   if (route.path.startsWith('/organizer/dashboard') || route.path === '/organizer') return 'Overview'
-  const currentItem = navigationItems.find(item => isActiveRoute(activePathForItem(item)))
+  const currentItem = navigationItems.value.find(item => isActiveRoute(activePathForItem(item)))
   return currentItem?.label || 'Overview'
 })
 </script>
@@ -176,6 +208,14 @@ const pageTitle = computed(() => {
       </OrganizerHeader>
 
       <div class="p-4 lg:p-6 space-y-4 flex-1">
+        <NuxtLink
+          v-if="governance.status?.agreement_required"
+          to="/organizer/governance"
+          class="block rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/40 dark:text-amber-100"
+        >
+          Accept the tenant agreement before changing events, team access, content, or billing.
+          KaribCon operates the platform; your organisation remains responsible for its events and commitments.
+        </NuxtLink>
         <NuxtLink
           v-if="billingAlert"
           to="/organizer/billing"

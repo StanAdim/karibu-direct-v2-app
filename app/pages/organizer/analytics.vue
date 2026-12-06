@@ -1,7 +1,8 @@
 <script setup lang="ts">
 definePageMeta({
   layout: 'organizer',
-  middleware: 'organizer'
+  middleware: ['organizer', 'org-permission'],
+  orgPermission: 'org.analytics.view'
 })
 </script>
 

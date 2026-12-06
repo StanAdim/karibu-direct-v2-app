@@ -7,7 +7,8 @@ import { downloadCsv } from '~/utils/csvExport'
 
 definePageMeta({
   layout: 'organizer',
-  middleware: 'organizer'
+  middleware: ['organizer', 'org-permission'],
+  orgPermission: 'org.registration.view'
 })
 
 const notifications = useNotifications()

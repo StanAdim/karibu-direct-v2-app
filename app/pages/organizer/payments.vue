@@ -7,7 +7,8 @@ import type { OrganizerTxStatus, OrganizerTxType } from '~/types'
 
 definePageMeta({
   layout: 'organizer',
-  middleware: 'organizer'
+  middleware: ['organizer', 'org-permission'],
+  orgPermission: 'org.finance.view'
 })
 
 const notifications = useNotifications()

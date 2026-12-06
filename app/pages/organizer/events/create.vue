@@ -3,7 +3,8 @@ import type { EventCreateInput } from '~/types'
 
 definePageMeta({
   layout: 'organizer',
-  middleware: 'organizer'
+  middleware: ['organizer', 'org-permission'],
+  orgPermission: 'org.event.create'
 })
 
 const eventsStore = useEventsStore()

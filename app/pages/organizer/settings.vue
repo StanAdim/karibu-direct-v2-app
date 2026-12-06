@@ -42,6 +42,18 @@ onMounted(() => {
       </AppButton>
     </div>
 
+    <NuxtLink
+      to="/organizer/governance"
+      class="block rounded-2xl border border-slate-200 bg-white p-5 text-sm dark:border-slate-800 dark:bg-slate-900"
+    >
+      <p class="font-bold text-slate-900 dark:text-white">
+        Tenant responsibilities
+      </p>
+      <p class="mt-1 text-slate-500">
+        Review who is accountable for events, team access, and platform operations, and accept the current tenant agreement.
+      </p>
+    </NuxtLink>
+
     <OrganizationSettingsForm />
   </div>
 </template>

@@ -201,6 +201,9 @@ export const useAuthStore = defineStore('auth', () => {
       return '/admin/dashboard'
     }
     const role = resolvePrimaryUserRole()
+    if (user.value?.organization?.organization_id) {
+      return '/organizer/dashboard'
+    }
     if (!role) return '/'
     switch (role) {
       case 'Admin':

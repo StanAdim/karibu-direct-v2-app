@@ -28,6 +28,7 @@ watch(
       || path.startsWith('/admin/settings')
       || path.startsWith('/admin/profile')
       || path.startsWith('/admin/organizer-applications')
+      || path.startsWith('/admin/governance')
       || path.startsWith('/admin/activity')
       || path.startsWith('/admin/registrations')
       || path.startsWith('/admin/health')
@@ -80,6 +81,7 @@ const navigationItems = computed(() => [
   { label: 'Users', icon: 'i-lucide-users', to: '/admin/users', badge: 0 },
   { label: 'Events', icon: 'i-lucide-calendar', to: '/admin/events', badge: adminStore.overview.pending_draft_events },
   { label: 'Organizer Applications', icon: 'i-lucide-building-2', to: '/admin/organizer-applications', badge: adminStore.overview.pending_organizer_applications },
+  { label: 'Tenant governance', icon: 'i-lucide-scale', to: '/admin/governance', badge: 0 },
   { label: 'Analytics', icon: 'i-lucide-chart-line', to: '/admin/analytics', badge: 0 },
   { label: 'Finances', icon: 'i-lucide-wallet', to: '/admin/finances', badge: adminStore.overview.pending_payments },
   { label: 'Subscriptions', icon: 'i-lucide-badge-dollar-sign', to: '/admin/subscriptions', badge: 0 },

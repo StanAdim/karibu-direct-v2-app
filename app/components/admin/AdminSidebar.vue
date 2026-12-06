@@ -44,6 +44,7 @@ const groups = computed(() => {
         '/admin/users',
         '/admin/events',
         '/admin/organizer-applications',
+        '/admin/governance',
         '/admin/registrations'
       ])
     },

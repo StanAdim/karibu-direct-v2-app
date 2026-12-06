@@ -9,6 +9,7 @@ export interface User {
   roles?: UserRole[]
   status: UserStatus
   organization_id?: string
+  organization?: import('./organizationTeam').AuthOrganization | null
   permissions?: string[]
   /** From auth payloads (`/auth/me`, login); when omitted, treat as active like legacy ``status``. */
   is_active?: boolean

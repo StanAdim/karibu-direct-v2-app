@@ -196,6 +196,9 @@ const imageLogo = computed(() => `/images/logo.png`)
           >
             Privacy
           </button>
+          <NuxtLink to="/tenant-agreement" class="transition-colors hover:text-primary-600 dark:hover:text-primary-400">
+            Tenant agreement
+          </NuxtLink>
           <NuxtLink to="/cookies" class="transition-colors hover:text-primary-600 dark:hover:text-primary-400">
             Cookies
           </NuxtLink>

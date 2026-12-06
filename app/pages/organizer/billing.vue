@@ -5,7 +5,8 @@ import type { BillingCycle, SubscriptionPlan } from '~/types'
 
 definePageMeta({
   layout: 'organizer',
-  middleware: 'organizer'
+  middleware: ['organizer', 'org-permission'],
+  orgPermission: 'org.billing.view'
 })
 
 const store = useSubscriptionStore()
@@ -106,6 +107,7 @@ async function markRead(id: string) {
         </h1>
         <p class="mt-1 text-sm text-slate-500">
           Compare packages, track usage, and manage renewals from one place.
+          The subscription is the platform contract. Your organisation remains responsible for ticket prices, refunds, and event commitments.
         </p>
       </div>
       <div class="inline-flex rounded-full bg-slate-100 p-1 dark:bg-slate-800">
