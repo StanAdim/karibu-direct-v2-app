@@ -15,6 +15,16 @@ const { confirm, isOpen, options, handleConfirm, handleCancel } = useConfirmDial
 const adminHeaderSearch = useState<string>('adminHeaderSearch', () => '')
 const { fixedLeftClass } = useHubSidebar('admin')
 
+const trialUnitOptions = [
+  { label: 'Days', value: 'days' },
+  { label: 'Months', value: 'months' }
+]
+
+const trialExpireOptions = [
+  { label: 'Expire access (keep events)', value: 'expire' },
+  { label: 'Move to fallback package', value: 'downgrade_to_default' }
+]
+
 const brand = computed(() => config.public.appName || 'KaribuDirect')
 const activeSection = ref<'general' | 'fees' | 'trials' | 'categories' | 'email'>('general')
 
@@ -394,20 +404,12 @@ watch(filteredNav, (items) => {
                 min="1"
               >
             </label>
-            <label class="text-sm">
-              Unit
-              <select
-                v-model="settings.trial.duration_unit"
-                class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"
-              >
-                <option value="days">
-                  Days
-                </option>
-                <option value="months">
-                  Months
-                </option>
-              </select>
-            </label>
+            <AppSingleSelect
+              v-model="settings.trial.duration_unit"
+              label="Unit"
+              :options="trialUnitOptions"
+              :show-selected-chip="false"
+            />
             <label class="sm:col-span-2 text-sm">
               Eligible packages (slugs, comma separated)
               <input
@@ -432,20 +434,12 @@ watch(filteredNav, (items) => {
               <input v-model="settings.trial.one_trial_per_organization" type="checkbox">
               One trial per organisation
             </label>
-            <label class="text-sm">
-              When the trial ends
-              <select
-                v-model="settings.trial.expire_policy"
-                class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"
-              >
-                <option value="expire">
-                  Expire access (keep events)
-                </option>
-                <option value="downgrade_to_default">
-                  Move to fallback package
-                </option>
-              </select>
-            </label>
+            <AppSingleSelect
+              v-model="settings.trial.expire_policy"
+              label="When the trial ends"
+              :options="trialExpireOptions"
+              :show-selected-chip="false"
+            />
             <label class="text-sm">
               Fallback package slug
               <input

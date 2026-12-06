@@ -160,9 +160,16 @@ function exportCsv() {
   notifications.success({ title: 'Export started', description: 'Your CSV download should begin shortly.' })
 }
 
-function onStatusSelectChange(e: Event) {
-  const v = (e.target as HTMLSelectElement).value as UserStatus | ''
-  emit('status-change', v)
+const statusFilterOptions = [
+  { value: '', label: 'Status: All' },
+  { value: 'active', label: 'Status: Active' },
+  { value: 'pending', label: 'Status: Pending' },
+  { value: 'inactive', label: 'Status: Inactive' },
+  { value: 'suspended', label: 'Status: Suspended' }
+]
+
+function onStatusSelectChange(value: string | null) {
+  emit('status-change', (value || '') as UserStatus | '')
 }
 
 function goPage(p: number) {
@@ -314,40 +321,15 @@ onMounted(() => {
         </button>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <label class="sr-only">Filter by status</label>
-        <div class="relative">
-          <select
-            :value="selectedStatus"
-            class="appearance-none rounded-xl border border-slate-200 bg-sky-50/80 py-2 pl-3 pr-9 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-            @change="onStatusSelectChange"
-          >
-            <option value="">
-              Status: All
-            </option>
-            <option value="active">
-              Status: Active
-            </option>
-            <option value="pending">
-              Status: Pending
-            </option>
-            <option value="inactive">
-              Status: Inactive
-            </option>
-            <option value="suspended">
-              Status: Suspended
-            </option>
-          </select>
-          <svg
-            class="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <path d="m6 9 6 6 6-6" />
-          </svg>
-        </div>
+        <AppSingleSelect
+          class="min-w-[10rem]"
+          hide-label
+          label="Filter by status"
+          :model-value="selectedStatus"
+          :options="statusFilterOptions"
+          :show-selected-chip="false"
+          @update:model-value="onStatusSelectChange"
+        />
         <button
           type="button"
           class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"

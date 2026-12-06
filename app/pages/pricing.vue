@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { formatMoney } from '~/utils/money'
 import type { BillingCycle, SubscriptionPlan } from '~/types'
 
 definePageMeta({
@@ -7,6 +6,7 @@ definePageMeta({
 })
 
 const store = useSubscriptionStore()
+const { formatMoney } = useDisplayMoney()
 const cycle = ref<BillingCycle>('monthly')
 
 onMounted(() => {

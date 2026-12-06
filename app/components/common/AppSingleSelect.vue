@@ -6,7 +6,7 @@ type SelectOption = {
   label: string
   value: string
   disabled?: boolean
-  icon?: string
+  icon?: string | null
 }
 
 const model = defineModel<string | null>({ default: null })
@@ -102,7 +102,7 @@ onUnmounted(() => {
 
 const selectedOption = computed(() => {
   const selected = model.value
-  if (!selected) return null
+  if (selected == null) return null
   return props.options.find(option => option.value === selected) ?? null
 })
 

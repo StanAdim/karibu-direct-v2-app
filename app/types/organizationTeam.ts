@@ -65,6 +65,19 @@ export interface TeamInvitation {
   expires_at: string
   invited_by_id: string
   created_at: string
+  updated_at: string
+}
+
+export interface IssuedTeamInvitation extends TeamInvitation {
+  accept_url: string
+  emailed: boolean
+}
+
+export interface OrgRoleOption {
+  value: string
+  label: string
+  description: string
+  abilities: string[]
 }
 
 export interface TeamOverview {
@@ -74,7 +87,7 @@ export interface TeamOverview {
   seat_limit: number | null
   seats_used: number
   multiple_event_teams: boolean
-  roles: Array<{ value: string; label: string }>
+  roles: OrgRoleOption[]
 }
 
 export interface InvitationPreview {

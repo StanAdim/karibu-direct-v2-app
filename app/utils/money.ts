@@ -29,30 +29,3 @@ export function formatMoney(amount: number, currency = DEFAULT_CURRENCY): string
     return `${sign}${abs} ${code}`
   }
 }
-
-export function suggestCurrencyFromLocale(
-  locale = typeof navigator !== 'undefined' ? navigator.language : 'en-TZ',
-  hints: Record<string, string[]> = {}
-): string {
-  const normalized = locale.replace('_', '-')
-  const region = normalized.split('-')[1]?.toUpperCase()
-  for (const [code, values] of Object.entries(hints)) {
-    if (values.some(v => v.toUpperCase() === region || v.toUpperCase() === normalized.toUpperCase())) {
-      return code
-    }
-  }
-  const regionMap: Record<string, string> = {
-    TZ: 'TZS',
-    KE: 'KES',
-    UG: 'UGX',
-    RW: 'RWF',
-    US: 'USD',
-    GB: 'GBP',
-    ZA: 'ZAR',
-    AE: 'AED',
-    IN: 'INR'
-  }
-  if (region && regionMap[region]) return regionMap[region]
-  if (normalized.toLowerCase().startsWith('en-us')) return 'USD'
-  return DEFAULT_CURRENCY
-}

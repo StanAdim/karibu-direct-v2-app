@@ -81,6 +81,13 @@ watch(
   }
 )
 
+const statusOptions = [
+  { label: 'Active', value: 'active' },
+  { label: 'Pending', value: 'pending' },
+  { label: 'Inactive', value: 'inactive' },
+  { label: 'Suspended', value: 'suspended' }
+]
+
 const selectedRole = computed(() => props.roles.find(r => r.id === roleId.value))
 
 function onSubmit() {
@@ -150,28 +157,12 @@ function onSubmit() {
         hint="Minimum 8 characters. The user can change this after first login."
         autocomplete="new-password"
       />
-      <div>
-        <label class="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-200">
-          Status
-        </label>
-        <select
-          v-model="status"
-          class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 shadow-sm focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-400/30 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-        >
-          <option value="active">
-            Active
-          </option>
-          <option value="pending">
-            Pending
-          </option>
-          <option value="inactive">
-            Inactive
-          </option>
-          <option value="suspended">
-            Suspended
-          </option>
-        </select>
-      </div>
+      <AppSingleSelect
+        v-model="status"
+        label="Status"
+        :options="statusOptions"
+        :show-selected-chip="false"
+      />
     </div>
 
     <div>

@@ -115,7 +115,7 @@ function stubEventTicketType(id: string): TicketType {
     name: 'Ticket type',
     description: '',
     price: 0,
-    currency: 'USD',
+    currency: 'TZS',
     quantity: 0,
     sold_count: 0,
     max_per_order: 10,

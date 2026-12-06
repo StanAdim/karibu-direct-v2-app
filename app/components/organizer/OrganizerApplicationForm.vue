@@ -19,6 +19,10 @@ function patch<K extends keyof OrganizerApplicationFormState>(
   emit('update:modelValue', { ...props.modelValue, [key]: value })
 }
 
+function onOrganizationType(value: string | null) {
+  patch('organization_type', value || '')
+}
+
 const v = computed({
   get: () => props.modelValue,
   set: val => emit('update:modelValue', val)
@@ -62,36 +66,16 @@ const orgTypeOptions = computed(() => {
           {{ errors.organization_name }}
         </p>
       </div>
-      <div>
-        <label
-          for="org-type"
-          class="block text-sm font-medium text-slate-700 dark:text-slate-300"
-        >Organization type *</label>
-        <select
-          id="org-type"
-          :value="v.organization_type"
-          class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
-          :disabled="disabled"
-          @change="patch('organization_type', ($event.target as HTMLSelectElement).value)"
-        >
-          <option value="" disabled>
-            Select type
-          </option>
-          <option
-            v-for="opt in orgTypeOptions"
-            :key="opt.value"
-            :value="opt.value"
-          >
-            {{ opt.label }}
-          </option>
-        </select>
-        <p
-          v-if="errors.organization_type"
-          class="text-xs text-red-600 mt-1"
-        >
-          {{ errors.organization_type }}
-        </p>
-      </div>
+      <AppSingleSelect
+        :model-value="v.organization_type"
+        label="Organization type *"
+        placeholder="Select type"
+        :options="orgTypeOptions"
+        :disabled="disabled"
+        :error="errors.organization_type"
+        :show-selected-chip="false"
+        @update:model-value="onOrganizationType"
+      />
       <div>
         <label
           for="reg-no"

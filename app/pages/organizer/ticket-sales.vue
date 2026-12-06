@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { useDebounceFn } from '@vueuse/core'
 import { format } from 'date-fns'
-import { formatMoney } from '~/utils/money'
 import { downloadCsv } from '~/utils/csvExport'
 
 definePageMeta({
@@ -11,6 +10,7 @@ definePageMeta({
 })
 
 const notifications = useNotifications()
+const { formatMoney } = useDisplayMoney()
 const store = useOrganizerFinanceStore()
 
 const searchQuery = ref('')

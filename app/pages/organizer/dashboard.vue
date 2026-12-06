@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { formatMoney } from '~/utils/money'
 import { getEventListingImageUrl } from '~/utils/eventImage'
 
 definePageMeta({
@@ -8,6 +7,7 @@ definePageMeta({
 })
 
 const { user } = useAuth()
+const { formatMoney } = useDisplayMoney()
 const workspace = useOrganizerWorkspaceStore()
 const config = useRuntimeConfig()
 

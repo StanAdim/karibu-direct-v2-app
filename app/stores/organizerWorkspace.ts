@@ -20,6 +20,7 @@ export type OrganizerDashboardSummary = {
   ticketsSold: number
   revenue: number
   revenueDisplay: string
+  currency: string
   revenueTrendPercent: number | null
   pendingCheckIns: number
   checkedIn: number
@@ -121,6 +122,7 @@ export const useOrganizerWorkspaceStore = defineStore('organizerWorkspace', () =
       ticketsSold: data.tickets_sold,
       revenue: data.revenue,
       revenueDisplay: data.revenue_display,
+      currency: data.currency || 'TZS',
       revenueTrendPercent: data.revenue_trend_percent,
       pendingCheckIns: data.pending_check_ins,
       checkedIn: data.checked_in,

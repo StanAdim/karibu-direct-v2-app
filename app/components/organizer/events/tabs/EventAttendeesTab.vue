@@ -55,6 +55,19 @@ const checkInBusyId = ref<string | null>(null)
 const scanOpen = ref(false)
 const scanBusy = ref(false)
 
+const paymentFilterOptions = [
+  { value: 'all', label: 'Any status' },
+  { value: 'paid', label: 'Paid' },
+  { value: 'pending', label: 'Pending' },
+  { value: 'other', label: 'Other' }
+]
+
+const checkInFilterOptions = [
+  { value: 'all', label: 'All' },
+  { value: 'checked_in', label: 'Checked in' },
+  { value: 'not_checked_in', label: 'Not checked in' }
+]
+
 const ticketTypeOptions = computed(() => {
   const map = new Map<string, string>()
   for (const p of props.participants) {
@@ -163,18 +176,25 @@ const revenueTotal = computed(() =>
   }, 0)
 )
 
+const currencyStore = useCurrencyStore()
+
 const primaryCurrency = computed(() => {
   const p = props.participants[0]
-  return p?.ticket.currency?.toUpperCase() || 'USD'
+  return p?.ticket.currency?.toUpperCase() || 'TZS'
 })
 
 function formatCompactRevenue(amount: number, currency: string): string {
+  const source = (currency || 'TZS').toUpperCase()
+  const display = currencyStore.displayCurrency || 'TZS'
+  const converted = currencyStore.convert(amount, source, display)
+  const code = source === display || converted.isEstimate ? display : source
+  const value = source === display || converted.isEstimate ? converted.amount : amount
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
-    currency,
+    currency: code,
     notation: 'compact',
-    maximumFractionDigits: 1
-  }).format(amount)
+    maximumFractionDigits: code === 'TZS' ? 0 : 1
+  }).format(value)
 }
 
 const goalReached = computed(() => {
@@ -451,64 +471,30 @@ function orderReference(p: Participant): string {
     <!-- Filters -->
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div class="flex flex-wrap items-center gap-3">
-        <div
-          class="flex items-center gap-2 rounded-xl border border-slate-200/80 bg-white px-4 py-2 dark:border-slate-700 dark:bg-slate-900"
-        >
-          <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Ticket:</span>
-          <select
-            v-model="selectedTicketTypeId"
-            class="cursor-pointer border-0 bg-transparent text-sm font-bold text-slate-900 focus:ring-0 dark:text-white"
-          >
-            <option
-              v-for="opt in ticketTypeOptions"
-              :key="opt.value"
-              :value="opt.value"
-            >
-              {{ opt.label }}
-            </option>
-          </select>
-        </div>
-        <div
-          class="flex items-center gap-2 rounded-xl border border-slate-200/80 bg-white px-4 py-2 dark:border-slate-700 dark:bg-slate-900"
-        >
-          <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Status:</span>
-          <select
-            v-model="selectedPayment"
-            class="cursor-pointer border-0 bg-transparent text-sm font-bold text-slate-900 focus:ring-0 dark:text-white"
-          >
-            <option value="all">
-              Any status
-            </option>
-            <option value="paid">
-              Paid
-            </option>
-            <option value="pending">
-              Pending
-            </option>
-            <option value="other">
-              Other
-            </option>
-          </select>
-        </div>
-        <div
-          class="flex items-center gap-2 rounded-xl border border-slate-200/80 bg-white px-4 py-2 dark:border-slate-700 dark:bg-slate-900"
-        >
-          <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Check-in:</span>
-          <select
-            v-model="selectedCheckIn"
-            class="cursor-pointer border-0 bg-transparent text-sm font-bold text-slate-900 focus:ring-0 dark:text-white"
-          >
-            <option value="all">
-              All
-            </option>
-            <option value="checked_in">
-              Checked in
-            </option>
-            <option value="not_checked_in">
-              Not checked in
-            </option>
-          </select>
-        </div>
+        <AppSingleSelect
+          v-model="selectedTicketTypeId"
+          class="min-w-[11rem]"
+          hide-label
+          label="Ticket"
+          :options="ticketTypeOptions"
+          :show-selected-chip="false"
+        />
+        <AppSingleSelect
+          v-model="selectedPayment"
+          class="min-w-[10rem]"
+          hide-label
+          label="Status"
+          :options="paymentFilterOptions"
+          :show-selected-chip="false"
+        />
+        <AppSingleSelect
+          v-model="selectedCheckIn"
+          class="min-w-[10rem]"
+          hide-label
+          label="Check-in"
+          :options="checkInFilterOptions"
+          :show-selected-chip="false"
+        />
       </div>
       <p class="text-sm font-medium text-slate-600 dark:text-slate-400">
         Showing <span class="font-bold text-slate-900 dark:text-white">{{ filteredParticipants.length.toLocaleString() }}</span>

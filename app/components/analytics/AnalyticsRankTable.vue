@@ -1,21 +1,25 @@
 <script setup lang="ts">
 import type { AnalyticsRankingRow } from '~/types'
+import { DEFAULT_CURRENCY } from '~/types/currency'
 
-defineProps<{
+const props = withDefaults(defineProps<{
   title: string
   rows: AnalyticsRankingRow[]
   columns: Array<{ key: string; label: string; money?: boolean }>
   emptyLabel?: string
   loading?: boolean
-}>()
+  currency?: string
+}>(), {
+  currency: DEFAULT_CURRENCY
+})
 
 const router = useRouter()
-const currency = 'USD'
+const currencyStore = useCurrencyStore()
 
 function formatCell(value: string | number | null | undefined, money?: boolean): string {
   if (value == null || value === '') return '—'
   if (money && typeof value === 'number') {
-    return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(value)
+    return currencyStore.formatDisplayAmount(value, props.currency)
   }
   if (typeof value === 'number') {
     return Number.isInteger(value) ? value.toLocaleString() : value.toLocaleString(undefined, { maximumFractionDigits: 1 })

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { useDebounceFn } from '@vueuse/core'
 import { format } from 'date-fns'
-import { formatMoney } from '~/utils/money'
 import type { AdminTxStatus, AdminTxType } from '~/types'
 
 definePageMeta({
@@ -10,6 +9,7 @@ definePageMeta({
 })
 
 const notifications = useNotifications()
+const { formatMoney } = useDisplayMoney()
 const config = useRuntimeConfig()
 const brand = computed(() => config.public.appName || 'KaribuDirect')
 const adminStore = useAdminStore()

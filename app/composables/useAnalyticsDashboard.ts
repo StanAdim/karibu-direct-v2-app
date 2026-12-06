@@ -29,9 +29,12 @@ function compactParams(query: AnalyticsQuery): Record<string, string | number> {
   return params
 }
 
+const MONEY_KPI_KEYS = new Set(['revenue', 'outstanding', 'refunds', 'platform_fees'])
+
 export function useAnalyticsDashboard(audience: AnalyticsAudience) {
   const api = useApi()
   const config = useRuntimeConfig()
+  const currency = useCurrencyStore()
   const snapshot = ref<AnalyticsSnapshot | null>(null)
   const table = ref<AnalyticsTable | null>(null)
   const loading = ref(false)
@@ -114,7 +117,14 @@ export function useAnalyticsDashboard(audience: AnalyticsAudience) {
   }
 
   function kpis(keys: string[]) {
-    return keys.map(kpi).filter((item): item is NonNullable<typeof item> => item != null)
+    const source = snapshot.value?.currency || 'TZS'
+    return keys
+      .map(kpi)
+      .filter((item): item is NonNullable<typeof item> => item != null)
+      .map((item) => {
+        if (!MONEY_KPI_KEYS.has(item.key)) return item
+        return { ...item, display: currency.formatDisplayAmount(item.value, source) }
+      })
   }
 
   function breakdown(key: string) {

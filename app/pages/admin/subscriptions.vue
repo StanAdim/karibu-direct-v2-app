@@ -25,8 +25,38 @@ const orgSearch = ref('')
 const orgStatus = ref('')
 const orgPage = ref(1)
 
+const orgStatusOptions = [
+  { label: 'All statuses', value: '' },
+  ...['active', 'trialing', 'past_due', 'suspended', 'expired', 'cancelled', 'pending'].map(status => ({
+    label: status,
+    value: status
+  }))
+]
+
+const trialUnitOptions = [
+  { label: 'Use platform default', value: '' },
+  { label: 'Days', value: 'days' },
+  { label: 'Months', value: 'months' }
+]
+
+const billingCycleOptions = [
+  { label: 'Monthly', value: 'monthly' },
+  { label: 'Annual', value: 'annual' }
+]
+
+const trialUnitModel = computed({
+  get: () => editingPlan.value?.trial_duration_unit || '',
+  set: (value: string | null) => {
+    if (!editingPlan.value) return
+    editingPlan.value.trial_duration_unit = value === 'days' || value === 'months' ? value : null
+  }
+})
+
 const catalog = computed(() => store.catalog)
 const plans = computed(() => catalog.value?.plans || [])
+const planOptions = computed(() =>
+  plans.value.map(plan => ({ label: plan.name, value: plan.id }))
+)
 const addons = computed(() => catalog.value?.add_ons || [])
 const features = computed(() => catalog.value?.features || [])
 
@@ -64,7 +94,7 @@ function emptyPlan(): SubscriptionPlan {
     annual_enabled: true,
     monthly_price: 0,
     annual_price: 0,
-    currency: 'USD',
+    currency: 'TZS',
     transaction_fee_percent: 3.5,
     transaction_fee_flat: 0,
     entitlements,
@@ -106,7 +136,7 @@ function startEditAddon(addon?: SubscriptionAddOn) {
         is_active: true,
         monthly_price: 0,
         annual_price: 0,
-        currency: 'USD',
+        currency: 'TZS',
         extra_entitlements: { features: {}, limits: {} }
       }
 }
@@ -311,21 +341,14 @@ function toggleFeature(key: string) {
           class="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-900"
           placeholder="Search organiser email or name"
         >
-        <select
+        <AppSingleSelect
           v-model="orgStatus"
-          class="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-900"
-        >
-          <option value="">
-            All statuses
-          </option>
-          <option
-            v-for="status in ['active', 'trialing', 'past_due', 'suspended', 'expired', 'cancelled', 'pending']"
-            :key="status"
-            :value="status"
-          >
-            {{ status }}
-          </option>
-        </select>
+          class="min-w-[12rem] sm:w-56"
+          hide-label
+          label="Status"
+          :options="orgStatusOptions"
+          :show-selected-chip="false"
+        />
       </div>
       <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
         <table class="min-w-full text-left text-sm">
@@ -531,23 +554,12 @@ function toggleFeature(key: string) {
               min="1"
             >
           </label>
-          <label class="text-sm">
-            Trial unit
-            <select
-              v-model="editingPlan.trial_duration_unit"
-              class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"
-            >
-              <option :value="null">
-                Use platform default
-              </option>
-              <option value="days">
-                Days
-              </option>
-              <option value="months">
-                Months
-              </option>
-            </select>
-          </label>
+          <AppSingleSelect
+            v-model="trialUnitModel"
+            label="Trial unit"
+            :options="trialUnitOptions"
+            :show-selected-chip="false"
+          />
         </div>
         <div class="mt-4 grid gap-2 sm:grid-cols-2">
           <label
@@ -653,35 +665,21 @@ function toggleFeature(key: string) {
             class="rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
             placeholder="Organiser user ID"
           >
-          <select
+          <AppSingleSelect
             v-model="assignForm.plan_id"
-            class="rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
-          >
-            <option
-              disabled
-              value=""
-            >
-              Select plan
-            </option>
-            <option
-              v-for="plan in plans"
-              :key="plan.id"
-              :value="plan.id"
-            >
-              {{ plan.name }}
-            </option>
-          </select>
-          <select
+            hide-label
+            label="Plan"
+            placeholder="Select plan"
+            :options="planOptions"
+            :show-selected-chip="false"
+          />
+          <AppSingleSelect
             v-model="assignForm.billing_cycle"
-            class="rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
-          >
-            <option value="monthly">
-              Monthly
-            </option>
-            <option value="annual">
-              Annual
-            </option>
-          </select>
+            hide-label
+            label="Billing cycle"
+            :options="billingCycleOptions"
+            :show-selected-chip="false"
+          />
         </div>
         <div class="mt-5 flex justify-end gap-2">
           <AppButton

@@ -67,6 +67,35 @@ const locationForm = reactive({
   is_active: true
 })
 
+const statusFilterOptions = [
+  { value: 'all', label: 'All statuses' },
+  { value: 'true', label: 'Active' },
+  { value: 'false', label: 'Inactive' }
+]
+
+const locationLevelOptions = computed(() => [
+  { label: 'All levels', value: '' },
+  ...levels.value.map(level => ({ label: level.name, value: String(level.id) }))
+])
+
+const locationLevelModel = computed({
+  get: () => (locationLevelId.value === '' ? '' : String(locationLevelId.value)),
+  set: (value: string | null) => {
+    locationLevelId.value = value ? Number(value) : ''
+  }
+})
+
+const locationFormLevelOptions = computed(() =>
+  levels.value.map(level => ({ label: level.name, value: String(level.id) }))
+)
+
+const locationFormLevelModel = computed({
+  get: () => String(locationForm.level_id),
+  set: (value: string | null) => {
+    locationForm.level_id = value ? Number(value) : 3
+  }
+})
+
 const currentCatalog = computed(() =>
   catalogs.value.find(c => c.key === activeKey.value) || catalogs.value[0]
 )
@@ -432,36 +461,23 @@ watch(locationLevelId, () => {
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <select
+            <AppSingleSelect
               v-model="statusFilter"
-              class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold dark:border-slate-700 dark:bg-slate-800"
-            >
-              <option value="all">
-                All statuses
-              </option>
-              <option value="true">
-                Active
-              </option>
-              <option value="false">
-                Inactive
-              </option>
-            </select>
-            <select
+              class="min-w-[10rem]"
+              hide-label
+              label="Status"
+              :options="statusFilterOptions"
+              :show-selected-chip="false"
+            />
+            <AppSingleSelect
               v-if="entity === 'location'"
-              v-model="locationLevelId"
-              class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold dark:border-slate-700 dark:bg-slate-800"
-            >
-              <option value="">
-                All levels
-              </option>
-              <option
-                v-for="lv in levels"
-                :key="lv.id"
-                :value="lv.id"
-              >
-                {{ lv.name }}
-              </option>
-            </select>
+              v-model="locationLevelModel"
+              class="min-w-[10rem]"
+              hide-label
+              label="Level"
+              :options="locationLevelOptions"
+              :show-selected-chip="false"
+            />
             <button
               type="button"
               class="inline-flex items-center gap-2 rounded-xl bg-primary-600 px-4 py-2 text-sm font-bold text-white hover:bg-primary-700"
@@ -756,19 +772,12 @@ watch(locationLevelId, () => {
           label="Name"
           required
         />
-        <label class="block text-sm font-semibold">Level</label>
-        <select
-          v-model="locationForm.level_id"
-          class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
-        >
-          <option
-            v-for="lv in levels"
-            :key="lv.id"
-            :value="lv.id"
-          >
-            {{ lv.name }}
-          </option>
-        </select>
+        <AppSingleSelect
+          v-model="locationFormLevelModel"
+          label="Level"
+          :options="locationFormLevelOptions"
+          :show-selected-chip="false"
+        />
         <AppInput
           v-model="locationForm.parent_id"
           label="Parent location ID"

@@ -282,18 +282,12 @@ function goPickEvent(): void {
               required
             />
 
-            <UFormField
+            <AppSingleSelect
+              v-model="newCheckpoint.type"
               label="Type"
-              orientation="vertical"
-              size="md"
-            >
-              <USelect
-                v-model="newCheckpoint.type"
-                :items="checkpointTypes"
-                value-key="value"
-                label-key="label"
-              />
-            </UFormField>
+              :options="checkpointTypes"
+              :show-selected-chip="false"
+            />
 
             <AppInput
               v-model="newCheckpoint.location"

@@ -6,6 +6,8 @@ const props = defineProps<{
   loading?: boolean
 }>()
 
+const { formatMoney } = useDisplayMoney()
+
 const cards = computed(() => {
   const s = props.summary
   const trend = s?.revenueTrendPercent
@@ -40,7 +42,7 @@ const cards = computed(() => {
     {
       id: 'revenue',
       label: 'Revenue',
-      value: s?.revenueDisplay ?? '—',
+      value: s ? formatMoney(s.revenue, s.currency) : '—',
       helper: 'Successful ticket payments',
       icon: 'monetization_on',
       to: '/organizer/payments',

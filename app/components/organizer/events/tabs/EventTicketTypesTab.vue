@@ -73,7 +73,7 @@ const deletedCount = computed(() => props.ticketTypes.filter(t => Boolean(t.dele
 
 function formatMoney(price: number, currency: string): string {
   const value = Number.isFinite(price) ? price : 0
-  const cur = currency || 'USD'
+  const cur = currency || 'TZS'
   try {
     return new Intl.NumberFormat(undefined, { style: 'currency', currency: cur }).format(value)
   } catch {

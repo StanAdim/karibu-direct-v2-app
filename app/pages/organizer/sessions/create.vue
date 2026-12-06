@@ -81,21 +81,14 @@ onMounted(() => {
         v-if="!eventId"
         class="mb-6"
       >
-        <UFormField
+        <AppSingleSelect
+          v-model="selectedEventId"
           label="Event"
-          required
-          orientation="vertical"
-          size="md"
-        >
-          <USelect
-            v-model="selectedEventId"
-            :items="eventOptions"
-            value-key="value"
-            label-key="label"
-            placeholder="Select an event"
-            :loading="eventsLoading"
-          />
-        </UFormField>
+          placeholder="Select an event"
+          :options="eventOptions"
+          :disabled="eventsLoading"
+          :show-selected-chip="false"
+        />
       </div>
 
       <SessionForm

@@ -22,6 +22,16 @@ const userFormOpen = ref(false)
 const userFormMode = ref<'create' | 'edit'>('create')
 const userForForm = ref<User | null>(null)
 const chartRange = ref<30 | 90>(30)
+const chartRangeOptions = [
+  { value: '30', label: 'Last 30 days' },
+  { value: '90', label: 'Last 90 days' }
+]
+const chartRangeModel = computed({
+  get: () => String(chartRange.value),
+  set: (value: string | null) => {
+    chartRange.value = value === '90' ? 90 : 30
+  }
+})
 
 const emptyStats = (): UserDirectoryStats => ({
   total: 0,
@@ -330,17 +340,14 @@ onMounted(() => {
           <h2 class="text-lg font-bold text-slate-900 dark:text-white">
             Registration velocity
           </h2>
-          <select
-            v-model.number="chartRange"
-            class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-          >
-            <option :value="30">
-              Last 30 days
-            </option>
-            <option :value="90">
-              Last 90 days
-            </option>
-          </select>
+          <AppSingleSelect
+            v-model="chartRangeModel"
+            class="min-w-[9rem]"
+            hide-label
+            label="Range"
+            :options="chartRangeOptions"
+            :show-selected-chip="false"
+          />
         </div>
         <p class="mt-1 text-xs font-medium text-slate-500">
           New accounts created per day

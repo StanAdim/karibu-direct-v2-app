@@ -440,6 +440,7 @@ const participationOptions = computed(() => [
       <div class="grid gap-4 lg:grid-cols-2">
         <AnalyticsRankTable
           title="Top events by registrations"
+          :currency="snapshot?.currency || 'TZS'"
           :rows="ranking('top_events')"
           :columns="[
             { key: 'registrations', label: 'Registrations' },
@@ -463,6 +464,7 @@ const participationOptions = computed(() => [
     <AnalyticsRankTable
       v-if="audience === 'admin'"
       title="Organiser performance"
+      :currency="snapshot?.currency || 'TZS'"
       :rows="ranking('top_organisers')"
       :columns="[
         { key: 'events', label: 'Events' },
@@ -483,6 +485,7 @@ const participationOptions = computed(() => [
       </div>
       <AnalyticsRankTable
         title="All events in scope"
+        :currency="snapshot?.currency || 'TZS'"
         :rows="table?.rows || []"
         :loading="tableLoading"
         :columns="[

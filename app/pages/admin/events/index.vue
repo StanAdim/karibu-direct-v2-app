@@ -44,6 +44,11 @@ const statusOptions = [
   { value: 'archived' as const, label: 'Archived' }
 ]
 
+const categoryFilterOptions = computed(() => [
+  { label: 'All categories', value: '' },
+  ...categoryStore.categories.map(category => ({ label: category.name, value: category.id }))
+])
+
 const statCards = computed(() => [
   {
     key: 'total',
@@ -366,47 +371,18 @@ const paginationTo = computed(() => {
           Filters
         </h3>
         <div class="space-y-4">
-          <div>
-            <label
-              for="admin-events-filter-status"
-              class="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-200"
-            >Status</label>
-            <select
-              id="admin-events-filter-status"
-              v-model="selectedStatus"
-              class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 shadow-sm focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-400/30 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-            >
-              <option
-                v-for="o in statusOptions"
-                :key="o.label"
-                :value="o.value"
-              >
-                {{ o.label }}
-              </option>
-            </select>
-          </div>
-          <div>
-            <label
-              for="admin-events-filter-category"
-              class="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-200"
-            >Category</label>
-            <select
-              id="admin-events-filter-category"
-              v-model="selectedCategory"
-              class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 shadow-sm focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-400/30 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-            >
-              <option value="">
-                All categories
-              </option>
-              <option
-                v-for="c in categoryStore.categories"
-                :key="c.id"
-                :value="c.id"
-              >
-                {{ c.name }}
-              </option>
-            </select>
-          </div>
+          <AppSingleSelect
+            v-model="selectedStatus"
+            label="Status"
+            :options="statusOptions"
+            :show-selected-chip="false"
+          />
+          <AppSingleSelect
+            v-model="selectedCategory"
+            label="Category"
+            :options="categoryFilterOptions"
+            :show-selected-chip="false"
+          />
         </div>
         <div class="flex flex-wrap justify-end gap-2 pt-2">
           <AppButton

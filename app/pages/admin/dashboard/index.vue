@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import RecentActivityCard from '~/components/dashboard/RecentActivityCard.vue'
-import { formatMoney } from '~/utils/money'
 
 definePageMeta({
   layout: 'admin',
@@ -8,6 +7,7 @@ definePageMeta({
 })
 
 const adminStore = useAdminStore()
+const { formatMoney } = useDisplayMoney()
 const regionalView = ref<'map' | 'list'>('list')
 
 const overview = computed(() => adminStore.overview)
@@ -116,7 +116,7 @@ function trendLabel(n: number | null): string | null {
           </span>
         </div>
         <p class="mt-3 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-          {{ loading ? '—' : overview.total_revenue_display }}
+          {{ loading ? '—' : formatMoney(overview.total_revenue, overview.currency) }}
         </p>
         <div class="mt-4 h-10 w-full">
           <svg

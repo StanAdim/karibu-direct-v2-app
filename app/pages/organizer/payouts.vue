@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { format } from 'date-fns'
-import { formatMoney } from '~/utils/money'
 
 definePageMeta({
   layout: 'organizer',
@@ -9,6 +8,7 @@ definePageMeta({
 })
 
 const notifications = useNotifications()
+const { formatMoney } = useDisplayMoney()
 const store = useOrganizerFinanceStore()
 const { methods, primary, addMethod, setPrimary, removeMethod } = useOrganizerPayoutMethods()
 const methodModalOpen = ref(false)

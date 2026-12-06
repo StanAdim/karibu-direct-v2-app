@@ -271,21 +271,13 @@ async function save(): Promise<void> {
               class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
             >
           </label>
-          <label class="block text-sm">
-            <span class="text-slate-600 dark:text-slate-400">Type</span>
-            <select
-              v-model="form.organization_type"
-              class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
-            >
-              <option
-                v-for="opt in orgTypeOptions"
-                :key="opt.value"
-                :value="opt.value"
-              >
-                {{ opt.label }}
-              </option>
-            </select>
-          </label>
+          <AppSingleSelect
+            v-model="form.organization_type"
+            label="Type"
+            placeholder="Select type"
+            :options="orgTypeOptions"
+            :show-selected-chip="false"
+          />
           <label class="block text-sm">
             <span class="text-slate-600 dark:text-slate-400">Registration #</span>
             <input

@@ -23,8 +23,14 @@ const eventId = computed(() => route.query.event_id as string | undefined)
 const { options: sessionTypeOptions } = useReferenceCatalog('session_type')
 const typeOptions = computed(() => [
   { value: '', label: 'All Types' },
-  ...sessionTypeOptions.value.map(o => ({ value: o.value, label: o.label }))
+  ...sessionTypeOptions.value.map(option => ({ value: option.value, label: option.label }))
 ])
+const typeFilterModel = computed({
+  get: () => selectedType.value,
+  set: (value: string | null) => {
+    selectedType.value = (value || '') as SessionType | ''
+  }
+})
 
 async function loadSessions() {
   await sessionsStore.fetchSessions({
@@ -114,13 +120,14 @@ onMounted(loadSessions)
           </UInput>
         </div>
 
-        <USelect
-          v-model="selectedType"
-          :items="typeOptions"
-          value-key="value"
-          label-key="label"
+        <AppSingleSelect
+          v-model="typeFilterModel"
+          class="w-44"
+          hide-label
+          label="Session type"
           placeholder="Filter by type"
-          class="w-40"
+          :options="typeOptions"
+          :show-selected-chip="false"
         />
       </div>
     </UCard>

@@ -6,6 +6,7 @@ export function useCurrency() {
     defaultCurrency: computed(() => store.defaultCurrency),
     loading: computed(() => store.loading),
     formatFromSource: store.formatFromSource,
+    formatDisplayAmount: store.formatDisplayAmount,
     convert: store.convert,
     isEstimate: store.isEstimate,
     setDisplayCurrency: store.setDisplayCurrency,

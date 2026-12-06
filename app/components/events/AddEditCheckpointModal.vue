@@ -114,18 +114,12 @@ function cancel() {
           :error="errors.name"
         />
 
-        <UFormField
+        <AppSingleSelect
+          v-model="form.type"
           label="Type"
-          orientation="vertical"
-          size="md"
-        >
-          <USelect
-            v-model="form.type"
-            :items="checkpointTypes"
-            value-key="value"
-            label-key="label"
-          />
-        </UFormField>
+          :options="checkpointTypes"
+          :show-selected-chip="false"
+        />
 
         <AppInput
           v-model="form.location"

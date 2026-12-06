@@ -23,6 +23,12 @@ const rateForm = reactive({
   inverse_rate: 2600
 })
 
+const quoteCurrencyOptions = computed(() =>
+  currencies.value
+    .filter(currency => currency.code !== 'TZS')
+    .map(currency => ({ label: currency.code, value: currency.code }))
+)
+
 async function load() {
   loading.value = true
   try {
@@ -140,18 +146,13 @@ onMounted(() => void load())
         </div>
         <div class="p-5 space-y-4">
           <div class="grid gap-3 sm:grid-cols-[1fr_auto_auto]">
-            <select
+            <AppSingleSelect
               v-model="rateForm.quote_currency"
-              class="rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2 text-sm"
-            >
-              <option
-                v-for="c in currencies.filter(x => x.code !== 'TZS')"
-                :key="c.code"
-                :value="c.code"
-              >
-                {{ c.code }}
-              </option>
-            </select>
+              hide-label
+              label="Quote currency"
+              :options="quoteCurrencyOptions"
+              :show-selected-chip="false"
+            />
             <input
               v-model.number="rateForm.inverse_rate"
               type="number"

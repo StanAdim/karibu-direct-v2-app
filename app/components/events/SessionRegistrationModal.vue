@@ -114,28 +114,14 @@ function handleSubmit() {
       </div>
 
       <div class="space-y-2">
-        <label class="ml-1 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-          Event registration
-        </label>
-        <select
+        <AppSingleSelect
           v-model="selectedRegistrationId"
-          class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm outline-none ring-primary-500/30 focus:border-primary-500 focus:ring-2 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:disabled:bg-slate-800"
+          label="Event registration"
+          placeholder="Select a registration"
+          :options="registrationItems"
           :disabled="!registrationItems.length || isFull"
-        >
-          <option
-            value=""
-            disabled
-          >
-            Select a registration
-          </option>
-          <option
-            v-for="item in registrationItems"
-            :key="item.value"
-            :value="item.value"
-          >
-            {{ item.label }}
-          </option>
-        </select>
+          :show-selected-chip="false"
+        />
         <p
           v-if="!registrationItems.length"
           class="text-xs text-slate-500 dark:text-slate-400"

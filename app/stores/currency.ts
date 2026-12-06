@@ -2,7 +2,7 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import type { CurrencyCatalog, ExchangeRateQuote, SupportedCurrency } from '~/types/currency'
 import { DEFAULT_CURRENCY } from '~/types/currency'
-import { formatMoney, suggestCurrencyFromLocale } from '~/utils/money'
+import { formatMoney } from '~/utils/money'
 import { unwrapResource } from '~/utils/unwrapApiResource'
 
 const STORAGE_KEY = 'karibcon.displayCurrency'
@@ -57,6 +57,16 @@ export const useCurrencyStore = defineStore('currency', () => {
     return formatMoney(converted.amount, display)
   }
 
+  function formatDisplayAmount(amount: number, sourceCurrency?: string | null): string {
+    const source = (sourceCurrency || DEFAULT_CURRENCY).toUpperCase()
+    const display = (displayCurrency.value || DEFAULT_CURRENCY).toUpperCase()
+    const value = Number.isFinite(amount) ? amount : 0
+    if (source === display) return formatMoney(value, display)
+    const converted = convert(value, source, display)
+    if (!converted.isEstimate) return formatMoney(value, source)
+    return formatMoney(converted.amount, display)
+  }
+
   function isEstimate(sourceCurrency: string, display = displayCurrency.value): boolean {
     return (sourceCurrency || DEFAULT_CURRENCY).toUpperCase() !== (display || DEFAULT_CURRENCY).toUpperCase()
   }
@@ -108,13 +118,8 @@ export const useCurrencyStore = defineStore('currency', () => {
     catch {
       stored = null
     }
-    const hints: Record<string, string[]> = {}
-    for (const c of currencies.value) {
-      hints[c.code] = c.locale_hints ?? []
-    }
-    const suggested = suggestCurrencyFromLocale(navigator.language, hints)
     const allowed = new Set(currencies.value.map(c => c.code.toUpperCase()))
-    const next = (stored || suggested || DEFAULT_CURRENCY).toUpperCase()
+    const next = (stored || DEFAULT_CURRENCY).toUpperCase()
     displayCurrency.value = allowed.size && !allowed.has(next) ? DEFAULT_CURRENCY : next
   }
 
@@ -133,18 +138,18 @@ export const useCurrencyStore = defineStore('currency', () => {
   async function hydrate(): Promise<void> {
     if (hydrated.value) return
     await fetchCatalog()
-    applyLocalPreference()
     const auth = useAuthStore()
     if (auth.isAuthenticated) {
       const profile = useUserProfileStore()
       if (!profile.profile.id) {
         await profile.fetchProfile()
       }
-      const preferred = profile.preferences.display_currency
-      if (preferred) {
-        displayCurrency.value = preferred.toUpperCase()
-        persist(displayCurrency.value)
-      }
+      const preferred = (profile.preferences.display_currency || DEFAULT_CURRENCY).toUpperCase()
+      displayCurrency.value = preferred
+      persist(preferred)
+    }
+    else {
+      applyLocalPreference()
     }
     hydrated.value = true
   }
@@ -167,6 +172,7 @@ export const useCurrencyStore = defineStore('currency', () => {
     defaultCurrency,
     convert,
     formatFromSource,
+    formatDisplayAmount,
     isEstimate,
     fetchCatalog,
     setDisplayCurrency,
