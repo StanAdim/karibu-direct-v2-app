@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import AppButton from '~/components/ui/AppButton.vue'
+import EventOverviewSection from '~/components/organizer/events/overview/EventOverviewSection.vue'
+
 export interface OverviewTicketRow {
   id: string
   name: string
@@ -6,15 +9,21 @@ export interface OverviewTicketRow {
   currency: string
   quantity: number
   sold_count: number
+  reserved_count: number
   status: string
 }
 
-defineProps<{
+const props = withDefaults(defineProps<{
   tickets: OverviewTicketRow[]
-}>()
+  canManage?: boolean
+}>(), {
+  canManage: false
+})
 
 const route = useRoute()
 const notifications = useNotifications()
+
+const manageLabel = computed(() => (props.canManage ? 'Manage tickets' : 'View tickets'))
 
 function openTicketTypes(): void {
   void navigateTo({
@@ -39,42 +48,69 @@ function formatMoney(amount: number, currency: string): string {
   }
 }
 
+function remaining(ticket: OverviewTicketRow): number {
+  return Math.max(0, ticket.quantity - ticket.sold_count - ticket.reserved_count)
+}
+
 function statusClass(status: string): string {
   const s = status.toLowerCase()
   if (s === 'available')
     return 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200'
   if (s === 'sold_out')
     return 'bg-amber-500/15 text-amber-900 dark:text-amber-200'
-  if (s === 'expired')
+  if (s === 'expired' || s === 'hidden' || s === 'unavailable')
     return 'bg-gray-200/90 text-gray-700 dark:bg-gray-800 dark:text-gray-300'
-  if (s === 'hidden' || s === 'unavailable')
-    return 'bg-gray-200/90 text-gray-600 dark:bg-gray-800 dark:text-gray-400'
   return 'bg-gray-200/90 text-gray-700 dark:bg-gray-800 dark:text-gray-300'
 }
 </script>
 
 <template>
-  <article class="rounded-xl border border-gray-200/90 bg-surface-container-lowest p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900/40">
-    <header class="mb-3 flex items-center justify-between gap-2">
-      <h3 class="text-xs font-semibold uppercase tracking-wide text-on-surface-variant">
-        Ticket types
-      </h3>
-      <AppLucideIcon name="i-lucide-ticket" class="h-4 w-4 text-on-surface-variant/70" />
-    </header>
+  <EventOverviewSection
+    title="Ticket types"
+    icon="i-lucide-ticket"
+  >
+    <template #action>
+      <button
+        v-if="tickets.length"
+        type="button"
+        class="text-xs font-semibold text-primary-600 hover:underline dark:text-primary-300"
+        @click="openTicketTypes"
+      >
+        {{ manageLabel }}
+      </button>
+    </template>
 
     <div
       v-if="!tickets.length"
-      class="rounded-lg border border-dashed border-gray-200 px-3 py-6 text-center text-sm text-on-surface-variant dark:border-gray-700"
+      class="rounded-lg border border-dashed border-gray-200 px-4 py-6 text-center dark:border-gray-700"
     >
-      No ticket types configured yet.
+      <p class="text-sm font-medium text-on-surface">
+        No ticket types yet
+      </p>
+      <p class="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-on-surface-variant">
+        <template v-if="canManage">
+          Add a ticket type to set price, quantity, and when sales are open.
+        </template>
+        <template v-else>
+          Ticket types for this event have not been configured.
+        </template>
+      </p>
+      <AppButton
+        v-if="canManage"
+        size="sm"
+        class="mt-3"
+        icon="i-lucide-ticket"
+        @click="openTicketTypes"
+      >
+        Manage tickets
+      </AppButton>
     </div>
 
-    <!-- Desktop table -->
     <div
       v-else
       class="hidden overflow-x-auto md:block"
     >
-      <table class="w-full min-w-[520px] text-left text-xs">
+      <table class="w-full min-w-[460px] text-left text-xs">
         <thead>
           <tr class="border-b border-gray-200 text-[10px] font-semibold uppercase tracking-wide text-on-surface-variant dark:border-gray-800">
             <th class="pb-2 pr-3 font-semibold">
@@ -84,16 +120,13 @@ function statusClass(status: string): string {
               Price
             </th>
             <th class="pb-2 pr-3 font-semibold">
-              Qty
-            </th>
-            <th class="pb-2 pr-3 font-semibold">
-              Sold
+              Availability
             </th>
             <th class="pb-2 font-semibold">
               Status
             </th>
             <th class="pb-2 text-right font-semibold">
-              Action
+              <span class="sr-only">Actions</span>
             </th>
           </tr>
         </thead>
@@ -103,19 +136,22 @@ function statusClass(status: string): string {
             :key="tt.id"
             class="text-on-surface"
           >
-            <td class="max-w-[180px] truncate py-2 pr-3 font-medium">
+            <td class="max-w-[200px] truncate py-2.5 pr-3 font-medium">
               {{ tt.name }}
             </td>
-            <td class="py-2 pr-3 tabular-nums">
+            <td class="py-2.5 pr-3 tabular-nums">
               {{ formatMoney(tt.price, tt.currency) }}
             </td>
-            <td class="py-2 pr-3 tabular-nums">
-              {{ tt.quantity.toLocaleString() }}
+            <td class="py-2.5 pr-3">
+              <p class="tabular-nums">
+                {{ tt.sold_count.toLocaleString() }} sold
+                <span class="text-on-surface-variant">/ {{ tt.quantity.toLocaleString() }}</span>
+              </p>
+              <p class="text-[10px] text-on-surface-variant">
+                {{ remaining(tt).toLocaleString() }} available
+              </p>
             </td>
-            <td class="py-2 pr-3 tabular-nums">
-              {{ tt.sold_count.toLocaleString() }}
-            </td>
-            <td class="py-2">
+            <td class="py-2.5">
               <span
                 class="inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold capitalize"
                 :class="statusClass(tt.status)"
@@ -123,10 +159,10 @@ function statusClass(status: string): string {
                 {{ tt.status.replace(/_/g, ' ') }}
               </span>
             </td>
-            <td class="py-2 text-right">
+            <td class="py-2.5 text-right">
               <TableRowActions
                 :actions="[
-                  { label: 'Manage tickets', icon: 'i-lucide-ticket', onSelect: openTicketTypes },
+                  { label: manageLabel, icon: 'i-lucide-ticket', onSelect: openTicketTypes },
                   { label: 'Copy name', icon: 'i-lucide-copy', onSelect: () => copyTicketName(tt.name) }
                 ]"
               />
@@ -136,14 +172,13 @@ function statusClass(status: string): string {
       </table>
     </div>
 
-    <!-- Mobile cards -->
     <ul
       v-if="tickets.length"
       class="space-y-2 md:hidden"
     >
       <li
         v-for="tt in tickets"
-        :key="tt.id"
+        :key="`m-${tt.id}`"
         class="rounded-lg border border-gray-100 bg-gray-50/80 p-3 dark:border-gray-800 dark:bg-gray-950/50"
       >
         <div class="flex items-start justify-between gap-2">
@@ -157,33 +192,33 @@ function statusClass(status: string): string {
             {{ tt.status.replace(/_/g, ' ') }}
           </span>
         </div>
-        <div class="mt-2 grid grid-cols-3 gap-2 text-[11px]">
+        <dl class="mt-2 grid grid-cols-3 gap-2 text-[11px]">
           <div>
-            <p class="text-on-surface-variant">
+            <dt class="text-on-surface-variant">
               Price
-            </p>
-            <p class="font-medium tabular-nums text-on-surface">
+            </dt>
+            <dd class="font-medium tabular-nums text-on-surface">
               {{ formatMoney(tt.price, tt.currency) }}
-            </p>
+            </dd>
           </div>
           <div>
-            <p class="text-on-surface-variant">
-              Qty
-            </p>
-            <p class="font-medium tabular-nums text-on-surface">
-              {{ tt.quantity.toLocaleString() }}
-            </p>
-          </div>
-          <div>
-            <p class="text-on-surface-variant">
+            <dt class="text-on-surface-variant">
               Sold
-            </p>
-            <p class="font-medium tabular-nums text-on-surface">
-              {{ tt.sold_count.toLocaleString() }}
-            </p>
+            </dt>
+            <dd class="font-medium tabular-nums text-on-surface">
+              {{ tt.sold_count.toLocaleString() }} / {{ tt.quantity.toLocaleString() }}
+            </dd>
           </div>
-        </div>
+          <div>
+            <dt class="text-on-surface-variant">
+              Available
+            </dt>
+            <dd class="font-medium tabular-nums text-on-surface">
+              {{ remaining(tt).toLocaleString() }}
+            </dd>
+          </div>
+        </dl>
       </li>
     </ul>
-  </article>
+  </EventOverviewSection>
 </template>

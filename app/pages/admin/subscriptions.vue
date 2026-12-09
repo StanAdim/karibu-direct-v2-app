@@ -63,6 +63,7 @@ const features = computed(() => catalog.value?.features || [])
 onMounted(async () => {
   await store.fetchAdminCatalog()
   await store.fetchOrganizerSubscriptions({ page: 1, size: 12 })
+  await store.fetchRevenue().catch(() => null)
 })
 
 watch([orgSearch, orgStatus, orgPage], () => {
@@ -94,6 +95,15 @@ function emptyPlan(): SubscriptionPlan {
     annual_enabled: true,
     monthly_price: 0,
     annual_price: 0,
+    onboarding_fee: 0,
+    package_price: 0,
+    event_allowance: 3,
+    validity_months: 12,
+    validity_options: [
+      { months: 3, price: 0, label: '3 months', enabled: true },
+      { months: 6, price: 0, label: '6 months', enabled: true },
+      { months: 12, price: 0, label: '12 months', enabled: true }
+    ],
     currency: 'TZS',
     transaction_fee_percent: 3.5,
     transaction_fee_flat: 0,
@@ -176,6 +186,22 @@ async function assign() {
   }
 }
 
+async function adjustCredits(id: string, delta: number) {
+  await store.patchOrganizer(id, {
+    credit_delta: delta,
+    credit_reason: delta > 0 ? 'Manual credit grant' : 'Manual credit reduction'
+  })
+  await store.fetchOrganizerSubscriptions({ page: orgPage.value, size: 12, search: orgSearch.value, status: orgStatus.value })
+  await store.fetchRevenue().catch(() => null)
+  notifications.success({ title: 'Event credits updated' })
+}
+
+async function extendTerm(id: string) {
+  await store.patchOrganizer(id, { extend_months: 1, credit_reason: 'Manual validity extension' })
+  await store.fetchOrganizerSubscriptions({ page: orgPage.value, size: 12, search: orgSearch.value, status: orgStatus.value })
+  notifications.success({ title: 'Validity extended by 1 month' })
+}
+
 async function setStatus(id: string, status: string) {
   await store.patchOrganizer(id, { status })
   await store.fetchOrganizerSubscriptions({ page: orgPage.value, size: 12, search: orgSearch.value, status: orgStatus.value })
@@ -255,6 +281,28 @@ function toggleFeature(key: string) {
       </button>
     </div>
 
+    <div
+      v-if="store.revenue"
+      class="grid gap-3 sm:grid-cols-4"
+    >
+      <article class="rounded-2xl border border-slate-200/80 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+        <p class="text-xs font-bold uppercase text-slate-400">Package revenue</p>
+        <p class="mt-1 text-lg font-bold">{{ formatMoney(Number(store.revenue.subscription_revenue), store.revenue.currency) }}</p>
+      </article>
+      <article class="rounded-2xl border border-slate-200/80 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+        <p class="text-xs font-bold uppercase text-slate-400">Onboarding revenue</p>
+        <p class="mt-1 text-lg font-bold">{{ formatMoney(Number(store.revenue.onboarding_revenue), store.revenue.currency) }}</p>
+      </article>
+      <article class="rounded-2xl border border-slate-200/80 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+        <p class="text-xs font-bold uppercase text-slate-400">Credit revenue</p>
+        <p class="mt-1 text-lg font-bold">{{ formatMoney(Number(store.revenue.credit_revenue), store.revenue.currency) }}</p>
+      </article>
+      <article class="rounded-2xl border border-slate-200/80 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+        <p class="text-xs font-bold uppercase text-slate-400">Credits consumed</p>
+        <p class="mt-1 text-lg font-bold">{{ store.revenue.credits_consumed }} / {{ store.revenue.credits_allocated }}</p>
+      </article>
+    </div>
+
     <div v-if="tab === 'plans'" class="grid gap-4 lg:grid-cols-3">
       <article
         v-for="plan in plans"
@@ -278,11 +326,13 @@ function toggleFeature(key: string) {
           </span>
         </div>
         <p class="mt-4 text-2xl font-bold text-slate-900 dark:text-white">
-          {{ formatMoney(plan.monthly_price, plan.currency) }}
-          <span class="text-sm font-medium text-slate-400">/mo</span>
+          {{ formatMoney(Number(plan.package_price || plan.monthly_price), plan.currency) }}
+          <span class="text-sm font-medium text-slate-400">/ {{ plan.validity_months || 12 }} mo</span>
         </p>
         <p class="text-xs font-medium text-slate-500">
-          {{ formatMoney(plan.annual_price, plan.currency) }} billed annually · ticket fee {{ plan.transaction_fee_percent }}%
+          Onboarding {{ formatMoney(Number(plan.onboarding_fee || 0), plan.currency) }}
+          · {{ plan.event_allowance == null ? 'Custom event allowance' : `${plan.event_allowance} event credits` }}
+          · ticket fee {{ plan.transaction_fee_percent }}%
         </p>
         <ul class="mt-4 space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
           <li
@@ -395,9 +445,30 @@ function toggleFeature(key: string) {
               </td>
               <td class="px-4 py-3 text-xs text-slate-500">
                 {{ new Date(row.current_period_end).toLocaleDateString() }}
+                <span
+                  v-if="row.credits"
+                  class="mt-1 block"
+                >
+                  {{ row.credits.unlimited ? 'Unlimited' : `${row.credits.available ?? 0} left` }}
+                  · {{ row.credits.consumed }} used
+                </span>
               </td>
               <td class="px-4 py-3 text-right">
                 <div class="flex flex-wrap justify-end gap-2">
+                  <button
+                    class="text-xs font-bold text-primary-600"
+                    type="button"
+                    @click="adjustCredits(row.id, 1)"
+                  >
+                    +1 credit
+                  </button>
+                  <button
+                    class="text-xs font-bold text-primary-600"
+                    type="button"
+                    @click="extendTerm(row.id)"
+                  >
+                    +1 month
+                  </button>
                   <button
                     v-if="!row.is_trial"
                     class="text-xs font-bold text-primary-600"
@@ -485,7 +556,43 @@ function toggleFeature(key: string) {
             rows="3"
           />
           <label class="text-sm">
-            Monthly
+            Onboarding fee
+            <input
+              v-model.number="editingPlan.onboarding_fee"
+              class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"
+              min="0"
+              type="number"
+            >
+          </label>
+          <label class="text-sm">
+            Package price
+            <input
+              v-model.number="editingPlan.package_price"
+              class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"
+              min="0"
+              type="number"
+            >
+          </label>
+          <label class="text-sm">
+            Event credits
+            <input
+              v-model.number="editingPlan.event_allowance"
+              class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"
+              min="0"
+              type="number"
+            >
+          </label>
+          <label class="text-sm">
+            Default validity (months)
+            <input
+              v-model.number="editingPlan.validity_months"
+              class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"
+              min="1"
+              type="number"
+            >
+          </label>
+          <label class="text-sm">
+            Legacy monthly price
             <input
               v-model.number="editingPlan.monthly_price"
               class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"
@@ -493,7 +600,7 @@ function toggleFeature(key: string) {
             >
           </label>
           <label class="text-sm">
-            Annual
+            Legacy 12-month price
             <input
               v-model.number="editingPlan.annual_price"
               class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"

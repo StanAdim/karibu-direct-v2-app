@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive } from 'vue'
+import { computed, reactive, watch } from 'vue'
 import AppModal from '~/components/common/AppModal.vue'
 import AppButton from '~/components/ui/AppButton.vue'
 import type { Checkpoint, CheckpointCreateInput, CheckpointType, CheckpointUpdateInput } from '~/types'
@@ -41,6 +41,19 @@ const errors = reactive<Record<string, string>>({})
 
 const { options: checkpointTypes } = useReferenceCatalog('checkpoint_type')
 
+watch(
+  () => [props.modelValue, props.data?.id] as const,
+  ([open]) => {
+    if (!open) return
+    form.name = props.data?.name || ''
+    form.description = props.data?.description || ''
+    form.type = props.data?.type || props.data?.checkpoint_type || 'entrance'
+    form.location = props.data?.location || ''
+    for (const key of Object.keys(errors)) delete errors[key]
+  },
+  { immediate: true }
+)
+
 function validateForm(): boolean {
   const nextErrors: Record<string, string> = {}
 
@@ -61,21 +74,19 @@ function validateForm(): boolean {
 function submit() {
   if (!validateForm()) return
 
-  const base: CheckpointCreateInput = {
-    event_id: props.eventId,
-    name: form.name,
-    description: form.description,
+  const base = {
+    name: form.name.trim(),
+    description: form.description?.trim() || undefined,
     type: form.type,
     checkpoint_type: form.type,
-    location: form.location
+    location: form.location?.trim() || undefined
   }
 
-  const payload = (props.data
-    ? ({ ...props.data, ...base } as CheckpointUpdateInput & { id?: string; event_id?: string })
-    : (base as CheckpointCreateInput & { id?: string; event_id?: string }))
+  const payload = props.data
+    ? ({ id: props.data.id, ...base } as CheckpointUpdateInput & { id?: string; event_id?: string })
+    : ({ event_id: props.eventId, ...base } as CheckpointCreateInput & { id?: string; event_id?: string })
 
   emit('saved', payload)
-  emit('update:modelValue', false)
 }
 
 function cancel() {
@@ -151,9 +162,10 @@ function cancel() {
           <AppButton
             size="sm"
             type="submit"
+            :loading="loading"
             :disabled="loading"
           >
-            {{ loading ? 'Saving...' : 'Save' }}
+            Save
           </AppButton>
         </div>
       </form>

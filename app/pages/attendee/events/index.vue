@@ -127,8 +127,8 @@ onMounted(() => {
           </button>
         </div>
 
-        <div class="flex items-center gap-2">
-          <div class="flex gap-2 overflow-x-auto no-scrollbar flex-1 min-w-0 pb-0.5" role="tablist" aria-label="When">
+        <div class="flex items-center justify-between gap-3 overflow-x-auto no-scrollbar pb-0.5">
+          <div class="flex gap-2 shrink-0" role="tablist" aria-label="When">
             <button
               type="button"
               role="tab"
@@ -157,30 +157,30 @@ onMounted(() => {
               Live now
             </button>
           </div>
-        </div>
 
-        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-0.5" role="group" aria-label="Ticket type">
-          <button
-            type="button"
-            :class="['shrink-0 rounded-xl border px-3 py-2 text-xs font-bold transition-colors', ticketKindTabClass(ticketKind === 'all')]"
-            @click="ticketKind = 'all'"
-          >
-            All tickets
-          </button>
-          <button
-            type="button"
-            :class="['shrink-0 rounded-xl border px-3 py-2 text-xs font-bold transition-colors', ticketKindTabClass(ticketKind === 'free')]"
-            @click="ticketKind = 'free'"
-          >
-            Free
-          </button>
-          <button
-            type="button"
-            :class="['shrink-0 rounded-xl border px-3 py-2 text-xs font-bold transition-colors', ticketKindTabClass(ticketKind === 'paid')]"
-            @click="ticketKind = 'paid'"
-          >
-            Paid
-          </button>
+          <div class="flex gap-2 shrink-0 justify-end" role="group" aria-label="Ticket type">
+            <button
+              type="button"
+              :class="['shrink-0 rounded-xl border px-3 py-2 text-xs font-bold transition-colors', ticketKindTabClass(ticketKind === 'all')]"
+              @click="ticketKind = 'all'"
+            >
+              All tickets
+            </button>
+            <button
+              type="button"
+              :class="['shrink-0 rounded-xl border px-3 py-2 text-xs font-bold transition-colors', ticketKindTabClass(ticketKind === 'free')]"
+              @click="ticketKind = 'free'"
+            >
+              Free
+            </button>
+            <button
+              type="button"
+              :class="['shrink-0 rounded-xl border px-3 py-2 text-xs font-bold transition-colors', ticketKindTabClass(ticketKind === 'paid')]"
+              @click="ticketKind = 'paid'"
+            >
+              Paid
+            </button>
+          </div>
         </div>
 
         <div v-if="hasRefinements" class="flex flex-wrap gap-2 items-center">

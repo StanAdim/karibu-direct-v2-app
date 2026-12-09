@@ -13,8 +13,9 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   showLocationSelect: true,
-  locations: () => ['Dar es Salaam', 'Arusha', 'Zanzibar', 'Tanga', 'Mwanza'],
 })
+
+const { options: regionOptions, loading: regionsLoading } = useLocationRegionOptions()
 
 const searchQuery = defineModel<string>('search', { default: '' })
 
@@ -24,16 +25,15 @@ const emit = defineEmits<{
   submit: []
 }>()
 
-const locationSelectOptions = computed((): SelectOption[] =>
-  [...new Set(
-    (props.locations ?? []).filter(
-      (loc): loc is string => typeof loc === 'string' && loc.trim().length > 0,
-    ),
-  )].map(loc => {
-    const trimmed = loc.trim()
-    return { label: trimmed, value: trimmed }
-  }),
-)
+const locationSelectOptions = computed((): SelectOption[] => {
+  const override = (props.locations ?? []).filter(
+    (loc): loc is string => typeof loc === 'string' && loc.trim().length > 0,
+  )
+  if (override.length > 0) {
+    return [...new Set(override.map(loc => loc.trim()))].map(loc => ({ label: loc, value: loc }))
+  }
+  return regionOptions.value
+})
 
 const locationSelectModel = computed({
   get(): string | null {
@@ -93,6 +93,8 @@ function onSubmit(): void {
           placeholder="All locations"
           aria-label="Location"
           :options="locationSelectOptions"
+          :disabled="regionsLoading && locationSelectOptions.length === 0"
+          :searchable="locationSelectOptions.length > 8"
           :show-selected-chip="false"
           class="min-w-0 flex-1"
         />

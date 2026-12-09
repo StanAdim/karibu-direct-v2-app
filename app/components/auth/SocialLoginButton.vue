@@ -11,9 +11,18 @@ const props = withDefaults(defineProps<Props>(), {
   loading: false
 })
 
-defineEmits<{
+const emit = defineEmits<{
   click: []
 }>()
+
+function onClick(event: Event) {
+  if (!props.loading) {
+    emit('click')
+    return
+  }
+  event.preventDefault()
+  event.stopImmediatePropagation()
+}
 
 const providerConfig = {
   google: {
@@ -52,9 +61,19 @@ const brandIcon = computed(() => socialBrandIcons[props.provider])
       loading && 'opacity-70 cursor-not-allowed'
     ]"
     :disabled="loading"
-    @click="$emit('click')"
+    :aria-busy="loading || undefined"
+    :aria-disabled="loading || undefined"
+    @click.capture="onClick"
   >
+    <AppLucideIcon
+      v-if="loading"
+      name="progress_activity"
+      spin
+      class="text-base"
+      :size="18"
+    />
     <FaIcon
+      v-else
       :icon="brandIcon"
       class="h-5 w-5 shrink-0"
     />

@@ -15,7 +15,6 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   showSearch: true,
   showLocationSelect: true,
-  locations: () => ['Dar es Salaam', 'Arusha', 'Zanzibar', 'Tanga', 'Mwanza'],
 })
 
 const searchQuery = ref('')

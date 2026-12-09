@@ -109,16 +109,10 @@ function handleConfirm() {
           block
           class="sm:block sm:w-auto"
           :class="confirmButtonClasses"
-          :disabled="loading"
+          :loading="loading"
           @click="handleConfirm"
         >
-          <AppLucideIcon
-            v-if="loading"
-            name="progress_activity"
-            spin
-            class="shrink-0 text-base"
-          />
-          <span>{{ confirmText }}</span>
+          {{ confirmText }}
         </AppButton>
       </div>
     </div>

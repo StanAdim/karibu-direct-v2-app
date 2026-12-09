@@ -15,12 +15,7 @@ defineProps<{
   showSort?: boolean
 }>()
 
-const locationChoices = ['Dar es Salaam', 'Arusha', 'Mwanza', 'Dodoma', 'Zanzibar', 'Tanga'] as const
-
-const locationSelectOptions = locationChoices.map(city => ({
-  label: city,
-  value: city,
-}))
+const { options: locationSelectOptions, loading: regionsLoading } = useLocationRegionOptions()
 
 const sortSelectOptions = [
   { value: 'relevancy', label: 'Relevancy' },
@@ -66,6 +61,8 @@ const priceMaxDisplay = computed(() => filters.value.price_max ?? PRICE_SLIDER_M
       hint="Venue city contains…"
       placeholder="All cities"
       :options="locationSelectOptions"
+      :disabled="regionsLoading"
+      :searchable="locationSelectOptions.length > 8"
       :show-selected-chip="false"
     />
 

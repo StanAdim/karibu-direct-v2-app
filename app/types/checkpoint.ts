@@ -8,9 +8,9 @@ export interface Checkpoint {
   location?: string
   is_active: boolean
   scan_count: number
-  settings: CheckpointSettings
-  created_at: string
-  updated_at: string
+  settings?: CheckpointSettings
+  created_at?: string
+  updated_at?: string
 }
 
 export type CheckpointType = string
@@ -23,23 +23,24 @@ export interface CheckpointSettings {
   auto_close?: string
 }
 
-/** POST /checkpoints/scan */
+/** POST /checkpoints/scan — fields accepted by CheckpointScanRequest. */
 export interface CheckpointScanPayload {
   checkpoint_id: string
+  qr_token?: string
   qr_code?: string
-  ticket_code?: string
+  code?: string
+  ticket_number?: string
   registration_id?: string
 }
 
+/** Response from POST /checkpoints/scan. */
 export interface CheckpointScan {
-  id: string
-  checkpoint_id: string
-  participant_id: string
-  ticket_id?: string
+  scan_id: string
+  checkpoint_name: string
+  user_name: string
+  event_title: string
   scanned_at: string
-  scanned_by?: string
-  status: ScanStatus
-  notes?: string
+  message: string
 }
 
 export type ScanStatus = 'success' | 'failed' | 'duplicate' | 'invalid_ticket' | 'capacity_reached'

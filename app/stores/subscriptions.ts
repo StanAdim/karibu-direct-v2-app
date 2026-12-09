@@ -8,7 +8,9 @@ import type {
   SubscriptionCheckout,
   SubscriptionInvoice,
   SubscriptionNotice,
-  SubscriptionPlan
+  SubscriptionPlan,
+  CreditLedgerEntry,
+  RevenueSummary
 } from '~/types'
 import { useApi } from '~/composables/useApi'
 import { unwrapList, unwrapResource } from '~/utils/unwrapApiResource'
@@ -19,6 +21,8 @@ export const useSubscriptionStore = defineStore('subscriptions', () => {
   const current = ref<OrganizerSubscription | null>(null)
   const workspace = ref<OrganizerBillingWorkspace | null>(null)
   const invoices = ref<SubscriptionInvoice[]>([])
+  const creditHistory = ref<CreditLedgerEntry[]>([])
+  const revenue = ref<RevenueSummary | null>(null)
   const notices = ref<SubscriptionNotice[]>([])
   const adminSubs = ref<OrganizerSubscription[]>([])
   const adminTotal = ref(0)
@@ -76,10 +80,27 @@ export const useSubscriptionStore = defineStore('subscriptions', () => {
     return notices.value
   }
 
+  async function fetchCreditHistory(): Promise<CreditLedgerEntry[]> {
+    const raw = await api.get<unknown>('/organizer/subscription/credits', {
+      suppressErrorToast: true
+    })
+    creditHistory.value = unwrapResource<CreditLedgerEntry[]>(raw) || []
+    return creditHistory.value
+  }
+
+  async function fetchRevenue(): Promise<RevenueSummary> {
+    const raw = await api.get<unknown>('/admin/subscriptions/revenue')
+    revenue.value = unwrapResource<RevenueSummary>(raw)
+    return revenue.value
+  }
+
   async function checkout(body: {
-    plan_id: string
-    billing_cycle: BillingCycle
+    plan_id?: string
+    billing_cycle?: BillingCycle
+    validity_months?: number
     add_on_ids?: string[]
+    extra_credits?: number
+    promo_code?: string
     action?: string
   }): Promise<SubscriptionCheckout> {
     const raw = await api.post<unknown>('/organizer/subscription/checkout', body)
@@ -204,6 +225,10 @@ export const useSubscriptionStore = defineStore('subscriptions', () => {
     fetchWorkspace,
     fetchInvoices,
     fetchNotices,
+    fetchCreditHistory,
+    fetchRevenue,
+    creditHistory,
+    revenue,
     checkout,
     cancelAtPeriodEnd,
     completeStub,

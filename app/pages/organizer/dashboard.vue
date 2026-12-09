@@ -11,15 +11,10 @@ const { formatMoney } = useDisplayMoney()
 const workspace = useOrganizerWorkspaceStore()
 const config = useRuntimeConfig()
 
-onMounted(async () => {
-  try {
-    await workspace.fetchProfile()
-  }
-  catch {
-    /* profile optional */
-  }
-  await workspace.refreshDashboardSummary()
-})
+if (import.meta.client) {
+  void workspace.fetchProfile().catch(() => {})
+  void workspace.refreshDashboardSummary().catch(() => {})
+}
 
 const dash = computed(() => workspace.dashboard)
 const loading = computed(() => workspace.loadingDashboard)
@@ -121,26 +116,43 @@ const eventBuckets = computed(() => ({
               Create event
             </NuxtLink>
           </div>
-          <div class="grid gap-3 sm:grid-cols-3">
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <NuxtLink
               v-for="row in [
-                { k: 'draft', label: 'Drafts', hint: 'Not visible publicly', to: '/organizer/events' },
-                { k: 'published', label: 'Published', hint: 'Live on the platform', to: '/organizer/events' },
-                { k: 'archived', label: 'Closed', hint: 'Completed, archived, cancelled', to: '/organizer/events' }
+                { k: 'draft', label: 'Drafts', hint: 'Not visible publicly', icon: 'edit_document', to: '/organizer/events' },
+                { k: 'published', label: 'Published', hint: 'Live on the platform', icon: 'public', to: '/organizer/events' },
+                { k: 'archived', label: 'Closed', hint: 'Completed, archived, cancelled', icon: 'inventory_2', to: '/organizer/events' }
               ]"
               :key="row.k"
               :to="row.to"
-              class="rounded-xl border border-slate-100 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-slate-800/40"
+              class="rounded-xl border border-primary-500/10 bg-white p-4 shadow-sm transition hover:border-primary-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-primary-700"
             >
-              <p class="text-xs font-bold uppercase tracking-wide text-slate-500">
-                {{ row.label }}
-              </p>
-              <p class="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
-                {{ row.k === 'draft' ? eventBuckets.draft : row.k === 'published' ? eventBuckets.published : eventBuckets.archived }}
-              </p>
-              <p class="mt-2 text-xs text-slate-500">
-                {{ row.hint }}
-              </p>
+              <div class="flex items-start gap-3">
+                <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary-500/10 text-primary-500">
+                  <AppLucideIcon
+                    :name="row.icon"
+                    class="text-xl"
+                  />
+                </div>
+                <div class="min-w-0 flex-1 text-right">
+                  <p class="text-sm font-medium text-slate-500 dark:text-slate-400">
+                    {{ row.label }}
+                  </p>
+                  <div
+                    v-if="loading && !dash"
+                    class="ml-auto mt-1.5 h-6 w-10 animate-pulse rounded bg-slate-100 dark:bg-slate-800"
+                  />
+                  <p
+                    v-else
+                    class="mt-0.5 text-xl font-bold tracking-tight text-slate-900 dark:text-white"
+                  >
+                    {{ row.k === 'draft' ? eventBuckets.draft : row.k === 'published' ? eventBuckets.published : eventBuckets.archived }}
+                  </p>
+                  <p class="mt-2 text-xs text-slate-400">
+                    {{ row.hint }}
+                  </p>
+                </div>
+              </div>
             </NuxtLink>
           </div>
         </article>
@@ -155,8 +167,18 @@ const eventBuckets = computed(() => ({
             Operational items for your workspace
           </p>
           <div class="mt-4 space-y-3">
+            <div
+              v-if="loading && !dash"
+              class="space-y-3"
+            >
+              <div
+                v-for="n in 2"
+                :key="n"
+                class="h-16 animate-pulse rounded-xl bg-white dark:bg-slate-900"
+              />
+            </div>
             <p
-              v-if="!dash?.pending_actions.length && !loading"
+              v-else-if="!dash?.pending_actions.length"
               class="rounded-xl bg-white p-4 text-sm font-medium text-slate-500 dark:bg-slate-900"
             >
               Nothing pending right now.

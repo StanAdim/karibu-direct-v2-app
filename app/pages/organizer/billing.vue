@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import AppModal from '~/components/common/AppModal.vue'
-import type { BillingCycle, SubscriptionPlan } from '~/types'
+import type { SubscriptionPlan } from '~/types'
 
 definePageMeta({
   layout: 'organizer',
@@ -13,7 +13,10 @@ const { canManageBilling } = useSubscriptionAccess()
 const { formatMoney } = useDisplayMoney()
 const router = useRouter()
 const notifications = useNotifications()
-const cycle = ref<BillingCycle>('monthly')
+const validityMonths = ref(12)
+const termChoices = [3, 6, 12]
+const extraCredits = ref(1)
+const promoCode = ref('')
 const selectedAddOns = ref<string[]>([])
 const working = ref(false)
 
@@ -22,7 +25,8 @@ onMounted(async () => {
     store.fetchPublicCatalog(),
     store.fetchCurrent().catch(() => null),
     store.fetchInvoices(),
-    store.fetchNotices()
+    store.fetchNotices(),
+    store.fetchCreditHistory().catch(() => [])
   ])
 })
 
@@ -41,8 +45,25 @@ function previewFeatures(plan: SubscriptionPlan) {
   return planFeatures(plan).slice(0, FEATURE_PREVIEW_COUNT)
 }
 
+function optionFor(plan: SubscriptionPlan, months = validityMonths.value) {
+  return (plan.validity_options || []).find(option => option.months === months && option.enabled !== false)
+}
+
+function termAvailable(plan: SubscriptionPlan) {
+  if (!plan.validity_options?.length) return true
+  return Boolean(optionFor(plan))
+}
+
 function priceFor(plan: SubscriptionPlan) {
-  return cycle.value === 'annual' ? plan.annual_price : plan.monthly_price
+  const option = optionFor(plan)
+  if (option) return Number(option.price)
+  if (validityMonths.value >= 12) return Number(plan.annual_price)
+  return Number(plan.monthly_price)
+}
+
+function allowanceLabel(plan: SubscriptionPlan) {
+  if (plan.event_allowance == null) return limitLabel(plan, 'max_events')
+  return String(plan.event_allowance)
 }
 
 function hasFeature(plan: SubscriptionPlan, key: string) {
@@ -59,8 +80,10 @@ async function choosePlan(plan: SubscriptionPlan) {
   try {
     const result = await store.checkout({
       plan_id: plan.id,
-      billing_cycle: cycle.value,
-      add_on_ids: selectedAddOns.value
+      billing_cycle: validityMonths.value >= 12 ? 'annual' : 'monthly',
+      validity_months: validityMonths.value,
+      add_on_ids: selectedAddOns.value,
+      promo_code: promoCode.value || undefined
     })
     if (result.payment_required) {
       await store.initiatePayment(result.order_id, 'stub')
@@ -92,6 +115,28 @@ async function cancel() {
   }
 }
 
+async function buyCredits() {
+  working.value = true
+  try {
+    const result = await store.checkout({
+      action: 'buy_credits',
+      extra_credits: extraCredits.value,
+      promo_code: promoCode.value || undefined
+    })
+    if (result.payment_required) {
+      await store.initiatePayment(result.order_id, 'stub')
+      await router.push(`/organizer/billing/checkout/${result.order_id}`)
+      return
+    }
+    await store.fetchCurrent()
+    await store.fetchCreditHistory()
+    notifications.success({ title: 'Event credits added' })
+  }
+  finally {
+    working.value = false
+  }
+}
+
 async function markRead(id: string) {
   const api = useApi()
   await api.post(`/organizer/subscription/notices/${id}/read`, {})
@@ -107,8 +152,8 @@ async function markRead(id: string) {
           Billing
         </h1>
         <p class="mt-1 text-sm text-slate-500">
-          Compare packages, track usage, and manage renewals from one place.
-          The subscription is the platform contract. Your organisation remains responsible for ticket prices, refunds, and event commitments.
+          Pay a one-time onboarding fee, then buy event credits for a 3, 6, or 12 month term.
+          Drafts are free. One credit is used when an event is published. Published events stay available after the term ends.
         </p>
         <p
           v-if="!canManageBilling"
@@ -119,20 +164,14 @@ async function markRead(id: string) {
       </div>
       <div class="inline-flex rounded-full bg-slate-100 p-1 dark:bg-slate-800">
         <button
+          v-for="months in termChoices"
+          :key="months"
           class="rounded-full px-4 py-1.5 text-sm font-bold"
-          :class="cycle === 'monthly' ? 'bg-white shadow-sm dark:bg-slate-700' : 'text-slate-500'"
+          :class="validityMonths === months ? 'bg-white shadow-sm dark:bg-slate-700' : 'text-slate-500'"
           type="button"
-          @click="cycle = 'monthly'"
+          @click="validityMonths = months"
         >
-          Monthly
-        </button>
-        <button
-          class="rounded-full px-4 py-1.5 text-sm font-bold"
-          :class="cycle === 'annual' ? 'bg-white shadow-sm dark:bg-slate-700' : 'text-slate-500'"
-          type="button"
-          @click="cycle = 'annual'"
-        >
-          Annual
+          {{ months }} months
         </button>
       </div>
     </div>
@@ -150,13 +189,13 @@ async function markRead(id: string) {
             {{ current.plan.name }}
           </h2>
           <p class="text-sm capitalize text-slate-500">
-            {{ current.status.replace('_', ' ') }} · {{ current.billing_cycle }}
+            {{ current.status.replace('_', ' ') }} · {{ current.validity_months || current.billing_cycle }} month term
             <template v-if="current.is_trial">
               · trial ends {{ new Date(current.trial_ends_at || current.current_period_end).toLocaleDateString() }}
               · {{ current.trial_days_remaining }} day(s) left
             </template>
             <template v-else-if="current.access_granted">
-              · renews {{ new Date(current.current_period_end).toLocaleDateString() }}
+              · valid until {{ new Date(current.current_period_end).toLocaleDateString() }}
             </template>
             <template v-else>
               · expiry {{ new Date(current.current_period_end).toLocaleDateString() }}
@@ -180,6 +219,35 @@ async function markRead(id: string) {
           Cancel at period end
         </AppButton>
       </div>
+      <div
+        v-if="current.credits"
+        class="mt-5 grid gap-3 sm:grid-cols-4"
+      >
+        <div
+          v-for="item in [
+            ['Allocated', current.credits.allocated],
+            ['Consumed', current.credits.consumed],
+            ['Available', current.credits.unlimited ? 'Unlimited' : current.credits.available],
+            ['Expired', current.credits.expired]
+          ]"
+          :key="item[0]"
+          class="rounded-xl bg-slate-50 p-4 dark:bg-slate-800"
+        >
+          <p class="text-xs font-bold uppercase text-slate-400">
+            {{ item[0] }}
+          </p>
+          <p class="mt-1 text-lg font-bold">
+            {{ item[1] }}
+          </p>
+        </div>
+      </div>
+      <p
+        v-if="current.credits && !current.credits.unlimited && current.credits.available === 0"
+        class="mt-3 text-sm text-amber-700 dark:text-amber-300"
+      >
+        Event credits are exhausted. Buy more credits or upgrade before publishing another event.
+        Events already published remain available.
+      </p>
       <div class="mt-5 grid gap-3 sm:grid-cols-3">
         <div
           v-for="metric in current.usage"
@@ -254,11 +322,17 @@ async function markRead(id: string) {
           {{ plan.tagline }}
         </p>
         <p class="mt-3 text-2xl font-bold">
-          {{ formatMoney(priceFor(plan), plan.currency) }}
-          <span class="text-sm font-medium text-slate-400">/{{ cycle === 'annual' ? 'yr' : 'mo' }}</span>
+          {{ termAvailable(plan) ? formatMoney(priceFor(plan), plan.currency) : 'Not offered' }}
+          <span class="text-sm font-medium text-slate-400">/ {{ validityMonths }} mo</span>
+        </p>
+        <p
+          v-if="Number(plan.onboarding_fee || 0) > 0"
+          class="mt-1 text-xs text-slate-500"
+        >
+          Onboarding {{ formatMoney(Number(plan.onboarding_fee), plan.currency) }} once
         </p>
         <p class="mt-1 min-h-8 text-xs text-slate-500">
-          {{ limitLabel(plan, 'max_events') }} events ·
+          {{ allowanceLabel(plan) }} event credits ·
           {{ limitLabel(plan, 'max_attendees_per_event') }} attendees/event ·
           {{ plan.transaction_fee_percent }}% ticket fee
         </p>
@@ -282,7 +356,7 @@ async function markRead(id: string) {
           class="mt-auto"
           size="sm"
           :color="current?.plan.id === plan.id ? 'neutral' : undefined"
-          :disabled="working"
+          :disabled="working || !termAvailable(plan)"
           type="button"
           @click="choosePlan(plan)"
         >
@@ -318,11 +392,11 @@ async function markRead(id: string) {
             {{ detailsPlan.tagline }}
           </p>
           <p class="mt-3 text-2xl font-bold">
-            {{ formatMoney(priceFor(detailsPlan), detailsPlan.currency) }}
-            <span class="text-sm font-medium text-slate-400">/{{ cycle === 'annual' ? 'yr' : 'mo' }}</span>
+            {{ termAvailable(detailsPlan) ? formatMoney(priceFor(detailsPlan), detailsPlan.currency) : 'Not offered' }}
+            <span class="text-sm font-medium text-slate-400">/ {{ validityMonths }} mo</span>
           </p>
           <p class="mt-1 text-xs text-slate-500">
-            {{ limitLabel(detailsPlan, 'max_events') }} events ·
+            {{ allowanceLabel(detailsPlan) }} event credits ·
             {{ limitLabel(detailsPlan, 'max_attendees_per_event') }} attendees/event ·
             {{ detailsPlan.transaction_fee_percent }}% ticket fee
           </p>
@@ -373,10 +447,80 @@ async function markRead(id: string) {
           <span>
             <span class="block font-semibold">{{ addon.name }}</span>
             <span class="block text-xs text-slate-500">{{ addon.description }}</span>
-            <span class="mt-1 block text-sm font-bold">{{ formatMoney(cycle === 'annual' ? addon.annual_price : addon.monthly_price, addon.currency) }}</span>
+            <span class="mt-1 block text-sm font-bold">{{ formatMoney(addon.monthly_price, addon.currency) }} once</span>
           </span>
         </label>
       </div>
+    </section>
+
+    <section
+      v-if="canManageBilling && current?.access_granted"
+      class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
+    >
+      <h2 class="font-bold">
+        Buy event credits
+      </h2>
+      <p class="mt-1 text-sm text-slate-500">
+        Extra credits are added to this term.
+        <template v-if="store.catalog?.commercial">
+          {{ formatMoney(Number(store.catalog.commercial.extra_event_price), store.catalog.commercial.extra_event_currency) }} each.
+        </template>
+        Published events are not removed when the subscription expires.
+      </p>
+      <div class="mt-3 flex flex-wrap items-end gap-3">
+        <label class="text-sm">
+          Credits
+          <input
+            v-model.number="extraCredits"
+            class="mt-1 block w-28 rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"
+            min="1"
+            type="number"
+          >
+        </label>
+        <label class="text-sm">
+          Promo code
+          <input
+            v-model="promoCode"
+            class="mt-1 block w-40 rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"
+            type="text"
+          >
+        </label>
+        <AppButton
+          :disabled="working || extraCredits < 1"
+          type="button"
+          @click="buyCredits"
+        >
+          Buy credits
+        </AppButton>
+      </div>
+    </section>
+
+    <section class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+      <h2 class="font-bold">
+        Credit history
+      </h2>
+      <div
+        v-if="!store.creditHistory.length"
+        class="mt-3 text-sm text-slate-500"
+      >
+        Allocations, purchases, and publishing consumption appear here.
+      </div>
+      <ul
+        v-else
+        class="mt-3 divide-y divide-slate-100 text-sm dark:divide-slate-800"
+      >
+        <li
+          v-for="entry in store.creditHistory"
+          :key="entry.id"
+          class="flex items-center justify-between gap-3 py-2"
+        >
+          <span>
+            <span class="font-semibold capitalize">{{ entry.entry_type.replaceAll('_', ' ') }}</span>
+            <span class="block text-xs text-slate-500">{{ entry.reason || 'Credit movement' }}</span>
+          </span>
+          <span class="font-bold">{{ entry.quantity > 0 ? `+${entry.quantity}` : entry.quantity }}</span>
+        </li>
+      </ul>
     </section>
 
     <section class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">

@@ -41,7 +41,7 @@ export const useOrganizerWorkspaceStore = defineStore('organizerWorkspace', () =
   const uploadProgress = ref<Partial<Record<OrganizationDocumentKind, number | null>>>({})
   const dashboardSummary = ref<OrganizerDashboardSummary | null>(null)
   const dashboard = ref<OrganizerDashboard | null>(null)
-  const loadingDashboard = ref(false)
+  const loadingDashboard = ref(true)
 
   async function fetchProfile(): Promise<OrganizationProfile | null> {
     loadingProfile.value = true

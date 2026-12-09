@@ -389,7 +389,7 @@ function openCheckpointsManager() {
                 Recent activity
               </p>
               <p class="border-b border-slate-200/80 py-3 text-sm text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                Per-scan history appears on the checkpoints page after attendees check in.
+                Open checkpoint management to scan passes and review scan totals.
               </p>
             </div>
           </div>

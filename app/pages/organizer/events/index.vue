@@ -18,7 +18,6 @@ const router = useRouter()
 
 const searchQuery = ref('')
 const selectedStatus = ref<EventStatus | ''>('')
-const viewMode = ref<'grid' | 'table'>('grid')
 const deleteLoading = ref(false)
 const eventToDelete = ref<Event | null>(null)
 
@@ -147,31 +146,40 @@ function getEventImage(event: Event): string {
   return getEventListingImageUrl(event, String(config.public.apiBase))
 }
 
-function getEventDateLabel(event: Event): string {
-  if (event.start_date) {
-    return new Date(event.start_date).toLocaleString('en-US', {
+function getEventDateParts(event: Event): { date: string, time: string } {
+  const anyEvent = event as Event & { start_date_formatted?: string, start_at?: string }
+  const raw = event.start_date || anyEvent.start_at
+  if (!raw) {
+    return { date: anyEvent.start_date_formatted || 'Date TBA', time: '' }
+  }
+  const parsed = new Date(raw)
+  if (Number.isNaN(parsed.getTime())) {
+    return { date: anyEvent.start_date_formatted || 'Date TBA', time: '' }
+  }
+  return {
+    date: parsed.toLocaleDateString('en-US', {
       month: 'short',
       day: 'numeric',
-      year: 'numeric',
+      year: 'numeric'
+    }),
+    time: parsed.toLocaleTimeString('en-US', {
       hour: '2-digit',
       minute: '2-digit'
     })
   }
-  const anyEvent = event as any
-  if (anyEvent.start_date_formatted) {
-    return anyEvent.start_date_formatted
-  }
-  if (anyEvent.start_at) {
-    return new Date(anyEvent.start_at).toLocaleString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    })
-  }
-  return 'Date TBA'
 }
+
+const paginationFrom = computed(() => {
+  if (!eventsStore.pagination.total) return 0
+  return (eventsStore.pagination.page - 1) * eventsStore.pagination.per_page + 1
+})
+
+const paginationTo = computed(() => {
+  return Math.min(
+    eventsStore.pagination.page * eventsStore.pagination.per_page,
+    eventsStore.pagination.total
+  )
+})
 
 function getEventLocationLabel(event: Event): string {
   const v = event.venue
@@ -326,174 +334,163 @@ onMounted(loadEvents)
       </div>
     </section>
 
-    <!-- Loading state -->
-    <div
-      v-if="eventsStore.loading"
-      class="py-12"
-    >
-      <LoadingState text="Loading events..." />
-    </div>
-
-    <!-- Empty state -->
-    <EmptyState
-      v-else-if="filteredEvents.length === 0"
-      icon="i-lucide-calendar"
-      title="No events found"
-      description="Create your first event to get started."
-    >
-      <template #actions>
-        <AppButton
-          icon="add"
-          @click="handleCreateEvent"
-        >
-          Create Event
-        </AppButton>
-      </template>
-    </EmptyState>
-
-    <!-- Events grid -->
-    <section
-      v-else
-      class="grid grid-cols-1 gap-8 md:grid-cols-2 xl:grid-cols-4"
-    >
-      <article
-        v-for="event in filteredEvents"
-        :key="event.id"
-        class="group flex flex-col overflow-hidden rounded-[1.75rem] bg-white shadow-xl shadow-slate-900/5 ring-1 ring-slate-100 transition-all hover:-translate-y-1 hover:shadow-2xl dark:bg-slate-900 dark:ring-slate-800"
-      >
-        <div class="relative aspect-square overflow-hidden">
-          <button
-            type="button"
-            class="absolute inset-0 z-0 block w-full cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
-            :aria-label="`Open ${event.title}`"
-            @click="handleViewEvent(event)"
-          >
-            <img
-              :src="getEventImage(event)"
-              :alt="event.title"
-              class="pointer-events-none h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+    <section class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-left text-sm">
+          <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:bg-slate-800/80 dark:text-slate-400">
+            <tr>
+              <th class="px-4 py-3 sm:px-6">
+                Event
+              </th>
+              <th class="px-4 py-3 sm:px-6">
+                Date
+              </th>
+              <th class="px-4 py-3 sm:px-6">
+                Venue
+              </th>
+              <th class="px-4 py-3 sm:px-6">
+                Capacity
+              </th>
+              <th class="px-4 py-3 sm:px-6">
+                Status
+              </th>
+              <th class="px-4 py-3 text-right sm:px-6">
+                Action
+              </th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tr v-if="eventsStore.loading">
+              <td
+                colspan="6"
+                class="px-4 py-10"
+              >
+                <LoadingState text="Loading events..." />
+              </td>
+            </tr>
+            <tr v-else-if="filteredEvents.length === 0">
+              <td
+                colspan="6"
+                class="px-4 py-10"
+              >
+                <EmptyState
+                  icon="i-lucide-calendar"
+                  title="No events found"
+                  description="Create your first event to get started."
+                >
+                  <template #actions>
+                    <AppButton
+                      icon="add"
+                      @click="handleCreateEvent"
+                    >
+                      Create Event
+                    </AppButton>
+                  </template>
+                </EmptyState>
+              </td>
+            </tr>
+            <tr
+              v-for="event in filteredEvents"
+              v-else
+              :key="event.id"
+              class="hover:bg-slate-50 dark:hover:bg-slate-800/60"
             >
-          </button>
-          <div class="pointer-events-none absolute left-4 top-4 z-10 flex items-center gap-2">
-            <span
-              v-bind="{}"
-              :class="[
-                'px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-[0.18em] flex items-center gap-1.5 backdrop-blur-sm',
-                getStatusPill(event).classes
-              ]"
-            >
-              <span
-                v-if="getStatusPill(event).label === 'Live'"
-                class="h-1.5 w-1.5 animate-pulse rounded-full bg-white"
-              />
-              {{ getStatusPill(event).label }}
-            </span>
-          </div>
-          <button
-            type="button"
-            class="absolute bottom-4 right-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/20 text-white backdrop-blur-md hover:bg-white hover:text-slate-900 transition-colors"
-            @click="handleEditEvent(event)"
-          >
-            <AppLucideIcon name="more_vert" class="text-[20px]" />
-          </button>
-        </div>
-
-        <!-- Body -->
-        <div class="flex flex-1 flex-col p-6">
-          <div class="mb-4 flex items-start justify-between gap-4">
-            <h2 class="font-semibold leading-tight text-slate-900 dark:text-white line-clamp-2">
-              {{ event.title }}
-            </h2>
-            <div class="rounded-lg bg-primary-50 p-2 text-primary-500 dark:bg-primary-500/10 dark:text-primary-300">
-              <AppLucideIcon name="i-lucide-ticket" class="text-[20px]" />
-            </div>
-          </div>
-
-          <div class="mb-6 space-y-3 text-sm text-slate-600 dark:text-slate-300">
-            <div class="flex items-center gap-3">
-              <AppLucideIcon name="calendar_today" class="text-[18px] text-slate-400" />
-              <span class="font-medium">
-                {{ getEventDateLabel(event) }}
-              </span>
-            </div>
-            <div class="flex items-center gap-3">
-              <AppLucideIcon name="location_on" class="text-[18px] text-slate-400" />
-              <span class="font-medium">
-                {{ getEventLocationLabel(event) }}
-              </span>
-            </div>
-          </div>
-
-          <div class="mt-auto space-y-4">
-            <div class="flex items-end justify-between gap-4">
-              <div class="space-y-1">
-                <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">
-                  Registered
-                </p>
-                <p class="font-semibold text-slate-900 dark:text-white">
-                  {{ getCapacityInfo(event).registered }}
-                  <span
-                    v-if="getCapacityInfo(event).capacity"
-                    class="text-xs font-medium text-slate-500 dark:text-slate-400"
+              <td class="px-4 py-3 sm:px-6">
+                <div class="flex items-center gap-3">
+                  <img
+                    :src="getEventImage(event)"
+                    :alt="event.title"
+                    class="size-10 shrink-0 rounded-lg object-cover"
                   >
+                  <div class="min-w-0">
+                    <button
+                      type="button"
+                      class="block max-w-[240px] truncate text-left text-sm font-semibold text-slate-900 hover:text-primary-600 dark:text-white dark:hover:text-primary-400"
+                      @click="handleViewEvent(event)"
+                    >
+                      {{ event.title }}
+                    </button>
+                    <p
+                      v-if="event.short_description"
+                      class="max-w-[240px] truncate text-[11px] text-slate-400"
+                    >
+                      {{ event.short_description }}
+                    </p>
+                  </div>
+                </div>
+              </td>
+              <td class="whitespace-nowrap px-4 py-3 sm:px-6">
+                <p class="font-medium text-slate-900 dark:text-white">
+                  {{ getEventDateParts(event).date }}
+                </p>
+                <p
+                  v-if="getEventDateParts(event).time"
+                  class="text-xs text-slate-500"
+                >
+                  {{ getEventDateParts(event).time }}
+                </p>
+              </td>
+              <td class="max-w-[220px] px-4 py-3 sm:px-6">
+                <p class="truncate text-slate-600 dark:text-slate-300">
+                  {{ getEventLocationLabel(event) }}
+                </p>
+              </td>
+              <td class="px-4 py-3 sm:px-6">
+                <div class="h-2 w-full max-w-[120px] overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                  <div
+                    class="h-full rounded-full bg-primary-500"
+                    :style="{ width: `${getCapacityInfo(event).percent}%` }"
+                  />
+                </div>
+                <p class="mt-1 text-[11px] font-semibold text-slate-500">
+                  {{ getCapacityInfo(event).registered }}
+                  <span v-if="getCapacityInfo(event).capacity">
                     / {{ getCapacityInfo(event).capacity }}
                   </span>
+                  <span v-else> registered</span>
                 </p>
-              </div>
-              <p class="text-xs font-semibold text-primary-500">
-                {{ getCapacityInfo(event).label }}
-              </p>
-            </div>
-
-            <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-              <div
-                class="h-full rounded-full bg-primary-500 transition-all"
-                :style="{ width: `${getCapacityInfo(event).percent}%` }"
-              />
-            </div>
-
-            <div class="grid grid-cols-1 gap-3 pt-1">
-              <AppButton
-                color="primary"
-                @click="handleViewEvent(event)"
-              >
-                Manage Details
-              </AppButton>
-            </div>
-
-            <button
-              type="button"
-              class="mt-2 w-full text-xs text-slate-400 hover:text-red-500"
-              @click="handleDeleteEvent(event)"
-            >
-              Delete event
-            </button>
-          </div>
-        </div>
-      </article>
-    </section>
-
-    <!-- Pagination -->
-    <section
-      v-if="eventsStore.pagination.last_page > 1"
-      class="mt-4 flex flex-col items-center justify-between gap-3 text-xs text-slate-500 sm:flex-row"
-    >
-      <p>
-        Showing
-        {{ (eventsStore.pagination.page - 1) * eventsStore.pagination.per_page + 1 }}
-        –
-        {{ Math.min(eventsStore.pagination.page * eventsStore.pagination.per_page, eventsStore.pagination.total) }}
-        of
-        {{ eventsStore.pagination.total }}
-        events
-      </p>
-
-      <UPagination
-        :model-value="eventsStore.pagination.page"
-        :total="eventsStore.pagination.total"
-        :page-count="eventsStore.pagination.per_page"
-        @update:model-value="handlePaginationUpdate"
-      />
+              </td>
+              <td class="px-4 py-3 sm:px-6">
+                <span
+                  class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold"
+                  :class="getStatusPill(event).classes"
+                >
+                  <span
+                    v-if="getStatusPill(event).label === 'Live'"
+                    class="size-1.5 animate-pulse rounded-full bg-white"
+                  />
+                  {{ getStatusPill(event).label }}
+                </span>
+              </td>
+              <td class="px-4 py-3 text-right sm:px-6">
+                <TableRowActions
+                  :actions="[
+                    { label: 'Manage', icon: 'i-lucide-settings', onSelect: () => handleViewEvent(event) },
+                    { label: 'Edit', icon: 'i-lucide-pencil', onSelect: () => handleEditEvent(event) },
+                    { label: 'Attendees', icon: 'i-lucide-users', to: `/organizer/events/${event.id}?tab=attendees` },
+                    { label: 'Analytics', icon: 'i-lucide-chart-line', to: `/organizer/events/${event.id}?tab=analytics` },
+                    { label: 'Delete', icon: 'i-lucide-trash-2', danger: true, onSelect: () => handleDeleteEvent(event) }
+                  ]"
+                />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div
+        v-if="!eventsStore.loading && eventsStore.pagination.total > 0"
+        class="border-t border-slate-100 px-4 py-3 sm:px-6 dark:border-slate-800"
+      >
+        <AdminPagination
+          :page="eventsStore.pagination.page"
+          :last-page="eventsStore.pagination.last_page"
+          :from="paginationFrom"
+          :to="paginationTo"
+          :total="eventsStore.pagination.total"
+          noun="events"
+          @page-change="handlePaginationUpdate"
+        />
+      </div>
     </section>
 
     <!-- Delete confirmation -->

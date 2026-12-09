@@ -24,7 +24,6 @@ const props = withDefaults(defineProps<{
   subtitle: 'Find concerts, workshops, and meetups happening in your city — curated for discovery, built for memories.',
   showSearch: true,
   showLocationSelect: true,
-  locations: () => ['Dar es Salaam', 'Arusha', 'Zanzibar', 'Tanga', 'Morogoro', 'Mwanza']
 })
 
 const emit = defineEmits<{

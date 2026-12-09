@@ -76,7 +76,7 @@ const cards = computed(() => {
   <section>
     <div
       v-if="loading"
-      class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
+      class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
     >
       <div
         v-for="n in 6"
@@ -95,7 +95,7 @@ const cards = computed(() => {
     </div>
     <div
       v-else
-      class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
+      class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
     >
       <NuxtLink
         v-for="metric in cards"

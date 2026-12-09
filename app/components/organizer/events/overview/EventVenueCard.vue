@@ -1,98 +1,93 @@
 <script setup lang="ts">
 import type { EventVenue } from '~/types'
+import EventOverviewSection from '~/components/organizer/events/overview/EventOverviewSection.vue'
 
-defineProps<{
+const props = defineProps<{
   venue: EventVenue | undefined
   timezone: string
 }>()
 
-function venueTypeLabel(type: EventVenue['type'] | undefined): string {
-  if (!type) return '—'
-  const map = { physical: 'Physical', virtual: 'Virtual', hybrid: 'Hybrid' }
-  return map[type]
-}
+const formatLabel = computed(() => {
+  const type = props.venue?.type
+  if (type === 'virtual') return 'Virtual'
+  if (type === 'hybrid') return 'Hybrid'
+  if (type === 'physical') return 'Physical'
+  return null
+})
+
+const cityRegion = computed(() => {
+  const city = props.venue?.city?.trim()
+  const country = props.venue?.country?.trim()
+  return [city, country].filter(Boolean).join(', ')
+})
 </script>
 
 <template>
-  <article class="rounded-xl border border-gray-200/90 bg-surface-container-lowest p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900/40">
-    <header class="mb-3 flex items-center justify-between gap-2">
-      <h3 class="text-xs font-semibold uppercase tracking-wide text-on-surface-variant">
-        Venue
-      </h3>
-      <AppLucideIcon name="i-lucide-map-pin" class="h-4 w-4 text-on-surface-variant/70" />
-    </header>
-
-    <div class="flex flex-wrap items-center gap-2">
-      <span
-        v-if="venue?.type === 'virtual'"
-        class="rounded-md bg-indigo-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-200"
-      >
-        Virtual
-      </span>
-      <span
-        v-else-if="venue?.type === 'hybrid'"
-        class="rounded-md bg-violet-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-800 dark:bg-violet-500/20 dark:text-violet-200"
-      >
-        Hybrid
-      </span>
-      <span
-        v-else-if="venue?.type === 'physical'"
-        class="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200"
-      >
-        Physical
-      </span>
-    </div>
-
-    <dl class="mt-3 space-y-2 text-sm">
+  <EventOverviewSection
+    title="Venue"
+    icon="i-lucide-map-pin"
+  >
+    <dl class="grid grid-cols-1 gap-x-4 gap-y-3 text-sm sm:grid-cols-2">
       <div>
-        <dt class="text-[10px] font-semibold uppercase tracking-wide text-on-surface-variant">
-          Type
+        <dt class="text-[11px] font-medium text-on-surface-variant">
+          Format
         </dt>
-        <dd class="font-medium text-on-surface">
-          {{ venueTypeLabel(venue?.type) }}
+        <dd class="mt-0.5 font-medium text-on-surface">
+          {{ formatLabel || 'Not set' }}
         </dd>
       </div>
       <div>
-        <dt class="text-[10px] font-semibold uppercase tracking-wide text-on-surface-variant">
-          Name
+        <dt class="text-[11px] font-medium text-on-surface-variant">
+          Timezone
         </dt>
-        <dd class="font-medium text-on-surface">
-          {{ venue?.name?.trim() || '—' }}
+        <dd class="mt-0.5 font-medium text-on-surface">
+          {{ timezone?.trim() || 'Not set' }}
         </dd>
       </div>
-      <div v-if="venue?.city || venue?.country">
-        <dt class="text-[10px] font-semibold uppercase tracking-wide text-on-surface-variant">
-          City / Region
+      <div class="sm:col-span-2">
+        <dt class="text-[11px] font-medium text-on-surface-variant">
+          Venue name
         </dt>
-        <dd class="text-on-surface">
-          {{ venue?.city }}<template v-if="venue?.city && venue?.country">, </template>{{ venue?.country }}
+        <dd class="mt-0.5 font-medium text-on-surface">
+          {{ venue?.name?.trim() || 'Not set' }}
         </dd>
       </div>
-      <div v-if="venue?.address">
-        <dt class="text-[10px] font-semibold uppercase tracking-wide text-on-surface-variant">
+      <div class="sm:col-span-2">
+        <dt class="text-[11px] font-medium text-on-surface-variant">
           Address
         </dt>
-        <dd class="leading-snug text-on-surface">
-          {{ venue.address }}
+        <dd class="mt-0.5 leading-snug text-on-surface">
+          {{ venue?.address?.trim() || 'Not provided' }}
         </dd>
       </div>
-      <div>
-        <dt class="text-[10px] font-semibold uppercase tracking-wide text-on-surface-variant">
-          Event timezone
+      <div class="sm:col-span-2">
+        <dt class="text-[11px] font-medium text-on-surface-variant">
+          City / region
         </dt>
-        <dd class="text-on-surface">
-          {{ timezone }}
+        <dd class="mt-0.5 text-on-surface">
+          {{ cityRegion || 'Not provided' }}
         </dd>
       </div>
-      <div v-if="venue?.virtual_platform || venue?.virtual_url">
-        <dt class="text-[10px] font-semibold uppercase tracking-wide text-on-surface-variant">
+      <div
+        v-if="venue?.virtual_platform || venue?.virtual_url"
+        class="sm:col-span-2"
+      >
+        <dt class="text-[11px] font-medium text-on-surface-variant">
           Virtual access
         </dt>
-        <dd class="break-all text-sm text-on-surface">
-          <span v-if="venue.virtual_platform">{{ venue.virtual_platform }}</span>
-          <span v-if="venue.virtual_url" class="block text-xs text-on-surface-variant">{{ venue.virtual_url }}</span>
+        <dd class="mt-0.5 break-all text-on-surface">
+          <span v-if="venue?.virtual_platform">{{ venue.virtual_platform }}</span>
+          <a
+            v-if="venue?.virtual_url"
+            :href="venue.virtual_url"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="mt-0.5 block text-xs font-medium text-primary-600 underline-offset-2 hover:underline dark:text-primary-300"
+          >
+            {{ venue.virtual_url }}
+          </a>
         </dd>
       </div>
     </dl>
-  </article>
+  </EventOverviewSection>
 </template>

@@ -18,14 +18,7 @@ const DATE_ANY = 'anytime'
 const DATE_TODAY = 'today'
 const DATE_WEEKEND = 'weekend'
 
-const LOCATION_OPTIONS = [
-  '',
-  'Dar es Salaam',
-  'Arusha',
-  'Zanzibar',
-  'Mwanza',
-  'Tanga'
-] as const
+const { options: locationSelectOptions, loading: regionsLoading } = useLocationRegionOptions()
 
 const dateOptionLabels = ['Anytime', 'Today', 'This Weekend'] as const
 
@@ -44,11 +37,6 @@ const sidebarApplied = reactive({
   search: '',
   dateKeys: [DATE_ANY] as string[]
 })
-
-const locationSelectOptions = LOCATION_OPTIONS.slice(1).map(value => ({
-  label: value,
-  value
-}))
 
 const locationDraftModel = computed({
   get(): string | null {
@@ -332,6 +320,8 @@ onMounted(() => {
                   hint="Applied with Apply Changes below."
                   placeholder="All locations"
                   :options="locationSelectOptions"
+                  :disabled="regionsLoading"
+                  :searchable="locationSelectOptions.length > 8"
                   :show-selected-chip="false"
                 />
               </div>
@@ -414,6 +404,8 @@ onMounted(() => {
                   hint="Apply to refresh results."
                   placeholder="All locations"
                   :options="locationSelectOptions"
+                  :disabled="regionsLoading"
+                  :searchable="locationSelectOptions.length > 8"
                   :show-selected-chip="false"
                 />
               </div>

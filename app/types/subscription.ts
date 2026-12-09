@@ -28,6 +28,61 @@ export interface PlanEntitlements {
   limits: Record<string, number | null>
 }
 
+export interface ValidityOption {
+  months: number
+  price: number | string
+  label?: string | null
+  enabled?: boolean
+}
+
+export interface CreditBalance {
+  allocated: number
+  consumed: number
+  expired: number
+  available: number | null
+  unlimited: boolean
+}
+
+export interface CreditLedgerEntry {
+  id: string
+  entry_type: string
+  quantity: number
+  balance_after: number
+  event_id?: string | null
+  reason?: string | null
+  created_at: string
+  payload?: Record<string, unknown>
+}
+
+export interface CommercialTerms {
+  extra_event_price: number | string
+  extra_event_currency: string
+  extension_price_per_month: number | string
+  credit_rollover_policy: 'none' | 'full' | 'capped' | 'percent' | string
+  rollover_cap: number
+  rollover_percent: number
+  expiry_notice_days: number[]
+  promotional_offers: Array<{
+    code: string
+    label: string
+    percent_off: number | string
+    active: boolean
+    applies_to: string
+  }>
+}
+
+export interface RevenueSummary {
+  subscription_revenue: number | string
+  onboarding_revenue: number | string
+  credit_revenue: number | string
+  currency: string
+  credits_allocated: number
+  credits_consumed: number
+  credits_expired: number
+  credits_available: number
+  active_subscriptions: number
+}
+
 export interface SubscriptionPlan {
   id: string
   slug: string
@@ -51,6 +106,11 @@ export interface SubscriptionPlan {
   trial_duration_unit?: 'days' | 'months' | null
   trial_duration_value?: number | null
   trial_entitlements?: PlanEntitlements | null
+  onboarding_fee?: number | string
+  package_price?: number | string
+  event_allowance?: number | null
+  validity_months?: number
+  validity_options?: ValidityOption[]
 }
 
 export interface SubscriptionAddOn {
@@ -129,6 +189,9 @@ export interface OrganizerSubscription {
   trial_converted_at?: string | null
   trial_days_remaining?: number | null
   is_trial: boolean
+  validity_months?: number
+  onboarding_fee_paid?: boolean
+  credits?: CreditBalance
 }
 
 export interface TrialSettings {
@@ -151,6 +214,7 @@ export interface BillingCatalog {
   plans: SubscriptionPlan[]
   add_ons: SubscriptionAddOn[]
   trial?: TrialSettings | null
+  commercial?: CommercialTerms | null
 }
 
 export interface SubscriptionCheckout {
@@ -178,4 +242,8 @@ export interface OrganizerBillingWorkspace {
   trial_ends_at?: string | null
   trial_days_remaining?: number | null
   is_trial?: boolean
+  validity_months?: number | null
+  onboarding_fee_paid?: boolean
+  credits?: CreditBalance
+  existing_events_operational?: boolean
 }

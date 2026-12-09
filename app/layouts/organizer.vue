@@ -22,16 +22,20 @@ const {
   showBanner
 } = useSubscriptionAccess()
 
-onMounted(() => {
+if (import.meta.client) {
   void billing.fetchWorkspace()
   void governance.fetchStatus().catch(() => {})
-})
+}
 
 const billingAlert = computed(() => {
   if (subscriptionHold.value || gatePending.value) return null
   const status = billing.workspace?.status
-  if (status === 'past_due') {
-    return 'Your subscription needs attention. Renew to keep full organizer access.'
+  if (status === 'past_due' || status === 'expired' || status === 'cancelled') {
+    return 'This term has ended. You can still run events that were already published. Renew or buy credits to publish new ones.'
+  }
+  const credits = billing.workspace?.credits
+  if (credits && !credits.unlimited && credits.available === 0) {
+    return 'Event credits are exhausted. Upgrade or buy credits before publishing another event.'
   }
   if (billing.workspace?.is_trial && billing.workspace.trial_days_remaining != null) {
     const days = billing.workspace.trial_days_remaining
@@ -223,23 +227,7 @@ const pageTitle = computed(() => {
       </OrganizerHeader>
 
       <div class="p-4 lg:p-6 space-y-4 flex-1">
-        <div
-          v-if="gatePending"
-          class="mx-auto w-full max-w-4xl space-y-4"
-          role="status"
-          aria-live="polite"
-        >
-          <p class="text-sm font-semibold text-amber-800 dark:text-amber-200">
-            Checking subscription status
-          </p>
-          <div class="h-8 w-56 animate-pulse rounded-lg bg-amber-100 dark:bg-amber-950/40" />
-          <div class="h-44 animate-pulse rounded-3xl bg-slate-100 dark:bg-slate-800" />
-          <div class="grid gap-3 sm:grid-cols-2">
-            <div class="h-28 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-800" />
-            <div class="h-28 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-800" />
-          </div>
-        </div>
-        <SubscriptionInactivePanel v-else-if="blocked" />
+        <SubscriptionInactivePanel v-if="blocked" />
         <template v-else>
           <NuxtLink
             v-if="governance.status?.agreement_required"

@@ -9,15 +9,19 @@ const props = withDefaults(
   defineProps<{
     modelValue: boolean
     eventId?: string
-    mode?: 'entry' | 'session'
+    mode?: 'entry' | 'session' | 'checkpoint'
     subtitle?: string
     loading?: boolean
+    submitError?: string
+    resetToken?: number
   }>(),
   {
     eventId: undefined,
     mode: 'entry',
     subtitle: '',
     loading: false,
+    submitError: '',
+    resetToken: 0,
   },
 )
 
@@ -54,16 +58,90 @@ let detector: BarcodeDetectorInstance | null = null
 
 const canConfirm = computed(() => {
   const ticket = result.value
-  if (!ticket || verifying.value) return false
-  if (props.mode === 'session') {
+  if (!ticket || verifying.value || props.loading) return false
+  if (props.mode === 'session' || props.mode === 'checkpoint') {
     return ticket.can_check_in || (ticket.valid && ticket.checked_in)
   }
   return ticket.can_check_in
 })
 
 const confirmLabel = computed(() => {
+  if (props.mode === 'checkpoint') return 'Record scan'
   if (props.mode === 'session' && result.value?.checked_in) return 'Check in to session'
   return 'Check in'
+})
+
+const heading = computed(() => {
+  if (props.mode === 'checkpoint') return 'Scan at this checkpoint'
+  if (props.mode === 'session') return 'Scan a pass'
+  return 'Scan a pass'
+})
+
+const eyebrow = computed(() => {
+  if (props.mode === 'checkpoint') return 'Checkpoint scan'
+  if (props.mode === 'session') return 'Session check-in'
+  return 'Ticket check-in'
+})
+
+const feedback = computed(() => {
+  const ticket = result.value
+  if (!ticket) return null
+  const reason = ticket.reason || ''
+  const lower = reason.toLowerCase()
+  let tone: 'success' | 'warning' | 'danger' = 'danger'
+  let title = 'Cannot check in'
+  let detail = reason
+
+  if (ticket.can_check_in) {
+    tone = 'success'
+    title = 'Valid ticket'
+    detail = reason || 'Ready to check in. Confirm to record this scan.'
+  }
+  else if (props.mode !== 'entry' && ticket.valid && ticket.checked_in) {
+    tone = 'warning'
+    title = 'Already checked in'
+    detail = props.mode === 'checkpoint'
+      ? 'This pass is already checked in to the event. Confirm to record it at this checkpoint.'
+      : (reason || 'Already checked in to the event.')
+  }
+  else if (lower.includes('cancel')) {
+    title = 'Cancelled registration'
+  }
+  else if (lower.includes('revok')) {
+    title = 'Invalid ticket'
+    detail = reason || 'This ticket was revoked.'
+  }
+  else if (lower.includes('different event') || lower.includes('not part of this event') || lower.includes('not for this event')) {
+    title = 'Wrong event'
+  }
+  else if (lower.includes('payment')) {
+    title = 'Payment required'
+  }
+  else if (lower.includes('not confirmed')) {
+    title = 'Not confirmed'
+  }
+  else if (lower.includes('ended')) {
+    title = 'Event ended'
+  }
+  else if (lower.includes('already') || (props.mode === 'entry' && ticket.checked_in)) {
+    tone = 'warning'
+    title = 'Duplicate check-in'
+  }
+  else if (!ticket.valid || lower.includes('invalid') || lower.includes('not found') || lower.includes('does not match')) {
+    title = 'Invalid ticket'
+  }
+
+  return { tone, title, detail }
+})
+
+const feedbackClass = computed(() => {
+  if (feedback.value?.tone === 'success') {
+    return 'border-emerald-200 bg-emerald-50 text-emerald-950 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-100'
+  }
+  if (feedback.value?.tone === 'warning') {
+    return 'border-amber-200 bg-amber-50 text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-100'
+  }
+  return 'border-rose-200 bg-rose-50 text-rose-950 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-100'
 })
 
 function emptyResult(reason: string): TicketVerifyResult {
@@ -217,6 +295,15 @@ function handleConfirm(): void {
 }
 
 watch(
+  () => props.resetToken,
+  (token, previous) => {
+    if (!props.modelValue || token === previous || !token) return
+    resetScan()
+    void startCamera()
+  },
+)
+
+watch(
   () => props.modelValue,
   (open) => {
     if (!open) {
@@ -244,10 +331,10 @@ onBeforeUnmount(() => {
     <div class="flex flex-col gap-5">
       <header class="space-y-1">
         <p class="text-sm font-medium uppercase tracking-wide text-primary-600">
-          {{ mode === 'session' ? 'Session check-in' : 'Ticket check-in' }}
+          {{ eyebrow }}
         </p>
         <h2 class="text-xl font-semibold text-gray-900 dark:text-white">
-          Scan a pass
+          {{ heading }}
         </h2>
         <p
           v-if="subtitle"
@@ -305,16 +392,15 @@ onBeforeUnmount(() => {
       </div>
 
       <div
-        v-else-if="result"
+        v-else-if="result && feedback"
         class="space-y-2 rounded-xl border px-4 py-3 text-sm"
-        :class="result.can_check_in
-          ? 'border-emerald-200 bg-emerald-50 text-emerald-950 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-100'
-          : result.valid
-            ? 'border-amber-200 bg-amber-50 text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-100'
-            : 'border-rose-200 bg-rose-50 text-rose-950 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-100'"
+        :class="feedbackClass"
       >
+        <p class="text-xs font-bold uppercase tracking-wide">
+          {{ feedback.title }}
+        </p>
         <p class="font-semibold">
-          {{ result.attendee_name || (result.valid ? 'Ticket holder' : 'Cannot check in') }}
+          {{ result.attendee_name || 'Ticket holder' }}
         </p>
         <p v-if="result.attendee_email">
           {{ result.attendee_email }}
@@ -326,13 +412,22 @@ onBeforeUnmount(() => {
         <p v-if="result.event_title">
           {{ result.event_title }}
         </p>
+        <p v-if="result.status">
+          Registration status: {{ result.status.replace(/_/g, ' ') }}
+        </p>
         <p class="text-xs font-medium uppercase tracking-wide opacity-80">
           {{ result.verified ? 'Signature verified' : 'Not a signed code' }}
-          <span v-if="result.checked_in"> · Already checked in</span>
         </p>
-        <p v-if="result.reason">
-          {{ result.reason }}
+        <p v-if="feedback.detail">
+          {{ feedback.detail }}
         </p>
+      </div>
+
+      <div
+        v-if="submitError"
+        class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-950 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-100"
+      >
+        {{ submitError }}
       </div>
 
       <div class="flex flex-wrap justify-end gap-3">

@@ -17,7 +17,13 @@ export function useSubscriptionAccess() {
     && billing.workspace.access_granted === false
   )
 
-  const subscriptionHold = computed(() => inactive.value && !auth.isAdmin)
+  const renewalNeeded = computed(() =>
+    inactive.value
+    && !auth.isAdmin
+    && ['expired', 'cancelled', 'past_due'].includes(billing.workspace?.status || '')
+  )
+
+  const subscriptionHold = computed(() => inactive.value && !renewalNeeded.value && !auth.isAdmin)
 
   const allowedRoute = computed(() => isSubscriptionAllowedPath(route.path))
 
@@ -30,7 +36,7 @@ export function useSubscriptionAccess() {
   const onCheckout = computed(() => route.path.startsWith('/organizer/billing/checkout'))
 
   const showBanner = computed(() =>
-    subscriptionHold.value && allowedRoute.value && !onCheckout.value
+    (subscriptionHold.value && allowedRoute.value && !onCheckout.value) || renewalNeeded.value
   )
 
   const canManageBilling = computed(() => can('org.billing.manage'))
@@ -43,6 +49,7 @@ export function useSubscriptionAccess() {
     ready,
     inactive,
     subscriptionHold,
+    renewalNeeded,
     allowedRoute,
     gatePending,
     blocked,

@@ -30,6 +30,8 @@ export const useCheckpointStore = defineStore('checkpoint', () => {
   const loadingScan = ref(false)
 
   const error = ref<NormalizedAppError | null>(null)
+  /** Totals from the last full event fetch, including rows beyond the loaded page cap. */
+  const eventListMeta = ref<Record<string, { total: number, loaded: number }>>({})
 
   const loading = computed(
     () =>
@@ -40,6 +42,7 @@ export const useCheckpointStore = defineStore('checkpoint', () => {
   )
 
   let fetchEventSeq = 0
+  let fetchAllSeq = 0
   let lastScanKey = ''
   let lastScanAt = 0
   let inFlightScan: Promise<CheckpointScan | null> | null = null
@@ -48,19 +51,41 @@ export const useCheckpointStore = defineStore('checkpoint', () => {
     error.value = err ? normalizeFetchError(err) : null
   }
 
+  function normalizeCheckpoint(checkpoint: Checkpoint): Checkpoint {
+    const type = checkpoint.type || checkpoint.checkpoint_type || 'other'
+    return {
+      ...checkpoint,
+      type,
+      checkpoint_type: checkpoint.checkpoint_type || type,
+      scan_count: checkpoint.scan_count ?? 0
+    }
+  }
+
   function mergeCheckpoints(eventId: string, list: Checkpoint[]): void {
     const ids: string[] = []
     const byId = { ...checkpointById.value }
     for (const c of list) {
       ids.push(c.id)
-      const type = c.type || c.checkpoint_type || 'other'
-      byId[c.id] = { ...c, type, checkpoint_type: c.checkpoint_type || type }
+      byId[c.id] = normalizeCheckpoint(c)
     }
     checkpointById.value = byId
     checkpointIdsByEvent.value = {
       ...checkpointIdsByEvent.value,
       [eventId]: ids
     }
+  }
+
+  function readListMeta(meta: unknown, fallbackSize: number): { total: number, page: number, totalPages: number } {
+    const root = meta && typeof meta === 'object' ? meta as Record<string, unknown> : {}
+    const pagination = root.pagination && typeof root.pagination === 'object'
+      ? root.pagination as Record<string, unknown>
+      : root
+    const total = Number(pagination.total ?? 0)
+    const size = Number(pagination.size ?? pagination.per_page ?? fallbackSize) || fallbackSize
+    const page = Number(pagination.page ?? 1) || 1
+    const totalPages = Number(pagination.total_pages ?? pagination.last_page ?? 0)
+      || (size > 0 ? Math.ceil(total / size) : 1)
+    return { total: Number.isFinite(total) ? total : 0, page, totalPages: Math.max(totalPages, 1) }
   }
 
   function eventCheckpoints(eventId: string): Checkpoint[] {
@@ -92,21 +117,73 @@ export const useCheckpointStore = defineStore('checkpoint', () => {
     }
   }
 
+  /**
+   * Loads every checkpoint page for an event (capped) so search and sort
+   * can run on the full set the list endpoint returns.
+   */
+  async function fetchAllEventCheckpoints(eventId: string): Promise<Checkpoint[]> {
+    const seq = ++fetchAllSeq
+    loadingEventCheckpoints.value = true
+    setError(null)
+    const size = 100
+    try {
+      const raw = await api.get<unknown>(`/checkpoints/event/${eventId}`, {
+        params: { page: 1, size }
+      })
+      if (seq !== fetchAllSeq) return eventCheckpoints(eventId)
+      const first = unwrapList<Checkpoint>(raw)
+      const meta = readListMeta(first.meta, size)
+      let all = [...first.data]
+      const lastPage = Math.min(meta.totalPages, 5)
+      for (let page = 2; page <= lastPage; page++) {
+        const nextRaw = await api.get<unknown>(`/checkpoints/event/${eventId}`, {
+          params: { page, size }
+        })
+        if (seq !== fetchAllSeq) return eventCheckpoints(eventId)
+        all = all.concat(unwrapList<Checkpoint>(nextRaw).data)
+      }
+      mergeCheckpoints(eventId, all)
+      eventListMeta.value = {
+        ...eventListMeta.value,
+        [eventId]: { total: meta.total || all.length, loaded: all.length }
+      }
+      return all
+    }
+    catch (e) {
+      setError(e)
+      throw e
+    }
+    finally {
+      if (seq === fetchAllSeq) {
+        loadingEventCheckpoints.value = false
+      }
+    }
+  }
+
   async function createCheckpoint(payload: CheckpointCreateInput): Promise<Checkpoint> {
     loadingWrite.value = true
     setError(null)
     try {
       const raw = await api.post<unknown>('/checkpoints/', payload)
-      const created = unwrapResource<Checkpoint>(raw)
-      const type = created.type || created.checkpoint_type || payload.type
+      const created = normalizeCheckpoint(unwrapResource<Checkpoint>(raw))
       checkpointById.value = {
         ...checkpointById.value,
-        [created.id]: { ...created, type, checkpoint_type: created.checkpoint_type || type }
+        [created.id]: created
       }
       const existing = checkpointIdsByEvent.value[payload.event_id] ?? []
       checkpointIdsByEvent.value = {
         ...checkpointIdsByEvent.value,
         [payload.event_id]: [...existing, created.id]
+      }
+      const previousMeta = eventListMeta.value[payload.event_id]
+      if (previousMeta) {
+        eventListMeta.value = {
+          ...eventListMeta.value,
+          [payload.event_id]: {
+            total: previousMeta.total + 1,
+            loaded: previousMeta.loaded + 1
+          }
+        }
       }
       return created
     }
@@ -124,7 +201,7 @@ export const useCheckpointStore = defineStore('checkpoint', () => {
     setError(null)
     try {
       const raw = await api.get<unknown>(`/checkpoints/${id}`)
-      const cp = unwrapResource<Checkpoint>(raw)
+      const cp = normalizeCheckpoint(unwrapResource<Checkpoint>(raw))
       currentCheckpoint.value = cp
       checkpointById.value = { ...checkpointById.value, [cp.id]: cp }
       return cp
@@ -144,12 +221,16 @@ export const useCheckpointStore = defineStore('checkpoint', () => {
     setError(null)
     try {
       const raw = await api.put<unknown>(`/checkpoints/${id}`, payload)
-      const updated = unwrapResource<Checkpoint>(raw)
-      checkpointById.value = { ...checkpointById.value, [updated.id]: updated }
+      const updated = normalizeCheckpoint(unwrapResource<Checkpoint>(raw))
+      const previous = checkpointById.value[id]
+      const merged = previous
+        ? { ...previous, ...updated, scan_count: updated.scan_count ?? previous.scan_count }
+        : updated
+      checkpointById.value = { ...checkpointById.value, [updated.id]: merged }
       if (currentCheckpoint.value?.id === id) {
-        currentCheckpoint.value = updated
+        currentCheckpoint.value = merged
       }
-      return updated
+      return merged
     }
     catch (e) {
       setError(e)
@@ -172,6 +253,16 @@ export const useCheckpointStore = defineStore('checkpoint', () => {
         const evId = existing.event_id
         const ids = (checkpointIdsByEvent.value[evId] ?? []).filter(x => x !== id)
         checkpointIdsByEvent.value = { ...checkpointIdsByEvent.value, [evId]: ids }
+        const previousMeta = eventListMeta.value[evId]
+        if (previousMeta) {
+          eventListMeta.value = {
+            ...eventListMeta.value,
+            [evId]: {
+              total: Math.max(0, previousMeta.total - 1),
+              loaded: Math.max(0, previousMeta.loaded - 1)
+            }
+          }
+        }
       }
       if (currentCheckpoint.value?.id === id) {
         currentCheckpoint.value = null
@@ -214,6 +305,13 @@ export const useCheckpointStore = defineStore('checkpoint', () => {
         })
         const scan = unwrapResource<CheckpointScan>(raw)
         lastScanResult.value = scan
+        const current = checkpointById.value[payload.checkpoint_id]
+        if (current) {
+          checkpointById.value = {
+            ...checkpointById.value,
+            [current.id]: { ...current, scan_count: (current.scan_count ?? 0) + 1 }
+          }
+        }
         return scan
       }
       catch (e) {
@@ -246,6 +344,8 @@ export const useCheckpointStore = defineStore('checkpoint', () => {
       delete nextById[id]
     }
     checkpointById.value = nextById
+    const { [eventId]: _meta, ...restMeta } = eventListMeta.value
+    eventListMeta.value = restMeta
   }
 
   return {
@@ -259,8 +359,10 @@ export const useCheckpointStore = defineStore('checkpoint', () => {
     loadingScan,
     loading,
     error,
+    eventListMeta,
     eventCheckpoints,
     fetchEventCheckpoints,
+    fetchAllEventCheckpoints,
     createCheckpoint,
     fetchCheckpoint,
     updateCheckpoint,

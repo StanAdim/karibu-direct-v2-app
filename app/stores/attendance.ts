@@ -2,6 +2,7 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import type {
   AttendanceRecord,
+  EventAttendanceStats,
   NormalizedAppError,
   QrCheckInPayload,
   SessionAttendanceStats
@@ -21,12 +22,14 @@ export const useAttendanceStore = defineStore('attendance', () => {
   const api = useApi()
 
   const eventAttendance = ref<AttendanceRecord[]>([])
+  const eventStats = ref<EventAttendanceStats | null>(null)
   const sessionAttendance = ref<AttendanceRecord[]>([])
   const sessionStats = ref<SessionAttendanceStats | null>(null)
 
   const statsCache = ref<Record<string, CacheEntry<SessionAttendanceStats>>>({})
 
   const loadingEvent = ref(false)
+  const loadingEventStats = ref(false)
   const loadingSession = ref(false)
   const loadingStats = ref(false)
   const loadingCheckIn = ref(false)
@@ -37,7 +40,7 @@ export const useAttendanceStore = defineStore('attendance', () => {
   let sessionPollTimer: ReturnType<typeof setInterval> | null = null
 
   const loading = computed(
-    () => loadingEvent.value || loadingSession.value || loadingStats.value || loadingCheckIn.value
+    () => loadingEvent.value || loadingEventStats.value || loadingSession.value || loadingStats.value || loadingCheckIn.value
   )
 
   function setError(err: unknown | null): void {
@@ -106,6 +109,30 @@ export const useAttendanceStore = defineStore('attendance', () => {
       if (!opts?.silent) {
         loadingEvent.value = false
       }
+    }
+  }
+
+  async function fetchEventAttendanceStats(
+    eventId: string,
+    opts?: { silent?: boolean }
+  ): Promise<EventAttendanceStats | null> {
+    loadingEventStats.value = true
+    if (!opts?.silent) setError(null)
+    try {
+      const raw = await api.get<unknown>(`/attendance/event/${eventId}`, {
+        suppressErrorToast: !!opts?.silent
+      })
+      const stats = unwrapResource<EventAttendanceStats>(raw)
+      eventStats.value = stats
+      return stats
+    }
+    catch (e) {
+      if (!opts?.silent) setError(e)
+      eventStats.value = null
+      return null
+    }
+    finally {
+      loadingEventStats.value = false
     }
   }
 
@@ -202,6 +229,7 @@ export const useAttendanceStore = defineStore('attendance', () => {
   function clearScope(): void {
     stopAllPolling()
     eventAttendance.value = []
+    eventStats.value = null
     sessionAttendance.value = []
     sessionStats.value = null
     setError(null)
@@ -209,10 +237,12 @@ export const useAttendanceStore = defineStore('attendance', () => {
 
   return {
     eventAttendance,
+    eventStats,
     sessionAttendance,
     sessionStats,
     statsCache,
     loadingEvent,
+    loadingEventStats,
     loadingSession,
     loadingStats,
     loadingCheckIn,
@@ -220,6 +250,7 @@ export const useAttendanceStore = defineStore('attendance', () => {
     error,
     qrCheckIn,
     fetchEventAttendance,
+    fetchEventAttendanceStats,
     fetchSessionAttendance,
     fetchSessionStats,
     startEventAttendancePolling,

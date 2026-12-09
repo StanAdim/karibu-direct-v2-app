@@ -74,10 +74,6 @@ export function useAuth(): UseAuthReturn {
 
   function logout(): void {
     authStore.logout()
-    notifications.info({
-      title: 'Logged out',
-      description: 'You have been logged out successfully.'
-    })
   }
 
   async function fetchUser(): Promise<User | null> {

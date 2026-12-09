@@ -22,6 +22,22 @@ export interface AttendanceRecord {
   participant?: Participant
 }
 
+/** GET /attendance/event/{event_id} */
+export interface EventAttendanceStats {
+  event_id: string
+  event_title: string
+  total_registrations: number
+  total_checked_in: number
+  attendance_rate: number
+  session_attendance: Array<Record<string, unknown>>
+  checkpoint_stats: Array<{
+    checkpoint_id: string
+    name: string
+    type: string
+    scans: number
+  }>
+}
+
 export interface SessionAttendanceStats {
   session_id: string
   registered: number

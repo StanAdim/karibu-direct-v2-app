@@ -269,7 +269,6 @@ function handleSelectCity(city: string) {
       subtitle="Find concerts, workshops, and meetups happening in your city — curated for discovery, built for memories."
       :show-search="true"
       :show-location-select="true"
-      :locations="['Dar es Salaam', 'Arusha', 'Zanzibar', 'Tanga', 'Morogoro', 'Mwanza']"
       @search="handleSearch"
     />
 

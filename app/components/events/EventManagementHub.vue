@@ -1036,7 +1036,7 @@ onUnmounted(() => {
               :checkpoints-count="eventCheckpoints.length"
               :ticket-types="ticketTypes"
               :can-edit="canEditArea('details')"
-              @edit-event="openEditEventModal"
+              :can-manage-tickets="canEditArea('ticket_types')"
               @edit-banners="openBannersModal"
             />
             <EventSessionsTab
