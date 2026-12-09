@@ -75,135 +75,148 @@ function linkIsExternal(href: string): boolean {
 }
 
 const imageLogo = computed(() => `/images/logo.png`)
+
+const columnTitleClass = 'text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-900 dark:text-slate-100'
+const footerLinkClass = 'public-focus-ring -mx-1 inline-flex rounded-md px-1 py-0.5 text-sm leading-5 text-slate-600 transition-colors hover:text-primary-600 dark:text-slate-400 dark:hover:text-primary-400'
+const legalLinkClass = 'public-focus-ring rounded-sm py-0.5 text-xs text-slate-500 transition-colors hover:text-primary-600 dark:text-slate-400 dark:hover:text-primary-400'
 </script>
 
 <template>
   <footer
-    class="relative mt-auto border-t border-slate-200/80 bg-gradient-to-b from-white to-slate-50/90 dark:border-slate-800/80 dark:from-slate-950 dark:to-[#0c0a12]"
+    class="relative mt-auto border-t border-slate-200/80 bg-white/80 dark:border-slate-800/80 dark:bg-slate-950/80"
   >
     <div
-      class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary-500/25 to-transparent"
+      class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary-500/30 to-transparent"
       aria-hidden="true"
     />
 
-    <div class="public-container py-10 lg:py-12">
+    <div class="public-container py-8 lg:py-9">
       <PublicMotionReveal variant="fade-up">
-      <div class="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-8">
-        <div class="lg:col-span-4">
-          <div class="flex items-center gap-2.5">
-            <div class="flex size-10 items-center justify-center overflow-hidden rounded-xl bg-primary-500 shadow-lg shadow-primary-500/25">
-              <img :src="imageLogo" alt="" width="40" height="40" class="size-10 object-cover">
-            </div>
-            <h2 class="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
-              {{ config.public.appName }}
-            </h2>
-          </div>
-          <p class="mt-3 max-w-sm text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-            Connecting people through shared experiences. Discover, host, and manage memorable events—from intimate workshops to city-wide festivals.
-          </p>
-          <div class="mt-4 flex flex-wrap gap-2">
-            <a
-              v-for="s in socialLinks"
-              :key="s.label"
-              :href="s.href"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="public-focus-ring flex size-10 items-center justify-center rounded-full border border-slate-200/90 bg-white text-slate-500 shadow-sm transition-all hover:border-primary-300 hover:bg-primary-50 hover:text-primary-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:border-primary-500/40 dark:hover:bg-primary-500/10 dark:hover:text-primary-300"
-              :aria-label="s.label"
+        <div class="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start lg:gap-x-10 lg:gap-y-0">
+          <div class="min-w-0 lg:col-span-4">
+            <NuxtLink
+              to="/"
+              class="public-focus-ring inline-flex max-w-full items-center gap-2.5 rounded-lg"
+              :aria-label="`Home — ${config.public.appName}`"
             >
-              <AppLucideIcon :name="s.icon" class="text-lg" />
-            </a>
-          </div>
-        </div>
-
-        <div
-          v-for="section in footerSections"
-          :key="section.title"
-          class="lg:col-span-2"
-        >
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
-            {{ section.title }}
-          </h3>
-          <ul class="mt-4 space-y-3 text-sm text-slate-600 dark:text-slate-400">
-            <li v-for="link in section.links" :key="link.href + link.label">
+              <span class="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-primary-500 shadow-sm shadow-primary-500/20">
+                <img :src="imageLogo" alt="" width="32" height="32" class="size-8 object-cover">
+              </span>
+              <span class="truncate text-base font-semibold tracking-tight text-slate-900 dark:text-white">
+                {{ config.public.appName }}
+              </span>
+            </NuxtLink>
+            <p class="mt-2.5 max-w-xs text-[13px] leading-5 text-slate-500 dark:text-slate-400">
+              Connecting people through shared experiences. Discover, host, and manage memorable events—from intimate workshops to city-wide festivals.
+            </p>
+            <div class="mt-3.5 flex flex-wrap gap-1.5">
               <a
-                v-if="linkIsExternal(link.href)"
-                :href="link.href"
+                v-for="s in socialLinks"
+                :key="s.label"
+                :href="s.href"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="inline-flex transition-colors hover:text-primary-600 dark:hover:text-primary-400"
+                class="public-focus-ring flex size-8 items-center justify-center rounded-full border border-slate-200/90 bg-white text-slate-500 transition-colors hover:border-primary-300 hover:text-primary-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:border-primary-500/40 dark:hover:text-primary-300"
+                :aria-label="s.label"
               >
-                {{ link.label }}
+                <AppLucideIcon :name="s.icon" :size="14" />
               </a>
-              <NuxtLink
-                v-else
-                :to="link.href"
-                class="inline-flex transition-colors hover:text-primary-600 dark:hover:text-primary-400"
+            </div>
+          </div>
+
+          <nav
+            class="grid min-w-0 grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-3 lg:col-span-5 lg:gap-x-6 lg:gap-y-0 lg:pt-1.5"
+            aria-label="Footer"
+          >
+            <div
+              v-for="section in footerSections"
+              :key="section.title"
+              class="min-w-0"
+            >
+              <h3 :class="columnTitleClass">
+                {{ section.title }}
+              </h3>
+              <ul class="mt-3 space-y-1.5">
+                <li v-for="link in section.links" :key="link.href + link.label">
+                  <a
+                    v-if="linkIsExternal(link.href)"
+                    :href="link.href"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    :class="footerLinkClass"
+                  >
+                    {{ link.label }}
+                  </a>
+                  <NuxtLink
+                    v-else
+                    :to="link.href"
+                    :class="footerLinkClass"
+                  >
+                    {{ link.label }}
+                  </NuxtLink>
+                </li>
+              </ul>
+            </div>
+          </nav>
+
+          <div class="min-w-0 border-t border-slate-200/80 pt-6 lg:col-span-3 lg:border-t-0 lg:border-l lg:pl-8 lg:pt-1.5 dark:border-slate-800">
+            <h3 :class="columnTitleClass">
+              Stay in the loop
+            </h3>
+            <p class="mt-3 text-sm leading-5 text-slate-500 dark:text-slate-400">
+              Occasional updates on new features and events near you. No spam.
+            </p>
+            <form
+              class="mt-3 flex max-w-sm flex-col gap-2 sm:max-w-md sm:flex-row lg:max-w-none lg:flex-col"
+              @submit="onNewsletterSubmit"
+            >
+              <label class="sr-only" for="footer-newsletter-email">Email</label>
+              <input
+                id="footer-newsletter-email"
+                v-model="newsletterEmail"
+                type="email"
+                name="email"
+                autocomplete="email"
+                placeholder="you@example.com"
+                class="public-focus-ring h-9 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               >
-                {{ link.label }}
-              </NuxtLink>
-            </li>
-          </ul>
+              <button
+                type="submit"
+                class="public-focus-ring inline-flex h-9 shrink-0 items-center justify-center rounded-lg bg-primary-500 px-3.5 text-sm font-semibold text-white transition-colors hover:bg-primary-600"
+              >
+                Subscribe
+              </button>
+            </form>
+          </div>
         </div>
 
-        <div class="lg:col-span-4">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
-            Stay in the loop
-          </h3>
-          <p class="mt-4 text-sm text-slate-600 dark:text-slate-400">
-            Occasional updates on new features and events near you. No spam.
+        <div class="mt-8 flex flex-col items-start gap-3 border-t border-slate-200/80 pt-5 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800">
+          <p class="text-xs leading-5 text-slate-500">
+            &copy; {{ new Date().getFullYear() }} {{ config.public.appName }}. All rights reserved.
           </p>
-          <form
-            class="mt-4 flex flex-col gap-2 sm:flex-row sm:items-stretch"
-            @submit="onNewsletterSubmit"
-          >
-            <label class="sr-only" for="footer-newsletter-email">Email</label>
-            <input
-              id="footer-newsletter-email"
-              v-model="newsletterEmail"
-              type="email"
-              name="email"
-              autocomplete="email"
-              placeholder="you@example.com"
-              class="public-focus-ring min-h-11 flex-1 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 shadow-inner placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-            >
+          <nav class="flex flex-wrap items-center gap-x-4 gap-y-1.5 sm:justify-end" aria-label="Legal">
             <button
-              type="submit"
-              class="public-focus-ring inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-primary-500 px-5 text-sm font-bold text-white shadow-lg shadow-primary-500/25 transition hover:bg-primary-600"
+              type="button"
+              :class="legalLinkClass"
+              @click="openLegalDialog('terms')"
             >
-              Subscribe
+              Terms
             </button>
-          </form>
+            <button
+              type="button"
+              :class="legalLinkClass"
+              @click="openLegalDialog('privacy')"
+            >
+              Privacy
+            </button>
+            <NuxtLink to="/tenant-agreement" :class="legalLinkClass">
+              Tenant agreement
+            </NuxtLink>
+            <NuxtLink to="/cookies" :class="legalLinkClass">
+              Cookies
+            </NuxtLink>
+          </nav>
         </div>
-      </div>
-
-      <div class="mt-8 flex flex-col items-center justify-between gap-3 border-t border-slate-200/80 pt-6 dark:border-slate-800 md:flex-row">
-        <p class="text-center text-xs text-slate-500 dark:text-slate-500 md:text-left">
-          &copy; {{ new Date().getFullYear() }} {{ config.public.appName }}. All rights reserved.
-        </p>
-        <nav class="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-500" aria-label="Legal">
-          <button
-            type="button"
-            class="transition-colors hover:text-primary-600 dark:hover:text-primary-400"
-            @click="openLegalDialog('terms')"
-          >
-            Terms
-          </button>
-          <button
-            type="button"
-            class="transition-colors hover:text-primary-600 dark:hover:text-primary-400"
-            @click="openLegalDialog('privacy')"
-          >
-            Privacy
-          </button>
-          <NuxtLink to="/tenant-agreement" class="transition-colors hover:text-primary-600 dark:hover:text-primary-400">
-            Tenant agreement
-          </NuxtLink>
-          <NuxtLink to="/cookies" class="transition-colors hover:text-primary-600 dark:hover:text-primary-400">
-            Cookies
-          </NuxtLink>
-        </nav>
-      </div>
       </PublicMotionReveal>
     </div>
 
