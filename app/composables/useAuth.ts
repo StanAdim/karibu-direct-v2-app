@@ -37,10 +37,6 @@ export function useAuth(): UseAuthReturn {
       const route = useRoute()
       const next = safeInternalPath(route.query.redirect) || result.redirectPath
       await router.replace(next)
-      notifications.success({
-        title: 'Login successful',
-        description: 'You have been signed in successfully.'
-      })
     }
     catch (error: unknown) {
       notifications.error({
