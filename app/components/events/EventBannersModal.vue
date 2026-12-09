@@ -3,6 +3,7 @@ import AppModal from '~/components/common/AppModal.vue'
 import AppButton from '~/components/ui/AppButton.vue'
 import type { Event } from '~/types'
 import { cropImageFileToAspect } from '~/utils/cropImage'
+import { normalizeFetchError } from '~/utils/normalizeFetchError'
 import {
   EVENT_LISTING_BANNER_ASPECT,
   EVENT_WIDE_BANNER_ASPECT,
@@ -66,8 +67,12 @@ async function onFilePicked(
     emit('updated', updated)
     notifications.success(isWide ? 'Wide banner updated' : 'Listing tile updated')
   }
-  catch {
-    notifications.error(isWide ? 'Failed to upload the wide banner' : 'Failed to upload the listing tile')
+  catch (error: unknown) {
+    const detail = normalizeFetchError(error).message
+    notifications.error({
+      title: isWide ? 'Could not update the wide banner' : 'Could not update the listing image',
+      description: detail
+    })
   }
   finally {
     uploading.value = false
