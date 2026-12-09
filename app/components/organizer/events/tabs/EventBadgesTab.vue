@@ -1,13 +1,8 @@
 <script setup lang="ts">
-import type { BadgeContent, BadgeTemplate } from '~/types'
-import BadgePreview from '~/components/badges/BadgePreview.vue'
 import AppButton from '~/components/ui/AppButton.vue'
 
 const props = defineProps<{
   eventId: string
-  eventTitle: string
-  eventDates: string
-  canConfigure: boolean
   canIssue: boolean
   canPrint: boolean
   canRevoke: boolean
@@ -16,41 +11,28 @@ const props = defineProps<{
 const badges = useBadgeStore()
 const notifications = useNotifications()
 
-const template = ref<BadgeTemplate | null>(null)
-const categoryId = ref<string | null>(null)
+const categoryId = ref('')
 const query = ref('')
 const status = ref('')
 const selected = ref<string[]>([])
 const historyOpen = ref(false)
 const historyRows = ref<Awaited<ReturnType<typeof badges.history>>>([])
-const previewItem = ref<BadgeContent | null>(null)
 const busy = ref(false)
 
-const sample = computed<BadgeContent>(() => ({
-  full_name: 'Amina Okello',
-  title: 'Programme Director',
-  organisation: 'Karib Conference',
-  country: 'Tanzania',
-  category: badges.config?.categories.find(row => row.id === categoryId.value)?.name || 'Attendee',
-  ticket_type: 'Full conference',
-  event_name: props.eventTitle,
-  event_dates: props.eventDates,
-  badge_code: 'A1B2C3D4',
-  logo: template.value?.logo_url || null,
-  event_logo: null,
-  qr_payload: 'KB1.preview.sample'
-}))
-
 async function load() {
-  const config = await badges.fetchConfig(props.eventId)
-  const match = config.templates.find(row => row.category_id === categoryId.value)
-    || config.templates.find(row => row.category_id === null)
-    || config.templates[0]
-  template.value = match ? structuredClone(match) : null
-  await badges.fetchRoster(props.eventId, { q: query.value, status: status.value, category_id: categoryId.value || undefined })
+  await badges.fetchConfig(props.eventId)
+  await badges.fetchRoster(props.eventId, rosterParams())
   if (import.meta.client && navigator.onLine) {
     await badges.refreshOfflinePack(props.eventId).catch(() => {})
     await badges.syncQueue().catch(() => {})
+  }
+}
+
+function rosterParams() {
+  return {
+    q: query.value,
+    status: status.value,
+    category_id: categoryId.value || undefined
   }
 }
 
@@ -59,80 +41,12 @@ onMounted(() => {
 })
 
 watch([query, status, categoryId], () => {
-  void badges.fetchRoster(props.eventId, {
-    q: query.value,
-    status: status.value,
-    category_id: categoryId.value || undefined
-  }).catch(() => {})
+  void badges.fetchRoster(props.eventId, rosterParams()).catch(() => {})
 })
 
-function applyPreset(id: string) {
-  const preset = badges.config?.presets.find(row => row.id === id)
-  if (!preset || !template.value) return
-  template.value.width_mm = preset.width_mm
-  template.value.height_mm = preset.height_mm
-  template.value.orientation = preset.orientation
-}
-
-function moveField(key: string, x: number, y: number) {
-  const field = template.value?.fields.find(row => row.key === key)
-  if (field) {
-    field.x = x
-    field.y = y
-  }
-}
-
-async function saveDesign() {
-  if (!template.value) return
-  busy.value = true
-  try {
-    const saved = await badges.saveTemplate(props.eventId, {
-      name: template.value.name,
-      category_id: categoryId.value,
-      width_mm: template.value.width_mm,
-      height_mm: template.value.height_mm,
-      orientation: template.value.orientation,
-      background_color: template.value.background_color,
-      accent_color: template.value.accent_color,
-      text_color: template.value.text_color,
-      font_family: template.value.font_family,
-      fields: template.value.fields,
-      collection_instructions: template.value.collection_instructions,
-      is_active: true
-    }, categoryId.value ? undefined : template.value.id)
-    template.value = saved
-    notifications.success('Badge design saved')
-    await badges.fetchConfig(props.eventId)
-  }
-  catch {
-    notifications.error('Could not save the badge design')
-  }
-  finally {
-    busy.value = false
-  }
-}
-
-async function onArtwork(kind: 'logo' | 'background', event: Event) {
-  const file = (event.target as HTMLInputElement).files?.[0]
-  if (!file || !template.value) return
-  busy.value = true
-  try {
-    if (!template.value.id || categoryId.value) await saveDesign()
-    if (!template.value?.id) return
-    template.value = await badges.uploadAsset(props.eventId, template.value.id, kind, file)
-    notifications.success(kind === 'logo' ? 'Logo uploaded' : 'Background uploaded')
-  }
-  catch {
-    notifications.error('Could not upload artwork')
-  }
-  finally {
-    busy.value = false
-  }
-}
-
 function scope() {
-  if (selected.value.length) return { registration_ids: selected.value, assign_category_id: categoryId.value || undefined }
-  if (categoryId.value) return { category_id: categoryId.value, all_confirmed: true, assign_category_id: categoryId.value }
+  if (selected.value.length) return { registration_ids: selected.value }
+  if (categoryId.value) return { category_id: categoryId.value, all_confirmed: true }
   return { all_confirmed: true }
 }
 
@@ -144,7 +58,7 @@ async function run(action: 'generate' | 'issue' | 'print') {
     if (action === 'issue') await badges.issue(props.eventId, body)
     if (action === 'print') await badges.printPdf(props.eventId, body)
     notifications.success(action === 'print' ? 'Print file opened' : 'Badges updated')
-    await badges.fetchRoster(props.eventId, { q: query.value, status: status.value })
+    await badges.fetchRoster(props.eventId, rosterParams())
   }
   catch {
     notifications.error('That badge action could not be completed')
@@ -163,7 +77,7 @@ async function revokeSelected() {
   try {
     await badges.revoke(props.eventId, ids, reason.trim())
     notifications.success('Badge revoked')
-    await badges.fetchRoster(props.eventId, { q: query.value, status: status.value })
+    await badges.fetchRoster(props.eventId, rosterParams())
   }
   catch {
     notifications.error('Could not revoke the badge')
@@ -191,80 +105,11 @@ function statusLabel(value: string | null) {
 
 <template>
   <div class="space-y-6">
-    <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_auto]">
-      <section class="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 class="text-base font-semibold text-slate-900 dark:text-white">Badge design</h2>
-            <p class="text-sm text-slate-500">Drag fields on the preview. Sizes are physical millimetres.</p>
-          </div>
-          <AppButton v-if="canConfigure" :disabled="busy || !template" @click="saveDesign">Save design</AppButton>
-        </div>
-        <div v-if="template" class="grid gap-3 sm:grid-cols-2">
-          <label class="text-sm text-slate-600 dark:text-slate-300">
-            Category design
-            <select v-model="categoryId" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950">
-              <option :value="null">Default for every category</option>
-              <option v-for="category in badges.config?.categories || []" :key="category.id" :value="category.id">
-                {{ category.name }}
-              </option>
-            </select>
-          </label>
-          <label class="text-sm text-slate-600 dark:text-slate-300">
-            Size
-            <select class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950" @change="applyPreset(($event.target as HTMLSelectElement).value)">
-              <option value="">Custom</option>
-              <option v-for="preset in badges.config?.presets || []" :key="preset.id" :value="preset.id">
-                {{ preset.label }} ({{ preset.width_mm }} × {{ preset.height_mm }} mm)
-              </option>
-            </select>
-          </label>
-          <label class="text-sm">Width (mm)
-            <input v-model.number="template.width_mm" type="number" min="40" max="320" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-950">
-          </label>
-          <label class="text-sm">Height (mm)
-            <input v-model.number="template.height_mm" type="number" min="40" max="320" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-950">
-          </label>
-          <label class="text-sm">Background
-            <input v-model="template.background_color" type="color" class="mt-1 h-10 w-full">
-          </label>
-          <label class="text-sm">Accent
-            <input v-model="template.accent_color" type="color" class="mt-1 h-10 w-full">
-          </label>
-          <label class="text-sm">Text
-            <input v-model="template.text_color" type="color" class="mt-1 h-10 w-full">
-          </label>
-          <label class="text-sm sm:col-span-2">Collection instructions
-            <textarea v-model="template.collection_instructions" rows="2" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-950" />
-          </label>
-          <label v-if="canConfigure" class="text-sm">Logo
-            <input type="file" accept="image/png,image/jpeg,image/webp" class="mt-1 block w-full text-xs" @change="onArtwork('logo', $event)">
-          </label>
-          <label v-if="canConfigure" class="text-sm">Background image
-            <input type="file" accept="image/png,image/jpeg,image/webp" class="mt-1 block w-full text-xs" @change="onArtwork('background', $event)">
-          </label>
-        </div>
-        <ul v-if="template" class="grid gap-2 sm:grid-cols-2">
-          <li v-for="field in template.fields" :key="field.key" class="flex items-center gap-2 text-sm">
-            <input v-model="field.visible" type="checkbox">
-            <span>{{ field.label }}</span>
-          </li>
-        </ul>
-      </section>
-      <BadgePreview
-        v-if="template"
-        :template="template"
-        :content="previewItem || sample"
-        :editable="canConfigure"
-        @move="moveField"
-      />
-    </div>
-
     <section class="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
       <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 class="text-base font-semibold text-slate-900 dark:text-white">Print queue</h2>
-          <p class="text-sm text-slate-500">{{ badges.rosterTotal }} participants</p>
+          <h2 class="text-base font-semibold text-slate-900 dark:text-white">Participant badges</h2>
+          <p class="text-sm text-slate-500">Standard 100 × 70 mm conference badge. {{ badges.rosterTotal }} participants.</p>
         </div>
         <div class="flex flex-wrap gap-2">
           <AppButton v-if="canIssue" color="neutral" :disabled="busy" @click="run('generate')">Generate</AppButton>
@@ -275,6 +120,12 @@ function statusLabel(value: string | null) {
       </div>
       <div class="flex flex-wrap gap-2">
         <input v-model="query" type="search" placeholder="Search name, email, or badge code" class="min-w-56 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950">
+        <select v-model="categoryId" class="rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950">
+          <option value="">All categories</option>
+          <option v-for="category in badges.config?.categories || []" :key="category.id" :value="category.id">
+            {{ category.name }}
+          </option>
+        </select>
         <select v-model="status" class="rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950">
           <option value="">All badge statuses</option>
           <option value="none">Not created</option>

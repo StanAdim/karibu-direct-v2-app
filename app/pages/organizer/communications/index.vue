@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { NotificationChannel, NotificationPriority } from '~/types/notification'
 import { NOTIFICATION_TRIGGERS } from '~/types/notification'
+import AppModal from '~/components/common/AppModal.vue'
 
 definePageMeta({
   layout: 'organizer',
@@ -25,6 +26,7 @@ const scheduledFor = ref('')
 const timezone = ref(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC')
 const templateId = ref('')
 const sending = ref(false)
+const composerOpen = ref(false)
 const previewCount = ref<number | null>(null)
 const previewError = ref('')
 const pageError = ref('')
@@ -39,8 +41,77 @@ const roleOptions = [
   'checkin_officer'
 ]
 
+const eventOptions = computed(() => [
+  { label: 'No specific event', value: '' },
+  ...eventsStore.events.map(event => ({ label: event.title, value: event.id }))
+])
+
+const audienceOptions = [
+  { label: 'Event participants', value: 'participants' },
+  { label: 'Organisation', value: 'organization' },
+  { label: 'Roles', value: 'roles' },
+  { label: 'Specific people', value: 'users' }
+]
+
+const priorityOptions = [
+  { label: 'Low', value: 'low' },
+  { label: 'Normal', value: 'normal' },
+  { label: 'High', value: 'high' },
+  { label: 'Urgent', value: 'urgent' }
+]
+
+const templateOptions = computed(() => [
+  { label: 'None', value: '' },
+  ...center.templates.map(template => ({ label: template.name, value: template.id }))
+])
+
+const triggerOptions = NOTIFICATION_TRIGGERS.map(trigger => ({
+  label: trigger.label,
+  value: trigger.value
+}))
+
+const channelOptions: NotificationChannel[] = ['in_app', 'email', 'sms', 'push', 'whatsapp']
+
+const eventModel = computed({
+  get: () => eventId.value,
+  set: (value: string | null) => {
+    eventId.value = value ?? ''
+  }
+})
+
+const audienceModel = computed({
+  get: () => audienceType.value,
+  set: (value: string | null) => {
+    if (value === 'participants' || value === 'organization' || value === 'roles' || value === 'users') {
+      audienceType.value = value
+    }
+  }
+})
+
+const priorityModel = computed({
+  get: () => priority.value,
+  set: (value: string | null) => {
+    if (value === 'low' || value === 'normal' || value === 'high' || value === 'urgent') {
+      priority.value = value
+    }
+  }
+})
+
+const templateModel = computed({
+  get: () => templateId.value,
+  set: (value: string | null) => {
+    templateId.value = value ?? ''
+  }
+})
+
 const ruleName = ref('')
 const ruleTrigger = ref('session.reminder')
+const triggerModel = computed({
+  get: () => ruleTrigger.value,
+  set: (value: string | null) => {
+    ruleTrigger.value = value || 'session.reminder'
+  }
+})
 const ruleOffset = ref(60)
 const templateName = ref('')
 const templateSubject = ref('')
@@ -115,6 +186,9 @@ async function send(saveAsDraft = false) {
     toast.success(created.status === 'scheduled' ? 'Announcement scheduled' : created.status === 'draft' ? 'Draft saved' : 'Announcement sent')
     title.value = ''
     body.value = ''
+    previewCount.value = null
+    previewError.value = ''
+    composerOpen.value = false
     await center.fetchAnnouncements(eventId.value ? { event_id: eventId.value } : {})
   }
   catch (cause) {
@@ -165,22 +239,44 @@ async function saveRule() {
   toast.success('Notification rule saved')
 }
 
-function toggleChannel(channel: NotificationChannel) {
-  channels.value = channels.value.includes(channel)
-    ? channels.value.filter(item => item !== channel)
-    : [...channels.value, channel]
+function setChannel(channel: NotificationChannel, checked: boolean | 'indeterminate') {
+  const enabled = checked === true
+  const selected = channels.value.includes(channel)
+  if (enabled && !selected) channels.value = [...channels.value, channel]
+  if (!enabled && selected) channels.value = channels.value.filter(item => item !== channel)
 }
+
+function setRole(role: string, checked: boolean | 'indeterminate') {
+  const enabled = checked === true
+  const selected = roles.value.includes(role)
+  if (enabled && !selected) roles.value = [...roles.value, role]
+  if (!enabled && selected) roles.value = roles.value.filter(item => item !== role)
+}
+
+watch(templateId, () => {
+  applyTemplate()
+})
 </script>
 
 <template>
   <div class="space-y-6">
-    <div>
-      <h1 class="text-2xl font-bold text-slate-900 dark:text-white">
-        Communications
-      </h1>
-      <p class="mt-1 text-sm text-slate-500">
-        Announcements, reminders, and delivery history for your events.
-      </p>
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <h1 class="text-2xl font-bold text-slate-900 dark:text-white">
+          Communications
+        </h1>
+        <p class="mt-1 text-sm text-slate-500">
+          Announcements, reminders, and delivery history for your events.
+        </p>
+      </div>
+      <button
+        v-if="!loading && !pageError"
+        type="button"
+        class="rounded-xl bg-primary-500 px-4 py-2 text-sm font-bold text-white"
+        @click="composerOpen = true"
+      >
+        New announcement
+      </button>
     </div>
 
     <p
@@ -204,13 +300,18 @@ function toggleChannel(channel: NotificationChannel) {
     </div>
 
     <template v-else>
+      <AppModal
+        v-model="composerOpen"
+        max-width="xl"
+      >
       <form
-        class="space-y-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800"
+        class="space-y-4"
         @submit.prevent="send(false)"
       >
-        <h2 class="text-lg font-bold text-slate-900 dark:text-white">
+        <h2 class="pr-8 text-lg font-bold text-slate-900 dark:text-white">
           New announcement
         </h2>
+        <div class="max-h-[min(70vh,40rem)] space-y-4 overflow-y-auto pr-1">
         <input
           v-model="title"
           required
@@ -225,75 +326,33 @@ function toggleChannel(channel: NotificationChannel) {
           class="w-full rounded-xl bg-slate-50 px-3 py-2 text-sm ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700"
         />
         <div class="grid gap-3 sm:grid-cols-2">
-          <label class="text-sm">
-            <span class="mb-1 block font-semibold">Event</span>
-            <select
-              v-model="eventId"
-              class="w-full rounded-xl bg-slate-50 px-3 py-2 dark:bg-slate-800"
-            >
-              <option value="">
-                No specific event
-              </option>
-              <option
-                v-for="event in eventsStore.events"
-                :key="event.id"
-                :value="event.id"
-              >
-                {{ event.title }}
-              </option>
-            </select>
-          </label>
-          <label class="text-sm">
-            <span class="mb-1 block font-semibold">Audience</span>
-            <select
-              v-model="audienceType"
-              class="w-full rounded-xl bg-slate-50 px-3 py-2 dark:bg-slate-800"
-            >
-              <option value="participants">
-                Event participants
-              </option>
-              <option value="organization">
-                Organisation
-              </option>
-              <option value="roles">
-                Roles
-              </option>
-              <option value="users">
-                Specific people
-              </option>
-            </select>
-          </label>
-          <label class="text-sm">
-            <span class="mb-1 block font-semibold">Priority</span>
-            <select
-              v-model="priority"
-              class="w-full rounded-xl bg-slate-50 px-3 py-2 dark:bg-slate-800"
-            >
-              <option value="low">Low</option>
-              <option value="normal">Normal</option>
-              <option value="high">High</option>
-              <option value="urgent">Urgent</option>
-            </select>
-          </label>
-          <label class="text-sm">
-            <span class="mb-1 block font-semibold">Template</span>
-            <select
-              v-model="templateId"
-              class="w-full rounded-xl bg-slate-50 px-3 py-2 dark:bg-slate-800"
-              @change="applyTemplate"
-            >
-              <option value="">
-                None
-              </option>
-              <option
-                v-for="template in center.templates"
-                :key="template.id"
-                :value="template.id"
-              >
-                {{ template.name }}
-              </option>
-            </select>
-          </label>
+          <AppSingleSelect
+            v-model="eventModel"
+            label="Event"
+            placeholder="No specific event"
+            :options="eventOptions"
+            :show-selected-chip="false"
+            searchable
+          />
+          <AppSingleSelect
+            v-model="audienceModel"
+            label="Audience"
+            :options="audienceOptions"
+            :show-selected-chip="false"
+          />
+          <AppSingleSelect
+            v-model="priorityModel"
+            label="Priority"
+            :options="priorityOptions"
+            :show-selected-chip="false"
+          />
+          <AppSingleSelect
+            v-model="templateModel"
+            label="Template"
+            placeholder="None"
+            :options="templateOptions"
+            :show-selected-chip="false"
+          />
         </div>
         <div
           v-if="audienceType === 'roles'"
@@ -302,13 +361,12 @@ function toggleChannel(channel: NotificationChannel) {
           <label
             v-for="role in roleOptions"
             :key="role"
-            class="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1 text-xs dark:bg-slate-800"
+            class="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1 text-xs capitalize dark:bg-slate-800"
           >
-            <input
-              v-model="roles"
-              type="checkbox"
-              :value="role"
-            >
+            <UCheckbox
+              :model-value="roles.includes(role)"
+              @update:model-value="setRole(role, $event)"
+            />
             {{ role.replaceAll('_', ' ') }}
           </label>
         </div>
@@ -321,16 +379,15 @@ function toggleChannel(channel: NotificationChannel) {
         />
         <div class="flex flex-wrap gap-2">
           <label
-            v-for="channel in ['in_app', 'email', 'sms', 'push', 'whatsapp']"
+            v-for="channel in channelOptions"
             :key="channel"
             class="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold dark:bg-slate-800"
           >
-            <input
-              type="checkbox"
-              :checked="channels.includes(channel as NotificationChannel)"
-              @change="toggleChannel(channel as NotificationChannel)"
-            >
-            {{ channel }}
+            <UCheckbox
+              :model-value="channels.includes(channel)"
+              @update:model-value="setChannel(channel, $event)"
+            />
+            {{ channel.replace('_', ' ') }}
           </label>
         </div>
         <div class="grid gap-3 sm:grid-cols-2">
@@ -386,7 +443,9 @@ function toggleChannel(channel: NotificationChannel) {
             {{ sending ? 'Sending…' : scheduledFor ? 'Schedule' : 'Send now' }}
           </button>
         </div>
+        </div>
       </form>
+      </AppModal>
 
       <section class="space-y-3">
         <h2 class="text-lg font-bold text-slate-900 dark:text-white">
@@ -468,18 +527,12 @@ function toggleChannel(channel: NotificationChannel) {
             placeholder="Rule name"
             class="w-full rounded-xl bg-slate-50 px-3 py-2 text-sm dark:bg-slate-800"
           >
-          <select
-            v-model="ruleTrigger"
-            class="w-full rounded-xl bg-slate-50 px-3 py-2 text-sm dark:bg-slate-800"
-          >
-            <option
-              v-for="trigger in NOTIFICATION_TRIGGERS"
-              :key="trigger.value"
-              :value="trigger.value"
-            >
-              {{ trigger.label }}
-            </option>
-          </select>
+          <AppSingleSelect
+            v-model="triggerModel"
+            label="Trigger"
+            :options="triggerOptions"
+            :show-selected-chip="false"
+          />
           <label class="block text-sm">
             <span class="mb-1 block font-semibold">Minutes before session</span>
             <input

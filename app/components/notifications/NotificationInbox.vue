@@ -1,13 +1,27 @@
 <script setup lang="ts">
 import type { NotificationPreferences } from '~/types/notification'
 import { NOTIFICATION_CATEGORIES } from '~/types/notification'
+import AppModal from '~/components/common/AppModal.vue'
+
+const props = withDefaults(defineProps<{
+  preferencesDialog?: boolean
+}>(), {
+  preferencesDialog: false
+})
 
 const route = useRoute()
 const center = useNotificationCenterStore()
 
 const tab = ref<'inbox' | 'preferences'>('inbox')
+const preferencesOpen = ref(false)
 const query = ref('')
 const category = ref('')
+const categoryModel = computed({
+  get: () => category.value,
+  set: (value: string | null) => {
+    category.value = value ?? ''
+  }
+})
 const unreadOnly = ref(false)
 const saving = ref(false)
 const form = ref<NotificationPreferences | null>(null)
@@ -16,6 +30,11 @@ const eventId = computed(() => {
   const value = route.query.event_id
   return typeof value === 'string' ? value : ''
 })
+
+const categoryOptions = computed(() => [
+  { label: 'All categories', value: '' },
+  ...NOTIFICATION_CATEGORIES.map(name => ({ label: name, value: name }))
+])
 
 function filters(page = 1): Record<string, string | number | boolean> {
   const params: Record<string, string | number | boolean> = { page, size: 20 }
@@ -30,10 +49,35 @@ async function load(page = 1, append = false) {
   await center.fetchInbox(filters(page), append)
 }
 
+function clonePreferences(): NotificationPreferences | null {
+  if (!center.preferences) return null
+  return { ...center.preferences, categories: { ...center.preferences.categories } }
+}
+
 async function loadPreferences() {
   await center.fetchPreferences()
-  form.value = center.preferences ? { ...center.preferences, categories: { ...center.preferences.categories } } : null
+  form.value = clonePreferences()
 }
+
+function openPreferences() {
+  form.value = clonePreferences()
+  preferencesOpen.value = true
+}
+
+const preferenceShell = computed(() => props.preferencesDialog ? AppModal : 'div')
+
+const preferenceShellProps = computed(() => {
+  if (!props.preferencesDialog) {
+    return { class: tab.value === 'preferences' ? '' : 'hidden' }
+  }
+  return {
+    modelValue: preferencesOpen.value,
+    maxWidth: 'lg' as const,
+    'onUpdate:modelValue': (value: boolean) => {
+      preferencesOpen.value = value
+    }
+  }
+})
 
 onMounted(() => {
   void load()
@@ -41,6 +85,10 @@ onMounted(() => {
 })
 
 watch(eventId, () => {
+  void load()
+})
+
+watch([category, unreadOnly], () => {
   void load()
 })
 
@@ -56,6 +104,7 @@ async function save() {
   saving.value = true
   try {
     await center.savePreferences(form.value)
+    if (props.preferencesDialog) preferencesOpen.value = false
   }
   finally {
     saving.value = false
@@ -76,19 +125,29 @@ async function save() {
         </p>
       </div>
       <div class="flex gap-2">
+        <template v-if="!preferencesDialog">
+          <button
+            type="button"
+            class="rounded-xl px-3 py-2 text-sm font-semibold"
+            :class="tab === 'inbox' ? 'bg-primary-500 text-white' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'"
+            @click="tab = 'inbox'"
+          >
+            Inbox
+          </button>
+          <button
+            type="button"
+            class="rounded-xl px-3 py-2 text-sm font-semibold"
+            :class="tab === 'preferences' ? 'bg-primary-500 text-white' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'"
+            @click="tab = 'preferences'"
+          >
+            Preferences
+          </button>
+        </template>
         <button
+          v-else
           type="button"
-          class="rounded-xl px-3 py-2 text-sm font-semibold"
-          :class="tab === 'inbox' ? 'bg-primary-500 text-white' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'"
-          @click="tab = 'inbox'"
-        >
-          Inbox
-        </button>
-        <button
-          type="button"
-          class="rounded-xl px-3 py-2 text-sm font-semibold"
-          :class="tab === 'preferences' ? 'bg-primary-500 text-white' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'"
-          @click="tab = 'preferences'"
+          class="rounded-xl bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          @click="openPreferences"
         >
           Preferences
         </button>
@@ -96,7 +155,7 @@ async function save() {
     </div>
 
     <div
-      v-if="tab === 'inbox'"
+      v-if="preferencesDialog || tab === 'inbox'"
       class="space-y-3"
     >
       <div class="flex flex-col gap-2 sm:flex-row">
@@ -107,28 +166,17 @@ async function save() {
           class="w-full rounded-xl border-0 bg-white px-3 py-2 text-sm shadow-sm ring-1 ring-slate-200 outline-none focus:ring-2 focus:ring-primary-500/30 dark:bg-slate-900 dark:ring-slate-700"
           @keydown.enter.prevent="load()"
         >
-        <select
-          v-model="category"
-          class="rounded-xl bg-white px-3 py-2 text-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700"
-          @change="load()"
-        >
-          <option value="">
-            All categories
-          </option>
-          <option
-            v-for="name in NOTIFICATION_CATEGORIES"
-            :key="name"
-            :value="name"
-          >
-            {{ name }}
-          </option>
-        </select>
+        <AppSingleSelect
+          v-model="categoryModel"
+          class="min-w-[12rem]"
+          hide-label
+          label="Category"
+          placeholder="All categories"
+          :options="categoryOptions"
+          :show-selected-chip="false"
+        />
         <label class="inline-flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700">
-          <input
-            v-model="unreadOnly"
-            type="checkbox"
-            @change="load()"
-          >
+          <UCheckbox v-model="unreadOnly" />
           Unread
         </label>
         <button
@@ -232,11 +280,24 @@ async function save() {
       </button>
     </div>
 
+    <component
+      :is="preferenceShell"
+      v-bind="preferenceShellProps"
+    >
     <form
-      v-else-if="form"
-      class="space-y-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800"
+      v-if="form"
+      class="space-y-4"
+      :class="preferencesDialog ? '' : 'rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800'"
       @submit.prevent="save"
     >
+      <div v-if="preferencesDialog">
+        <h2 class="pr-8 text-lg font-bold text-slate-900 dark:text-white">
+          Preferences
+        </h2>
+        <p class="mt-1 text-sm text-slate-500">
+          Choose which channels and categories can reach you.
+        </p>
+      </div>
       <p
         v-if="center.preferencesLoading"
         class="text-sm text-slate-500"
@@ -247,20 +308,20 @@ async function save() {
         <legend class="text-sm font-bold text-slate-900 dark:text-white">
           Channels
         </legend>
-        <label class="flex items-center gap-2 text-sm"><input v-model="form.in_app" type="checkbox"> In app</label>
-        <label class="flex items-center gap-2 text-sm"><input v-model="form.email" type="checkbox"> Email</label>
-        <label class="flex items-center gap-2 text-sm"><input v-model="form.sms" type="checkbox"> SMS</label>
-        <label class="flex items-center gap-2 text-sm"><input v-model="form.push" type="checkbox"> Push</label>
-        <label class="flex items-center gap-2 text-sm"><input v-model="form.whatsapp" type="checkbox"> WhatsApp</label>
+        <label class="flex items-center gap-2 text-sm"><UCheckbox v-model="form.in_app" /> In app</label>
+        <label class="flex items-center gap-2 text-sm"><UCheckbox v-model="form.email" /> Email</label>
+        <label class="flex items-center gap-2 text-sm"><UCheckbox v-model="form.sms" /> SMS</label>
+        <label class="flex items-center gap-2 text-sm"><UCheckbox v-model="form.push" /> Push</label>
+        <label class="flex items-center gap-2 text-sm"><UCheckbox v-model="form.whatsapp" /> WhatsApp</label>
       </fieldset>
       <fieldset class="space-y-2">
         <legend class="text-sm font-bold text-slate-900 dark:text-white">
           Consent
         </legend>
-        <label class="flex items-center gap-2 text-sm"><input v-model="form.consent_email" type="checkbox"> Email</label>
-        <label class="flex items-center gap-2 text-sm"><input v-model="form.consent_sms" type="checkbox"> SMS</label>
-        <label class="flex items-center gap-2 text-sm"><input v-model="form.consent_push" type="checkbox"> Push</label>
-        <label class="flex items-center gap-2 text-sm"><input v-model="form.consent_whatsapp" type="checkbox"> WhatsApp</label>
+        <label class="flex items-center gap-2 text-sm"><UCheckbox v-model="form.consent_email" /> Email</label>
+        <label class="flex items-center gap-2 text-sm"><UCheckbox v-model="form.consent_sms" /> SMS</label>
+        <label class="flex items-center gap-2 text-sm"><UCheckbox v-model="form.consent_push" /> Push</label>
+        <label class="flex items-center gap-2 text-sm"><UCheckbox v-model="form.consent_whatsapp" /> WhatsApp</label>
       </fieldset>
       <fieldset class="grid gap-2 sm:grid-cols-2">
         <legend class="col-span-full text-sm font-bold text-slate-900 dark:text-white">
@@ -271,10 +332,7 @@ async function save() {
           :key="name"
           class="flex items-center gap-2 text-sm capitalize"
         >
-          <input
-            v-model="form.categories[name]"
-            type="checkbox"
-          >
+          <UCheckbox v-model="form.categories[name]" />
           {{ name }}
         </label>
       </fieldset>
@@ -311,5 +369,12 @@ async function save() {
         {{ saving ? 'Saving…' : 'Save preferences' }}
       </button>
     </form>
+    <p
+      v-else-if="preferencesDialog || tab === 'preferences'"
+      class="text-sm text-slate-500"
+    >
+      {{ center.preferencesLoading ? 'Loading preferences…' : 'Preferences are not available yet.' }}
+    </p>
+    </component>
   </section>
 </template>

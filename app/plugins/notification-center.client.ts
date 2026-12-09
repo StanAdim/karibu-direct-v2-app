@@ -1,3 +1,5 @@
+import { useNotificationCenterStore } from '~/stores/notificationCenter'
+
 export default defineNuxtPlugin(() => {
   const auth = useAuthStore()
   const center = useNotificationCenterStore()

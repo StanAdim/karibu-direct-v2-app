@@ -118,19 +118,9 @@ function canEditArea(area: AdminEventEditArea): boolean {
 }
 
 const canEditDetails = computed(() => canEditArea('details'))
-const canManageBadges = computed(() => isAdminWorkspace.value || orgAccess.can('org.badge.configure'))
 const canIssueBadges = computed(() => isAdminWorkspace.value || orgAccess.can('org.badge.issue') || orgAccess.can('org.badge.generate'))
 const canPrintBadges = computed(() => isAdminWorkspace.value || orgAccess.can('org.badge.print'))
 const canRevokeBadges = computed(() => isAdminWorkspace.value || orgAccess.can('org.badge.revoke'))
-
-const eventDateLabel = computed(() => {
-  const ev = eventsStore.currentEvent
-  if (!ev?.start_date) return ''
-  const start = new Date(ev.start_date)
-  const end = ev.end_date ? new Date(ev.end_date) : start
-  const fmt = (value: Date) => value.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
-  return fmt(start) === fmt(end) ? fmt(start) : `${fmt(start)} – ${fmt(end)}`
-})
 
 function openGrant(req: EventAdminEditRequest) {
   grantTarget.value = req
@@ -1102,9 +1092,6 @@ onUnmounted(() => {
             <EventBadgesTab
               v-else-if="activeTab === 'badges'"
               :event-id="event.id"
-              :event-title="event.title"
-              :event-dates="eventDateLabel"
-              :can-configure="canManageBadges"
               :can-issue="canIssueBadges"
               :can-print="canPrintBadges"
               :can-revoke="canRevokeBadges"

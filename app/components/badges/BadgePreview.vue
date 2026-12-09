@@ -6,16 +6,10 @@ import QRCode from 'qrcode'
 const props = withDefaults(defineProps<{
   template: Pick<BadgeTemplate, 'width_mm' | 'height_mm' | 'background_color' | 'accent_color' | 'text_color' | 'font_family' | 'logo_url' | 'background_url' | 'fields'>
   content: BadgeContent
-  editable?: boolean
   maxWidth?: number
 }>(), {
-  editable: false,
   maxWidth: 360
 })
-
-const emit = defineEmits<{
-  move: [key: string, x: number, y: number]
-}>()
 
 const config = useRuntimeConfig()
 const qrUrl = ref('')
@@ -48,23 +42,6 @@ function fieldStyle(field: BadgeField) {
   }
 }
 
-function onPointerDown(event: PointerEvent, field: BadgeField) {
-  if (!props.editable) return
-  const card = (event.currentTarget as HTMLElement).parentElement
-  if (!card) return
-  const rect = card.getBoundingClientRect()
-  const move = (ev: PointerEvent) => {
-    const x = Math.min(100 - field.w, Math.max(0, ((ev.clientX - rect.left) / rect.width) * 100 - field.w / 2))
-    const y = Math.min(100 - field.h, Math.max(0, ((ev.clientY - rect.top) / rect.height) * 100 - field.h / 2))
-    emit('move', field.key, Math.round(x * 10) / 10, Math.round(y * 10) / 10)
-  }
-  const up = () => {
-    window.removeEventListener('pointermove', move)
-    window.removeEventListener('pointerup', up)
-  }
-  window.addEventListener('pointermove', move)
-  window.addEventListener('pointerup', up)
-}
 </script>
 
 <template>
@@ -84,9 +61,7 @@ function onPointerDown(event: PointerEvent, field: BadgeField) {
       <div
         v-if="field.visible"
         class="absolute flex items-center overflow-hidden px-0.5 text-[11px] leading-tight"
-        :class="editable ? 'cursor-grab rounded ring-1 ring-transparent hover:ring-primary-400' : ''"
         :style="fieldStyle(field)"
-        @pointerdown="onPointerDown($event, field)"
       >
         <img
           v-if="field.key === 'qr' && qrUrl"
