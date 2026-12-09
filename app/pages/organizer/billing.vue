@@ -9,6 +9,7 @@ definePageMeta({
 })
 
 const store = useSubscriptionStore()
+const { canManageBilling } = useSubscriptionAccess()
 const { formatMoney } = useDisplayMoney()
 const router = useRouter()
 const notifications = useNotifications()
@@ -109,6 +110,12 @@ async function markRead(id: string) {
           Compare packages, track usage, and manage renewals from one place.
           The subscription is the platform contract. Your organisation remains responsible for ticket prices, refunds, and event commitments.
         </p>
+        <p
+          v-if="!canManageBilling"
+          class="mt-2 text-sm text-slate-600 dark:text-slate-300"
+        >
+          Renewals and plan changes are available to organisation administrators. You can review the current subscription here.
+        </p>
       </div>
       <div class="inline-flex rounded-full bg-slate-100 p-1 dark:bg-slate-800">
         <button
@@ -148,8 +155,11 @@ async function markRead(id: string) {
               · trial ends {{ new Date(current.trial_ends_at || current.current_period_end).toLocaleDateString() }}
               · {{ current.trial_days_remaining }} day(s) left
             </template>
-            <template v-else>
+            <template v-else-if="current.access_granted">
               · renews {{ new Date(current.current_period_end).toLocaleDateString() }}
+            </template>
+            <template v-else>
+              · expiry {{ new Date(current.current_period_end).toLocaleDateString() }}
             </template>
           </p>
           <p
@@ -161,7 +171,7 @@ async function markRead(id: string) {
           </p>
         </div>
         <AppButton
-          v-if="!current.cancel_at_period_end"
+          v-if="canManageBilling && !current.cancel_at_period_end"
           color="neutral"
           :disabled="working"
           type="button"
@@ -227,7 +237,10 @@ async function markRead(id: string) {
       </article>
     </section>
 
-    <section class="grid gap-4 lg:grid-cols-3">
+    <section
+      id="subscription-plans"
+      class="grid scroll-mt-24 gap-4 lg:grid-cols-3"
+    >
       <article
         v-for="plan in plans"
         :key="plan.id"
@@ -265,6 +278,7 @@ async function markRead(id: string) {
           View details
         </button>
         <AppButton
+          v-if="canManageBilling"
           class="mt-auto"
           size="sm"
           :color="current?.plan.id === plan.id ? 'neutral' : undefined"
@@ -278,6 +292,12 @@ async function markRead(id: string) {
               : (current?.is_trial ? 'Upgrade' : 'Choose plan')
           }}
         </AppButton>
+        <p
+          v-else
+          class="mt-auto text-xs leading-5 text-slate-500"
+        >
+          An organisation administrator can renew or change this plan.
+        </p>
       </article>
     </section>
 
@@ -316,6 +336,7 @@ async function markRead(id: string) {
           </li>
         </ul>
         <AppButton
+          v-if="canManageBilling"
           size="sm"
           :color="current?.plan.id === detailsPlan.id ? 'neutral' : undefined"
           :disabled="working"
@@ -332,7 +353,7 @@ async function markRead(id: string) {
     </AppModal>
 
     <section
-      v-if="addons.length"
+      v-if="canManageBilling && addons.length"
       class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
     >
       <h2 class="font-bold">

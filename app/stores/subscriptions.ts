@@ -23,6 +23,7 @@ export const useSubscriptionStore = defineStore('subscriptions', () => {
   const adminSubs = ref<OrganizerSubscription[]>([])
   const adminTotal = ref(0)
   const loading = ref(false)
+  const workspaceLoaded = ref(false)
 
   async function fetchPublicCatalog(): Promise<BillingCatalog> {
     const raw = await api.get<unknown>('/billing/catalog', { suppressErrorToast: true })
@@ -53,6 +54,9 @@ export const useSubscriptionStore = defineStore('subscriptions', () => {
     catch {
       workspace.value = null
       return null
+    }
+    finally {
+      workspaceLoaded.value = true
     }
   }
 
@@ -193,6 +197,7 @@ export const useSubscriptionStore = defineStore('subscriptions', () => {
     adminSubs,
     adminTotal,
     loading,
+    workspaceLoaded,
     fetchPublicCatalog,
     fetchAdminCatalog,
     fetchCurrent,

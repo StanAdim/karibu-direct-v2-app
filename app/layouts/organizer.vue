@@ -15,6 +15,12 @@ const searchQuery = ref('')
 const legalDialogKind = ref<'terms' | 'privacy' | null>(null)
 const billing = useSubscriptionStore()
 const governance = useGovernanceStore()
+const {
+  subscriptionHold,
+  gatePending,
+  blocked,
+  showBanner
+} = useSubscriptionAccess()
 
 onMounted(() => {
   void billing.fetchWorkspace()
@@ -22,11 +28,9 @@ onMounted(() => {
 })
 
 const billingAlert = computed(() => {
+  if (subscriptionHold.value || gatePending.value) return null
   const status = billing.workspace?.status
-  if (status === 'suspended') {
-    return 'Your subscription is suspended. Restore billing to keep publishing events.'
-  }
-  if (status === 'past_due' || status === 'expired') {
+  if (status === 'past_due') {
     return 'Your subscription needs attention. Renew to keep full organizer access.'
   }
   if (billing.workspace?.is_trial && billing.workspace.trial_days_remaining != null) {
@@ -68,14 +72,24 @@ const navigationItems = computed<OrganizerNavItem[]>(() => {
     items.push({ id: 'payments', label: 'Payments', icon: 'i-lucide-credit-card', to: '/organizer/payments' })
   }
   if (can('org.billing.view')) {
-    items.push({ id: 'billing', label: 'Billing', icon: 'i-lucide-badge-dollar-sign', to: '/organizer/billing' })
+    items.push({
+      id: 'billing',
+      label: 'Billing',
+      icon: 'i-lucide-badge-dollar-sign',
+      to: '/organizer/billing',
+      accent: subscriptionHold.value
+    })
   }
   if (can('org.team.manage')) {
     items.push({ id: 'team', label: 'Team', icon: 'i-lucide-users-round', to: '/organizer/team' })
   }
   items.push({ id: 'governance', label: 'Responsibilities', icon: 'i-lucide-scale', to: '/organizer/governance' })
   items.push({ id: 'settings', label: 'Settings', icon: 'i-lucide-settings', to: '/organizer/settings' })
-  return items
+  return items.map(item => (
+    subscriptionHold.value && isOperationalNavId(item.id)
+      ? { ...item, restricted: true }
+      : item
+  ))
 })
 
 const userMenuItems = computed(() => [
@@ -88,7 +102,7 @@ const userMenuItems = computed(() => [
     label: organization.value?.organization_name || 'My Organization',
     icon: 'i-lucide-building',
     to: '/organizer/organization'
-  }, ...(can('org.team.manage')
+  }, ...(can('org.team.manage') && !subscriptionHold.value
     ? [{
         label: 'Team',
         icon: 'i-lucide-users-round',
@@ -141,6 +155,7 @@ function closeMobileSidebar() {
 }
 
 const pageTitle = computed(() => {
+  if (blocked.value) return 'Subscription Inactive'
   if (route.path.startsWith('/organizer/profile/setting')) return 'Profile settings'
   if (route.path.startsWith('/organizer/profile')) return 'Profile'
   if (route.path.startsWith('/organizer/team')) return 'Team'
@@ -208,22 +223,45 @@ const pageTitle = computed(() => {
       </OrganizerHeader>
 
       <div class="p-4 lg:p-6 space-y-4 flex-1">
-        <NuxtLink
-          v-if="governance.status?.agreement_required"
-          to="/organizer/governance"
-          class="block rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/40 dark:text-amber-100"
+        <div
+          v-if="gatePending"
+          class="mx-auto w-full max-w-4xl space-y-4"
+          role="status"
+          aria-live="polite"
         >
-          Accept the tenant agreement before changing events, team access, content, or billing.
-          KaribCon operates the platform; your organisation remains responsible for its events and commitments.
-        </NuxtLink>
-        <NuxtLink
-          v-if="billingAlert"
-          to="/organizer/billing"
-          class="block rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/40 dark:text-amber-100"
-        >
-          {{ billingAlert }}
-        </NuxtLink>
-        <slot />
+          <p class="text-sm font-semibold text-amber-800 dark:text-amber-200">
+            Checking subscription status
+          </p>
+          <div class="h-8 w-56 animate-pulse rounded-lg bg-amber-100 dark:bg-amber-950/40" />
+          <div class="h-44 animate-pulse rounded-3xl bg-slate-100 dark:bg-slate-800" />
+          <div class="grid gap-3 sm:grid-cols-2">
+            <div class="h-28 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-800" />
+            <div class="h-28 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-800" />
+          </div>
+        </div>
+        <SubscriptionInactivePanel v-else-if="blocked" />
+        <template v-else>
+          <NuxtLink
+            v-if="governance.status?.agreement_required"
+            to="/organizer/governance"
+            class="block rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/40 dark:text-amber-100"
+          >
+            Accept the tenant agreement before changing events, team access, content, or billing.
+            KaribCon operates the platform; your organisation remains responsible for its events and commitments.
+          </NuxtLink>
+          <SubscriptionInactivePanel
+            v-if="showBanner"
+            mode="banner"
+          />
+          <NuxtLink
+            v-else-if="billingAlert"
+            to="/organizer/billing"
+            class="block rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/40 dark:text-amber-100"
+          >
+            {{ billingAlert }}
+          </NuxtLink>
+          <slot />
+        </template>
       </div>
 
       <footer class="mt-auto p-4 lg:p-6 border-t border-slate-100 dark:border-slate-800 text-center">

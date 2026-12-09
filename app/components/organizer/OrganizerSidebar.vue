@@ -98,6 +98,8 @@ const footerActionClass = [
         :icon="item.icon"
         :label="item.label"
         :active="isActiveRoute(activePathForItem(item))"
+        :accent="Boolean(item.accent)"
+        :locked="Boolean(item.restricted)"
         :collapsed="!railExpanded"
         @click="emit('close-mobile')"
       />
@@ -117,6 +119,8 @@ const footerActionClass = [
         :icon="item.icon"
         :label="item.label"
         :active="isActiveRoute(activePathForItem(item))"
+        :accent="Boolean(item.accent)"
+        :locked="Boolean(item.restricted)"
         :collapsed="!railExpanded"
         @click="emit('close-mobile')"
       />

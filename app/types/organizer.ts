@@ -3,6 +3,10 @@ export interface OrganizerNavItem {
   label: string
   icon: string
   to: string
+  /** Workspace tool paused while the organisation subscription is inactive. */
+  restricted?: boolean
+  /** Draw attention to an available action, such as billing during a hold. */
+  accent?: boolean
 }
 
 /** Organizer application workflow types (aligned with API `OrganizationProfile` + admin review). */
