@@ -71,6 +71,9 @@ const navigationItems = computed<OrganizerNavItem[]>(() => {
   if (can('org.analytics.view')) {
     items.push({ id: 'analytics', label: 'Analytics', icon: 'i-lucide-chart-line', to: '/organizer/analytics' })
   }
+  if (can('org.communications.manage')) {
+    items.push({ id: 'communications', label: 'Communications', icon: 'i-lucide-megaphone', to: '/organizer/communications' })
+  }
   if (can('org.finance.view')) {
     items.push({ id: 'payouts', label: 'Payouts', icon: 'i-lucide-wallet', to: '/organizer/payouts' })
     items.push({ id: 'payments', label: 'Payments', icon: 'i-lucide-credit-card', to: '/organizer/payments' })

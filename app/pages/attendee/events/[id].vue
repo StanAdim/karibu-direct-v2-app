@@ -535,6 +535,13 @@ async function toggleSavedEv() {
           View my tickets
         </NuxtLink>
         <NuxtLink
+          :to="`/attendee/notifications?event_id=${event.id}`"
+          class="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:border-primary-500/40 transition-colors"
+        >
+          <AppLucideIcon name="i-lucide-bell" class="text-base" />
+          Event updates
+        </NuxtLink>
+        <NuxtLink
           to="/attendee/dashboard"
           class="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:border-primary-500/40 transition-colors"
         >

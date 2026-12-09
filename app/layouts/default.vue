@@ -40,6 +40,7 @@ const navItems = [
         </div>
 
         <div class="flex items-center gap-3">
+          <NotificationBell />
           <UserAccountMenu
             :items="[
               [

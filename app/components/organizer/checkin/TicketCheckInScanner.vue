@@ -104,6 +104,15 @@ const feedback = computed(() => {
       ? 'This pass is already checked in to the event. Confirm to record it at this checkpoint.'
       : (reason || 'Already checked in to the event.')
   }
+  else if (lower.includes('not permitted')) {
+    title = 'Access denied'
+  }
+  else if (lower.includes('not been issued') || lower.includes('not issued')) {
+    title = 'Badge not issued'
+  }
+  else if (lower.includes('replaced')) {
+    title = 'Replaced badge'
+  }
   else if (lower.includes('cancel')) {
     title = 'Cancelled registration'
   }
@@ -264,13 +273,73 @@ async function verify(raw: string): Promise<void> {
   scannedCode.value = code
   result.value = null
   try {
-    result.value = await registrationStore.verifyTicketCode(code, props.eventId)
+    if (code.startsWith('KB1.')) {
+      result.value = await verifyBadge(code)
+    }
+    else {
+      result.value = await registrationStore.verifyTicketCode(code, props.eventId)
+    }
   }
   catch (error: unknown) {
     result.value = emptyResult(normalizeFetchError(error).message || 'Could not verify this code')
   }
   finally {
     verifying.value = false
+  }
+}
+
+async function verifyBadge(code: string): Promise<TicketVerifyResult> {
+  const badgeStore = useBadgeStore()
+  const offline = typeof navigator !== 'undefined' && !navigator.onLine
+  if (offline && props.eventId) {
+    const local = badgeStore.previewOffline(code, props.eventId)
+    if (local) {
+      badgeStore.queueScan({
+        client_scan_id: crypto.randomUUID(),
+        code,
+        event_id: props.eventId,
+        scanned_at: new Date().toISOString()
+      })
+      return badgeAsTicket(local)
+    }
+  }
+  const outcome = await badgeStore.verify({
+    code,
+    event_id: props.eventId,
+    record: false
+  })
+  return badgeAsTicket(outcome)
+}
+
+function badgeAsTicket(outcome: {
+  allowed: boolean
+  message: string
+  attendee_name: string | null
+  attendee_email: string | null
+  category_name: string | null
+  event_id: string | null
+  event_title: string | null
+  badge_status: string | null
+  registration_id: string | null
+  result: string
+}): TicketVerifyResult {
+  return {
+    valid: outcome.result !== 'invalid',
+    verified: outcome.result !== 'invalid',
+    can_check_in: outcome.allowed,
+    reason: outcome.message,
+    registration_id: outcome.registration_id,
+    ticket_number: null,
+    confirmation_code: null,
+    attendee_name: outcome.attendee_name,
+    attendee_email: outcome.attendee_email,
+    ticket_type_name: outcome.category_name,
+    event_id: outcome.event_id,
+    event_title: outcome.event_title,
+    status: outcome.badge_status,
+    checked_in: outcome.result === 'duplicate',
+    checked_in_at: null,
+    payment_ok: outcome.result !== 'payment_required'
   }
 }
 
@@ -343,7 +412,7 @@ onBeforeUnmount(() => {
           {{ subtitle }}
         </p>
         <p class="text-xs text-gray-500 dark:text-gray-400">
-          The code is checked against the signed ticket before anyone is checked in.
+          Ticket codes and badge QR codes are checked before anyone is admitted. Offline badge scans sync when the connection returns.
         </p>
       </header>
 

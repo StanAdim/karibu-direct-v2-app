@@ -197,6 +197,16 @@ const heroStatusDot: Record<EventStatus, string> = {
 
 <template>
   <div class="space-y-4">
+    <div class="flex justify-end">
+      <AppButton
+        size="sm"
+        color="neutral"
+        icon="i-lucide-megaphone"
+        :to="`/organizer/communications?event=${event.id}`"
+      >
+        Event communications
+      </AppButton>
+    </div>
     <section class="overflow-hidden rounded-xl border border-gray-200/80 bg-surface-container-lowest shadow-sm dark:border-gray-800">
       <div class="relative h-40 sm:h-48">
         <img

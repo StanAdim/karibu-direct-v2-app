@@ -53,8 +53,10 @@ const mainNavItems = computed(() => {
     { id: 'overview', label: 'Dashboard', icon: 'i-lucide-layout-dashboard', to: '/attendee/dashboard' },
     { id: 'events', label: 'Explore Events', icon: 'i-lucide-compass', to: '/attendee/events' },
     { id: 'tickets', label: 'My Tickets', icon: 'i-lucide-ticket', to: '/attendee/tickets' },
+    { id: 'badges', label: 'My Badges', icon: 'i-lucide-id-card', to: '/attendee/badges' },
     { id: 'saved', label: 'Saved Events', icon: 'i-lucide-heart', to: '/attendee/saved' },
-    { id: 'calendar', label: 'Calendar', icon: 'i-lucide-calendar', to: '/attendee/schedule' }
+    { id: 'calendar', label: 'Calendar', icon: 'i-lucide-calendar', to: '/attendee/schedule' },
+    { id: 'notifications', label: 'Notifications', icon: 'i-lucide-bell', to: '/attendee/notifications' }
   ]
   if (authStore.user?.primary_role?.name === 'Organizer') {
     return base
@@ -206,14 +208,7 @@ const showReviewBanner = computed(() =>
         </div>
 
         <div class="flex items-center gap-2 sm:gap-3 order-1 sm:order-2 ml-auto">
-          <button
-            type="button"
-            class="p-2 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl relative transition-colors"
-            aria-label="Notifications"
-          >
-            <AppLucideIcon name="notifications" class="text-xl text-slate-600 dark:text-slate-400" />
-            <span class="absolute top-2 right-2 size-2 bg-red-500 rounded-full border-2 border-white dark:border-slate-900" />
-          </button>
+          <NotificationBell />
           <button
             type="button"
             class="hidden sm:flex p-2 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors"

@@ -27,6 +27,14 @@ export type OrgPermission =
   | 'org.finance.view'
   | 'org.finance.manage'
   | 'org.analytics.view'
+  | 'org.badge.view'
+  | 'org.badge.configure'
+  | 'org.badge.generate'
+  | 'org.badge.issue'
+  | 'org.badge.print'
+  | 'org.badge.revoke'
+  | 'org.badge.verify'
+  | 'org.communications.manage'
 
 export interface AuthOrganization {
   organization_id: string

@@ -15,6 +15,7 @@ const OPERATIONAL_NAV_IDS = new Set([
   'tickets',
   'attendees',
   'analytics',
+  'communications',
   'payouts',
   'payments',
   'team'

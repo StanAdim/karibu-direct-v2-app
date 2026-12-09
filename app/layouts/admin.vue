@@ -86,6 +86,7 @@ const navigationItems = computed(() => [
   { label: 'Finances', icon: 'i-lucide-wallet', to: '/admin/finances', badge: adminStore.overview.pending_payments },
   { label: 'Subscriptions', icon: 'i-lucide-badge-dollar-sign', to: '/admin/subscriptions', badge: 0 },
   { label: 'Registrations', icon: 'i-lucide-ticket', to: '/admin/registrations', badge: 0 },
+  { label: 'Communications', icon: 'i-lucide-megaphone', to: '/admin/communications', badge: 0 },
   { label: 'Audit log', icon: 'i-lucide-history', to: '/admin/activity', badge: 0 },
   { label: 'Roles', icon: 'i-lucide-shield-check', to: '/admin/roles', badge: 0 },
   { label: 'Master Data', icon: 'i-lucide-database', to: '/admin/master-data', badge: 0 },
@@ -201,6 +202,7 @@ function toggleColorMode() {
           </div>
 
           <div class="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
+            <NotificationBell />
             <AdminNotificationsMenu />
 
             <button

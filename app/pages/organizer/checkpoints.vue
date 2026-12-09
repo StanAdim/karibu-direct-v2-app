@@ -415,6 +415,7 @@ function presentScanError(message: string): string {
   if (lower.includes('different event') || lower.includes('not for this event') || lower.includes('not part of this event')) {
     return 'This ticket belongs to a different event.'
   }
+  if (lower.includes('not permitted')) return 'Access denied: this badge cannot enter at this checkpoint.'
   if (lower.includes('revok')) return 'Invalid ticket: this pass was revoked.'
   if (lower.includes('payment')) return 'This ticket cannot be checked in until payment is confirmed.'
   return message || 'Could not record this scan.'

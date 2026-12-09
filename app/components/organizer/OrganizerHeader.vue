@@ -36,11 +36,12 @@ const unreadCount = computed(() => pendingRequests.value.length)
     </div>
 
     <div class="flex items-center gap-3 shrink-0">
+      <NotificationBell />
       <div class="relative">
         <button
           type="button"
           class="size-9 flex items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors relative"
-          aria-label="Notifications"
+          aria-label="Edit requests"
           @click="inboxOpen = !inboxOpen"
         >
           <AppLucideIcon name="notifications" class="text-slate-600 dark:text-slate-300 text-lg" />

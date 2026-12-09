@@ -363,6 +363,10 @@ onMounted(() => {
               <AppLucideIcon name="qr_code_scanner" class="text-lg" />
               QR & check-in
             </button>
+            <NuxtLink :to="`/attendee/badges?event=${ticket.event_id}`" class="btn-secondary text-sm px-4 py-2.5 inline-flex items-center gap-2">
+              <AppLucideIcon name="badge" class="text-lg" />
+              Event badge
+            </NuxtLink>
             <NuxtLink :to="`/attendee/events/${ticket.event_id}`" class="btn-secondary text-sm px-4 py-2.5 inline-flex items-center gap-2">
               <AppLucideIcon name="visibility" class="text-lg" />
               Event details
