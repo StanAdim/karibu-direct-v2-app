@@ -7,6 +7,7 @@ import type {
   AdminOverview,
   AdminRegistrations,
   AdminSearchHit,
+  EmailTemplateDefaults,
   PlatformSettings
 } from '~/types'
 import { useApi } from '~/composables/useApi'
@@ -142,6 +143,32 @@ export const useAdminStore = defineStore('adminOps', () => {
     finally {
       settingsSaving.value = false
     }
+  }
+
+  async function fetchEmailTemplateDefaults(): Promise<EmailTemplateDefaults | null> {
+    try {
+      const raw = await api.get<EmailTemplateDefaults | { data: EmailTemplateDefaults }>(
+        '/admin/settings/email-templates/defaults',
+        { suppressErrorToast: true }
+      )
+      return unwrapResource(raw)
+    }
+    catch {
+      return null
+    }
+  }
+
+  async function sendTestEmail(payload: {
+    to_email: string
+    template_id: string
+    title: string
+    subject: string
+    body: string
+  }): Promise<{ to_email: string; subject: string }> {
+    const raw = await api.post<
+      { to_email: string; subject: string } | { data: { to_email: string; subject: string } }
+    >('/admin/settings/email-templates/test', payload)
+    return unwrapResource(raw)
   }
 
   async function search(q: string): Promise<AdminSearchHit[]> {
@@ -309,6 +336,8 @@ export const useAdminStore = defineStore('adminOps', () => {
     fetchFinances,
     fetchSettings,
     saveSettings,
+    sendTestEmail,
+    fetchEmailTemplateDefaults,
     search,
     clearSearch,
     fetchNotifications,

@@ -3,6 +3,8 @@ import type { EventAdminEditRequest } from '~/types'
 
 const props = defineProps<{
   title: string
+  alert?: string | null
+  alertTo?: string
 }>()
 
 const search = defineModel<string>('search', { default: '' })
@@ -35,7 +37,21 @@ const unreadCount = computed(() => pendingRequests.value.length)
       </div>
     </div>
 
-    <div class="flex items-center gap-3 shrink-0">
+    <div class="flex items-center gap-3 shrink-0 min-w-0">
+      <NuxtLink
+        v-if="props.alert"
+        :to="props.alertTo || '/organizer/billing'"
+        :title="props.alert"
+        role="alert"
+        class="group relative flex min-w-0 max-w-[16rem] items-center gap-2 overflow-hidden rounded-full bg-gradient-to-r from-rose-600 to-orange-500 px-3 py-1.5 text-xs font-bold text-white shadow-lg shadow-rose-500/30 ring-2 ring-rose-300/60 transition hover:from-rose-700 hover:to-orange-600 sm:max-w-sm xl:max-w-lg dark:ring-rose-400/40"
+      >
+        <span class="relative flex size-2 shrink-0">
+          <span class="absolute inline-flex size-full animate-ping rounded-full bg-white opacity-75" />
+          <span class="relative inline-flex size-2 rounded-full bg-white" />
+        </span>
+        <AppLucideIcon name="i-lucide-alert-triangle" :size="14" class="shrink-0" />
+        <span class="truncate">{{ props.alert }}</span>
+      </NuxtLink>
       <NotificationBell />
       <div class="relative">
         <button

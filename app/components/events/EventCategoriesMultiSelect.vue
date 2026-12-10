@@ -228,7 +228,6 @@ const summary = computed(() => {
           >
             <input
               type="checkbox"
-              class="rounded border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-600"
               :checked="isSelected(cat.id)"
               @change="toggle(cat.id)"
             >

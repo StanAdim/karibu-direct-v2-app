@@ -210,6 +210,8 @@ const pageTitle = computed(() => {
     <main class="flex-1 flex flex-col min-w-0">
       <OrganizerHeader
         :title="pageTitle"
+        :alert="showBanner || blocked ? null : billingAlert"
+        alert-to="/organizer/billing"
         v-model:search="searchQuery"
       >
         <template #actions>
@@ -238,13 +240,6 @@ const pageTitle = computed(() => {
             v-if="showBanner"
             mode="banner"
           />
-          <NuxtLink
-            v-else-if="billingAlert"
-            to="/organizer/billing"
-            class="block rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/40 dark:text-amber-100"
-          >
-            {{ billingAlert }}
-          </NuxtLink>
           <slot />
         </template>
       </div>

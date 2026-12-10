@@ -271,7 +271,6 @@ const detailOpen = computed({
           <input
             v-model="live"
             type="checkbox"
-            class="rounded border-slate-300 text-primary-600 focus:ring-primary-500"
           >
           Live refresh
         </label>
@@ -371,7 +370,6 @@ const detailOpen = computed({
           <input
             v-model="excludeHttp"
             type="checkbox"
-            class="rounded border-slate-300 text-primary-600 focus:ring-primary-500"
           >
           <span class="text-sm font-semibold text-slate-700 dark:text-slate-200">Hide HTTP request noise</span>
         </label>

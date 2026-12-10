@@ -196,7 +196,6 @@ function onSubmit() {
       <input
         v-model="isVerified"
         type="checkbox"
-        class="rounded border-slate-300"
       >
       Email verified
     </label>

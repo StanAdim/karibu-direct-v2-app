@@ -156,7 +156,6 @@ function bindIndeterminate(el: HTMLInputElement | null, indeterminate: boolean) 
         <input
           ref="selectAllRef"
           type="checkbox"
-          class="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
           :checked="allVisibleSelected"
           :disabled="loading || visibleCount === 0"
           @change="toggleSelectAllVisible"
@@ -239,7 +238,7 @@ function bindIndeterminate(el: HTMLInputElement | null, indeterminate: boolean) 
             >
               <input
                 type="checkbox"
-                class="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+                class="mt-0.5"
                 :checked="isSelected(perm.id)"
                 @change="togglePermission(perm.id, ($event.target as HTMLInputElement).checked)"
               >

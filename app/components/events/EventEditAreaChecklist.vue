@@ -36,7 +36,7 @@ function toggle(id: AdminEventEditArea) {
     >
       <input
         type="checkbox"
-        class="mt-1 h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+        class="mt-1"
         :checked="isChecked(opt.id)"
         @change="toggle(opt.id)"
       >

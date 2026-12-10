@@ -86,7 +86,7 @@ function isSelected(event: Event): boolean {
             v-if="selectable"
             class="w-12 px-4 py-3"
           >
-            <UCheckbox
+            <AppCheckbox
               :model-value="selectedEvents.length === events.length && events.length > 0"
               :indeterminate="selectedEvents.length > 0 && selectedEvents.length < events.length"
               @update:model-value="toggleAll"
@@ -135,7 +135,7 @@ function isSelected(event: Event): boolean {
             v-if="selectable"
             class="w-12 px-4 py-4"
           >
-            <UCheckbox
+            <AppCheckbox
               :model-value="isSelected(event)"
               @update:model-value="toggleSelection(event)"
             />

@@ -249,7 +249,7 @@ async function handleSocialSignup(provider: string) {
             id="accept-terms"
             v-model="acceptTerms"
             type="checkbox"
-            class="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800"
+            class="mt-0.5"
           >
           <p class="text-sm text-gray-600 dark:text-gray-400">
             <label

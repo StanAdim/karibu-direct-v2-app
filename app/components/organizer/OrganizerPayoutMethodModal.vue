@@ -104,7 +104,6 @@ function submit(): void {
         <input
           v-model="isPrimary"
           type="checkbox"
-          class="rounded border-slate-300 text-primary-600 focus:ring-primary-500"
         >
         Set as primary destination
       </label>

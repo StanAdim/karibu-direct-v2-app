@@ -363,7 +363,7 @@ watch(templateId, () => {
             :key="role"
             class="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1 text-xs capitalize dark:bg-slate-800"
           >
-            <UCheckbox
+            <AppCheckbox
               :model-value="roles.includes(role)"
               @update:model-value="setRole(role, $event)"
             />
@@ -383,7 +383,7 @@ watch(templateId, () => {
             :key="channel"
             class="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold dark:bg-slate-800"
           >
-            <UCheckbox
+            <AppCheckbox
               :model-value="channels.includes(channel)"
               @update:model-value="setChannel(channel, $event)"
             />

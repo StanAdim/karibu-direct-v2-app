@@ -704,7 +704,7 @@ const inputClass = 'w-full rounded-xl border-0 bg-white px-3 py-2 text-sm text-s
                 v-if="channel.consent && form[channel.key]"
                 class="ml-12 flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300"
               >
-                <UCheckbox v-model="form[channel.consent]" />
+                <AppCheckbox v-model="form[channel.consent]" />
                 I consent to receive {{ channel.label }} messages
               </label>
             </li>

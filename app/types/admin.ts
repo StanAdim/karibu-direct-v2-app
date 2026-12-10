@@ -163,6 +163,16 @@ export interface EmailTemplateSetting {
   body: string
 }
 
+export interface EmailTemplateVariable {
+  name: string
+  sample: string
+}
+
+export interface EmailTemplateDefaults {
+  templates: EmailTemplateSetting[]
+  variables: EmailTemplateVariable[]
+}
+
 export interface SubscriptionMonetizationSettings extends Partial<CommercialTerms> {
   default_plan_slug: string
   grace_days: number

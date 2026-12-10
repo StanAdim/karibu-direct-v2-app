@@ -7,10 +7,34 @@ definePageMeta({
   middleware: 'admin'
 })
 
+type SectionId = 'general' | 'fees' | 'trials' | 'categories' | 'email'
+/** Sections that are saved together with the "Save changes" bar. Categories save instantly. */
+type FormSection = Exclude<SectionId, 'categories'>
+type FieldErrors = Record<string, string>
+
+const SECTION_IDS: SectionId[] = ['general', 'fees', 'trials', 'categories', 'email']
+const SECTION_LABELS: Record<SectionId, string> = {
+  general: 'General Settings',
+  fees: 'Fee Structure',
+  trials: 'Free trials',
+  categories: 'Event Categories',
+  email: 'Email Templates'
+}
+const SECTION_ICONS: Record<SectionId, string> = {
+  general: 'i-lucide-settings',
+  fees: 'i-lucide-ticket-percent',
+  trials: 'i-lucide-gift',
+  categories: 'i-lucide-tags',
+  email: 'i-lucide-mail'
+}
+
 const config = useRuntimeConfig()
+const route = useRoute()
+const router = useRouter()
 const notifications = useNotifications()
 const adminStore = useAdminStore()
 const categoryStore = useEventCategoryStore()
+const subscriptionStore = useSubscriptionStore()
 const categoryTable = useClientTablePage(computed(() => categoryStore.categories), 10)
 const { confirm, isOpen, options, handleConfirm, handleCancel } = useConfirmDialog()
 const adminHeaderSearch = useState<string>('adminHeaderSearch', () => '')
@@ -27,7 +51,11 @@ const trialExpireOptions = [
 ]
 
 const brand = computed(() => config.public.appName || 'KaribuDirect')
-const activeSection = ref<'general' | 'fees' | 'trials' | 'categories' | 'email'>('general')
+
+const queryHash = typeof route.query.section === 'string' ? route.query.section : ''
+const activeSection = ref<SectionId>(
+  SECTION_IDS.includes(queryHash as SectionId) ? (queryHash as SectionId) : 'general'
+)
 
 const settings = reactive({
   general: {
@@ -45,7 +73,7 @@ const settings = reactive({
     auto_activate: true,
     duration_unit: 'days' as 'days' | 'months',
     duration_value: 90,
-    eligible_plan_slugs: 'starter',
+    eligible_plan_slugs: ['starter'] as string[],
     one_trial_per_organizer: true,
     one_trial_per_organization: true,
     notify_days_before: '14, 7, 3',
@@ -55,14 +83,114 @@ const settings = reactive({
 })
 
 const emailTemplates = ref<EmailTemplateSetting[]>([])
-const editingTemplateId = ref<string | null>(null)
+const savedTemplates = ref<EmailTemplateSetting[]>([])
 const lastEditAt = ref<Date | null>(null)
 const lastEditBy = ref('')
+
+const initialLoading = ref(true)
+const loadFailed = ref(false)
+
+const inputClass = 'mt-2 w-full rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-3 text-sm font-semibold text-slate-900 outline-none ring-primary-500/30 focus:border-primary-500 focus:ring-2 dark:border-slate-700 dark:bg-slate-800 dark:text-white'
+const smallInputClass = 'mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-900 outline-none ring-primary-500/30 focus:border-primary-500 focus:ring-2 dark:border-slate-700 dark:bg-slate-800 dark:text-white'
+const labelClass = 'text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400'
+const cardClass = 'rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5'
 
 function slugify(name: string): string {
   const s = name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
   return s || `category-${Date.now()}`
 }
+
+function parseDays(raw: string): { days: number[]; invalid: boolean } {
+  const tokens = raw.split(',').map(s => s.trim()).filter(Boolean)
+  const days = tokens.map(t => (/^\d+$/.test(t) ? Number(t) : NaN))
+  return { days: days.filter(n => n > 0), invalid: days.some(n => !(n > 0)) }
+}
+
+/* ----- change tracking ------------------------------------------------ */
+
+const baseline = ref<Record<FormSection, string>>({ general: '', fees: '', trials: '', email: '' })
+
+const currentSnapshot = computed<Record<FormSection, string>>(() => ({
+  general: JSON.stringify(settings.general),
+  fees: JSON.stringify(settings.fees),
+  trials: JSON.stringify(settings.trial),
+  email: JSON.stringify(emailTemplates.value)
+}))
+
+const dirty = computed<Record<FormSection, boolean>>(() => ({
+  general: currentSnapshot.value.general !== baseline.value.general,
+  fees: currentSnapshot.value.fees !== baseline.value.fees,
+  trials: currentSnapshot.value.trials !== baseline.value.trials,
+  email: currentSnapshot.value.email !== baseline.value.email
+}))
+
+const dirtySections = computed(() => (Object.keys(dirty.value) as FormSection[]).filter(k => dirty.value[k]))
+const hasChanges = computed(() => dirtySections.value.length > 0)
+
+/* ----- validation ----------------------------------------------------- */
+
+function numericError(raw: string, min: number, max: number | null, label: string): string {
+  const text = raw.trim()
+  if (!text) return `${label} is required.`
+  const n = Number(text)
+  if (!Number.isFinite(n)) return `${label} must be a number.`
+  if (n < min) return `${label} cannot be below ${min}.`
+  if (max !== null && n > max) return `${label} cannot exceed ${max}.`
+  return ''
+}
+
+const errors = computed(() => {
+  const general: FieldErrors = {}
+  const fees: FieldErrors = {}
+  const trials: FieldErrors = {}
+  const email: FieldErrors = {}
+
+  const name = settings.general.platformName.trim()
+  if (!name) general.platformName = 'Platform name is required.'
+  else if (name.length > 120) general.platformName = 'Keep the name under 120 characters.'
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(settings.general.supportEmail.trim())) {
+    general.supportEmail = 'Enter a valid email address.'
+  }
+
+  const pct = numericError(settings.fees.percent, 0, 100, 'Percentage')
+  if (pct) fees.percent = pct
+  const flat = numericError(settings.fees.flat, 0, null, 'Flat fee')
+  if (flat) fees.flat = flat
+
+  const t = settings.trial
+  const duration = Number(t.duration_value)
+  if (!Number.isInteger(duration) || duration < 1 || duration > 3650) {
+    trials.duration_value = 'Use a whole number between 1 and 3650.'
+  }
+  if (parseDays(t.notify_days_before).invalid) {
+    trials.notify_days_before = 'Use whole numbers separated by commas, e.g. 14, 7, 3.'
+  }
+  if (t.enabled && t.eligible_plan_slugs.length === 0) {
+    trials.eligible_plan_slugs = 'Select at least one eligible package.'
+  }
+  if (t.expire_policy === 'downgrade_to_default' && !t.fallback_plan_slug.trim()) {
+    trials.fallback_plan_slug = 'Choose the package to move organisers to.'
+  }
+
+  for (const tpl of emailTemplates.value) {
+    if (!tpl.subject.trim()) email[tpl.id] = 'Subject is required.'
+    else if (tpl.subject.length > 300) email[tpl.id] = 'Subject must be 300 characters or fewer.'
+    else if (tpl.body.length > 20000) email[tpl.id] = 'Body must be 20,000 characters or fewer.'
+  }
+
+  return { general, fees, trials, email }
+})
+
+const sectionErrorCount = computed<Record<FormSection, number>>(() => ({
+  general: Object.keys(errors.value.general).length,
+  fees: Object.keys(errors.value.fees).length,
+  trials: Object.keys(errors.value.trials).length,
+  email: Object.keys(errors.value.email).length
+}))
+
+const totalErrors = computed(() => Object.values(sectionErrorCount.value).reduce((a, b) => a + b, 0))
+
+/* ----- remote state --------------------------------------------------- */
 
 function applyRemote() {
   const s = adminStore.settings
@@ -79,7 +207,7 @@ function applyRemote() {
     settings.trial.auto_activate = trial.auto_activate
     settings.trial.duration_unit = trial.duration_unit
     settings.trial.duration_value = trial.duration_value
-    settings.trial.eligible_plan_slugs = (trial.eligible_plan_slugs || []).join(', ')
+    settings.trial.eligible_plan_slugs = [...(trial.eligible_plan_slugs || [])]
     settings.trial.one_trial_per_organizer = trial.one_trial_per_organizer
     settings.trial.one_trial_per_organization = trial.one_trial_per_organization
     settings.trial.notify_days_before = (trial.notify_days_before || []).join(', ')
@@ -87,17 +215,63 @@ function applyRemote() {
     settings.trial.fallback_plan_slug = trial.fallback_plan_slug
   }
   emailTemplates.value = s.email_templates.map(t => ({ ...t }))
+  savedTemplates.value = s.email_templates.map(t => ({ ...t }))
   lastEditAt.value = s.updated_at ? new Date(s.updated_at) : null
   lastEditBy.value = s.updated_by_name || ''
+  baseline.value = { ...currentSnapshot.value }
 }
 
-onMounted(async () => {
-  await Promise.all([adminStore.fetchSettings(), categoryStore.fetchCategories()])
-  applyRemote()
+async function load() {
+  initialLoading.value = true
+  loadFailed.value = false
+  await Promise.all([
+    adminStore.fetchSettings(),
+    categoryStore.fetchCategories(),
+    subscriptionStore.fetchAdminCatalog().catch(() => null)
+  ])
+  if (adminStore.settings) applyRemote()
+  else loadFailed.value = true
+  initialLoading.value = false
+}
+
+onMounted(() => {
+  void load()
+  window.addEventListener('beforeunload', onBeforeUnload)
+  window.addEventListener('keydown', onKeydown)
 })
 
-function selectSection(section: typeof activeSection.value) {
+onBeforeUnmount(() => {
+  window.removeEventListener('beforeunload', onBeforeUnload)
+  window.removeEventListener('keydown', onKeydown)
+})
+
+function onBeforeUnload(e: BeforeUnloadEvent) {
+  if (!hasChanges.value) return
+  e.preventDefault()
+  e.returnValue = ''
+}
+
+function onKeydown(e: KeyboardEvent) {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+    e.preventDefault()
+    void saveSettings()
+  }
+}
+
+onBeforeRouteLeave(async () => {
+  if (!hasChanges.value) return true
+  return await confirm({
+    title: 'Leave without saving?',
+    message: 'You have unsaved changes in system settings. They will be lost if you leave this page.',
+    confirmText: 'Leave page',
+    cancelText: 'Stay',
+    variant: 'warning'
+  })
+})
+
+function selectSection(section: SectionId) {
   activeSection.value = section
+  void router.replace({ query: { ...route.query, section } })
 }
 
 function lastEditedLabel(): string {
@@ -107,17 +281,46 @@ function lastEditedLabel(): string {
 }
 
 async function discardChanges() {
+  if (!hasChanges.value) return
+  const ok = await confirm({
+    title: 'Discard changes?',
+    message: 'All unsaved edits will be replaced with the last saved configuration.',
+    confirmText: 'Discard',
+    variant: 'warning'
+  })
+  if (!ok) return
   await adminStore.fetchSettings()
   applyRemote()
-  await categoryStore.fetchCategories()
   notifications.info({ title: 'Changes discarded', description: 'Restored last saved configuration.' })
 }
 
 async function saveSettings() {
+  if (!hasChanges.value || adminStore.settingsSaving || initialLoading.value) return
+
+  const firstBad = (Object.keys(sectionErrorCount.value) as FormSection[]).find(k => sectionErrorCount.value[k] > 0)
+  if (firstBad) {
+    selectSection(firstBad)
+    notifications.error({
+      title: 'Fix the highlighted fields',
+      description: `${totalErrors.value} issue${totalErrors.value === 1 ? '' : 's'} must be resolved before saving.`
+    })
+    return
+  }
+
+  if (settings.general.maintenanceMode && !adminStore.settings?.maintenance_mode) {
+    const ok = await confirm({
+      title: 'Enable maintenance mode?',
+      message: 'The platform will be reported as under maintenance to clients. You can switch it off again at any time.',
+      confirmText: 'Enable and save',
+      variant: 'warning'
+    })
+    if (!ok) return
+  }
+
   try {
     await adminStore.saveSettings({
-      platform_name: settings.general.platformName,
-      support_email: settings.general.supportEmail,
+      platform_name: settings.general.platformName.trim(),
+      support_email: settings.general.supportEmail.trim(),
       maintenance_mode: settings.general.maintenanceMode,
       fee_mode: settings.fees.mode,
       fee_percent: Number(settings.fees.percent) || 0,
@@ -135,10 +338,10 @@ async function saveSettings() {
           auto_activate: settings.trial.auto_activate,
           duration_unit: settings.trial.duration_unit,
           duration_value: Number(settings.trial.duration_value) || 90,
-          eligible_plan_slugs: settings.trial.eligible_plan_slugs.split(',').map(s => s.trim()).filter(Boolean),
+          eligible_plan_slugs: settings.trial.eligible_plan_slugs,
           one_trial_per_organizer: settings.trial.one_trial_per_organizer,
           one_trial_per_organization: settings.trial.one_trial_per_organization,
-          notify_days_before: settings.trial.notify_days_before.split(',').map(s => Number(s.trim())).filter(n => n > 0),
+          notify_days_before: parseDays(settings.trial.notify_days_before).days,
           expire_policy: settings.trial.expire_policy,
           fallback_plan_slug: settings.trial.fallback_plan_slug || 'starter'
         }
@@ -151,6 +354,74 @@ async function saveSettings() {
     /* toast from api */
   }
 }
+
+/* ----- fees ----------------------------------------------------------- */
+
+const sampleTicketPrice = ref('100')
+
+const feePreview = computed(() => {
+  const price = Number(sampleTicketPrice.value)
+  if (!Number.isFinite(price) || price < 0) return null
+  const pct = Number(settings.fees.percent)
+  const flat = Number(settings.fees.flat)
+  const fee = settings.fees.mode === 'percent'
+    ? (Number.isFinite(pct) ? (price * pct) / 100 : NaN)
+    : flat
+  if (!Number.isFinite(fee)) return null
+  const rounded = Math.round(fee * 100) / 100
+  return { fee: rounded, net: Math.max(0, Math.round((price - rounded) * 100) / 100), price }
+})
+
+function money(n: number): string {
+  return `$${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+}
+
+/* ----- trials --------------------------------------------------------- */
+
+const catalogPlans = computed(() => subscriptionStore.catalog?.plans ?? [])
+
+const planChoices = computed(() => {
+  const known = catalogPlans.value.map(p => ({ slug: p.slug, name: p.name }))
+  const extra = settings.trial.eligible_plan_slugs
+    .filter(slug => !known.some(k => k.slug === slug))
+    .map(slug => ({ slug, name: slug }))
+  return [...known, ...extra]
+})
+
+const fallbackPlanOptions = computed(() => {
+  const opts = catalogPlans.value.map(p => ({ label: p.name, value: p.slug }))
+  const current = settings.trial.fallback_plan_slug
+  if (current && !opts.some(o => o.value === current)) opts.push({ label: current, value: current })
+  return opts
+})
+
+const eligibleText = computed({
+  get: () => settings.trial.eligible_plan_slugs.join(', '),
+  set: (v: string) => {
+    settings.trial.eligible_plan_slugs = v.split(',').map(s => s.trim()).filter(Boolean)
+  }
+})
+
+function togglePlan(slug: string) {
+  const list = settings.trial.eligible_plan_slugs
+  settings.trial.eligible_plan_slugs = list.includes(slug) ? list.filter(s => s !== slug) : [...list, slug]
+}
+
+const trialSummary = computed(() => {
+  const t = settings.trial
+  if (!t.enabled) return 'Free trials are switched off. Organisers must pick a paid package.'
+  const unit = t.duration_unit === 'months' ? 'month' : 'day'
+  const n = Number(t.duration_value) || 0
+  const length = `${n} ${unit}${n === 1 ? '' : 's'}`
+  const days = parseDays(t.notify_days_before).days
+  const reminders = days.length ? ` Reminders go out ${days.join(', ')} days before expiry.` : ' No expiry reminders.'
+  const end = t.expire_policy === 'expire'
+    ? 'access expires'
+    : `organisers move to “${t.fallback_plan_slug || 'the fallback package'}”`
+  return `${t.auto_activate ? 'New organisers start' : 'Organisers can start'} a ${length} trial; when it ends, ${end}.${reminders}`
+})
+
+/* ----- categories (saved instantly) ----------------------------------- */
 
 const newCategoryName = ref('')
 
@@ -191,13 +462,9 @@ async function removeCategory(id: string) {
   notifications.success({ title: 'Category removed' })
 }
 
-const navItems: { id: typeof activeSection.value; label: string }[] = [
-  { id: 'general', label: 'General Settings' },
-  { id: 'fees', label: 'Fee Structure' },
-  { id: 'trials', label: 'Free trials' },
-  { id: 'categories', label: 'Event Categories' },
-  { id: 'email', label: 'Email Templates' }
-]
+/* ----- navigation ----------------------------------------------------- */
+
+const navItems = SECTION_IDS.map(id => ({ id, label: SECTION_LABELS[id], icon: SECTION_ICONS[id] }))
 
 const filteredNav = computed(() => {
   const q = adminHeaderSearch.value.trim().toLowerCase()
@@ -207,13 +474,19 @@ const filteredNav = computed(() => {
 
 watch(filteredNav, (items) => {
   if (items.length && !items.some(i => i.id === activeSection.value)) {
-    activeSection.value = items[0]!.id
+    selectSection(items[0]!.id)
   }
 })
+
+function isFormSection(id: SectionId): id is FormSection {
+  return id !== 'categories'
+}
+
+const dirtySummary = computed(() => dirtySections.value.map(k => SECTION_LABELS[k]).join(', '))
 </script>
 
 <template>
-  <div class="pb-20">
+  <div class="pb-24">
     <div class="mb-4">
       <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
         System settings
@@ -223,7 +496,66 @@ watch(filteredNav, (items) => {
       </p>
     </div>
 
-    <div class="lg:grid lg:grid-cols-[minmax(200px,240px)_1fr] lg:gap-6">
+    <div
+      v-if="settings.general.maintenanceMode"
+      class="mb-4 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200"
+      role="status"
+    >
+      <AppLucideIcon name="i-lucide-alert-triangle" class="mt-0.5 h-4 w-4" />
+      <span>
+        Maintenance mode is {{ adminStore.settings?.maintenance_mode ? 'active' : 'set to turn on once you save' }}.
+      </span>
+    </div>
+
+    <div
+      v-if="initialLoading"
+      class="lg:grid lg:grid-cols-[minmax(200px,240px)_1fr] lg:gap-6"
+      aria-busy="true"
+      aria-label="Loading settings"
+    >
+      <div class="mb-4 flex gap-2 lg:mb-0 lg:flex-col">
+        <div
+          v-for="n in 5"
+          :key="n"
+          class="h-10 flex-1 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800 lg:flex-none"
+        />
+      </div>
+      <div :class="[cardClass, 'space-y-4']">
+        <div class="h-6 w-48 animate-pulse rounded bg-slate-100 dark:bg-slate-800" />
+        <div class="h-4 w-72 animate-pulse rounded bg-slate-100 dark:bg-slate-800" />
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div class="h-12 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800" />
+          <div class="h-12 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800" />
+        </div>
+        <div class="h-20 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-800" />
+      </div>
+    </div>
+
+    <div
+      v-else-if="loadFailed"
+      :class="[cardClass, 'flex flex-col items-center gap-3 py-12 text-center']"
+      role="alert"
+    >
+      <AppLucideIcon name="i-lucide-alert-triangle" class="h-8 w-8 text-amber-500" />
+      <p class="text-base font-bold text-slate-900 dark:text-white">
+        Settings could not be loaded
+      </p>
+      <p class="max-w-md text-sm font-medium text-slate-500">
+        Saving is disabled so nothing is overwritten with defaults. Check your connection and try again.
+      </p>
+      <button
+        type="button"
+        class="rounded-xl bg-primary-500 px-5 py-2.5 text-sm font-bold text-white hover:bg-primary-600"
+        @click="load"
+      >
+        Try again
+      </button>
+    </div>
+
+    <div
+      v-else
+      class="lg:grid lg:grid-cols-[minmax(200px,240px)_1fr] lg:gap-6"
+    >
       <aside class="mb-4 lg:mb-0">
         <nav
           class="flex flex-row gap-2 overflow-x-auto pb-2 lg:sticky lg:top-16 lg:flex-col lg:space-y-1 lg:overflow-visible lg:pb-0"
@@ -238,24 +570,44 @@ watch(filteredNav, (items) => {
             :aria-selected="activeSection === item.id"
             :aria-controls="`settings-${item.id}`"
             :class="[
-              'whitespace-nowrap rounded-xl px-4 py-2.5 text-left text-sm font-bold transition-colors',
+              'flex items-center gap-2.5 whitespace-nowrap rounded-xl px-4 py-2.5 text-left text-sm font-bold transition-colors',
               activeSection === item.id
                 ? 'bg-primary-50 text-primary-700 dark:bg-primary-950/40 dark:text-primary-300'
                 : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
             ]"
             @click="selectSection(item.id)"
           >
-            {{ item.label }}
+            <AppLucideIcon :name="item.icon" class="h-4 w-4" />
+            <span class="flex-1">{{ item.label }}</span>
+            <template v-if="isFormSection(item.id)">
+              <span
+                v-if="sectionErrorCount[item.id] > 0"
+                class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white"
+                :title="`${sectionErrorCount[item.id]} issue(s)`"
+              >{{ sectionErrorCount[item.id] }}</span>
+              <span
+                v-else-if="dirty[item.id]"
+                class="h-2 w-2 rounded-full bg-amber-500"
+                title="Unsaved changes"
+              />
+            </template>
           </button>
+          <p
+            v-if="!filteredNav.length"
+            class="px-4 py-2 text-sm font-medium text-slate-500"
+          >
+            No sections match your search.
+          </p>
         </nav>
       </aside>
 
       <div>
+        <!-- General -->
         <section
           v-show="activeSection === 'general'"
           id="settings-general"
           role="tabpanel"
-          class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5"
+          :class="cardClass"
         >
           <h2 class="text-lg font-bold text-slate-900 dark:text-white">
             General settings
@@ -267,55 +619,68 @@ watch(filteredNav, (items) => {
             <div>
               <label
                 for="platform-name"
-                class="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400"
+                :class="labelClass"
               >Platform name</label>
               <input
                 id="platform-name"
                 v-model="settings.general.platformName"
                 type="text"
-                class="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-3 text-sm font-semibold text-slate-900 outline-none ring-primary-500/30 focus:border-primary-500 focus:ring-2 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                maxlength="120"
+                :class="[inputClass, errors.general.platformName ? 'border-red-400' : '']"
                 :placeholder="brand"
+                :aria-invalid="!!errors.general.platformName"
               >
+              <p
+                v-if="errors.general.platformName"
+                class="mt-1 text-xs font-semibold text-red-600"
+                role="alert"
+              >
+                {{ errors.general.platformName }}
+              </p>
             </div>
             <div>
               <label
                 for="support-email"
-                class="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400"
+                :class="labelClass"
               >Support email</label>
               <input
                 id="support-email"
                 v-model="settings.general.supportEmail"
                 type="email"
-                class="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-3 text-sm font-semibold text-slate-900 outline-none ring-primary-500/30 focus:border-primary-500 focus:ring-2 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                autocomplete="off"
+                :class="[inputClass, errors.general.supportEmail ? 'border-red-400' : '']"
+                :aria-invalid="!!errors.general.supportEmail"
               >
+              <p
+                v-if="errors.general.supportEmail"
+                class="mt-1 text-xs font-semibold text-red-600"
+                role="alert"
+              >
+                {{ errors.general.supportEmail }}
+              </p>
+              <p
+                v-else
+                class="mt-1 text-xs font-medium text-slate-400"
+              >
+                Shown to users who need help.
+              </p>
             </div>
           </div>
-          <div class="mt-6 flex flex-col gap-3 rounded-2xl border border-slate-100 bg-slate-50/50 p-4 dark:border-slate-800 dark:bg-slate-800/30 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p class="font-bold text-slate-900 dark:text-white">
-                Maintenance mode
-              </p>
-              <p class="mt-0.5 text-sm font-medium text-slate-500 dark:text-slate-400">
-                Recorded for operations. Pair with a frontend gate when you take the public site offline.
-              </p>
-            </div>
-            <label class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer">
-              <input
-                v-model="settings.general.maintenanceMode"
-                type="checkbox"
-                class="peer sr-only"
-              >
-              <span class="absolute inset-0 rounded-full bg-slate-300 transition peer-checked:bg-primary-500 peer-focus-visible:ring-2 peer-focus-visible:ring-primary-400 dark:bg-slate-600" />
-              <span class="pointer-events-none absolute left-0.5 top-0.5 z-10 h-6 w-6 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5" />
-            </label>
+          <div class="mt-6">
+            <AdminSettingToggle
+              v-model="settings.general.maintenanceMode"
+              label="Maintenance mode"
+              description="Reported to clients through the public status endpoint. Pair with a frontend gate when you take the public site offline."
+            />
           </div>
         </section>
 
+        <!-- Fees -->
         <section
           v-show="activeSection === 'fees'"
           id="settings-fees"
           role="tabpanel"
-          class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5"
+          :class="cardClass"
         >
           <h2 class="text-lg font-bold text-slate-900 dark:text-white">
             Fee structure
@@ -323,65 +688,137 @@ watch(filteredNav, (items) => {
           <p class="mt-1 text-sm font-medium text-slate-500 dark:text-slate-400">
             Used as the operational default for platform fees on ticket sales.
           </p>
-          <div class="mt-4 grid gap-4 sm:grid-cols-2">
-            <button
-              type="button"
+          <div
+            class="mt-4 grid gap-4 sm:grid-cols-2"
+            role="radiogroup"
+            aria-label="Fee mode"
+          >
+            <label
               :class="[
-                'rounded-2xl border-2 p-4 text-left transition',
+                'block cursor-pointer rounded-2xl border-2 p-4 text-left transition focus-within:ring-2 focus-within:ring-primary-400',
                 settings.fees.mode === 'percent'
                   ? 'border-primary-500 bg-primary-50/50 shadow-md dark:border-primary-500 dark:bg-primary-950/20'
                   : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900'
               ]"
-              @click="settings.fees.mode = 'percent'"
             >
+              <input
+                v-model="settings.fees.mode"
+                type="radio"
+                name="fee-mode"
+                value="percent"
+                class="sr-only"
+              >
               <span class="text-sm font-bold text-slate-900 dark:text-white">Percentage fee</span>
-              <p class="mt-2 text-xs font-medium text-slate-500">
+              <span class="mt-2 block text-xs font-medium text-slate-500">
                 Deduct a variable portion of each sale.
-              </p>
-              <div class="mt-4 flex items-center gap-2">
+              </span>
+              <span class="mt-4 flex items-center gap-2">
                 <input
                   v-model="settings.fees.percent"
                   type="text"
                   inputmode="decimal"
-                  class="w-24 rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold dark:border-slate-700 dark:bg-slate-800"
-                  @click.stop
+                  aria-label="Fee percentage"
+                  :class="['w-24 rounded-xl border bg-white px-3 py-2 text-sm font-bold dark:bg-slate-800', errors.fees.percent ? 'border-red-400' : 'border-slate-200 dark:border-slate-700']"
+                  @focus="settings.fees.mode = 'percent'"
                 >
                 <span class="text-sm font-bold text-slate-600">%</span>
-              </div>
-            </button>
-            <button
-              type="button"
+              </span>
+              <span
+                v-if="errors.fees.percent"
+                class="mt-1 block text-xs font-semibold text-red-600"
+                role="alert"
+              >{{ errors.fees.percent }}</span>
+            </label>
+            <label
               :class="[
-                'rounded-2xl border-2 p-4 text-left transition',
+                'block cursor-pointer rounded-2xl border-2 p-4 text-left transition focus-within:ring-2 focus-within:ring-primary-400',
                 settings.fees.mode === 'flat'
                   ? 'border-primary-500 bg-primary-50/50 shadow-md dark:border-primary-500 dark:bg-primary-950/20'
                   : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900'
               ]"
-              @click="settings.fees.mode = 'flat'"
             >
+              <input
+                v-model="settings.fees.mode"
+                type="radio"
+                name="fee-mode"
+                value="flat"
+                class="sr-only"
+              >
               <span class="text-sm font-bold text-slate-900 dark:text-white">Flat fee</span>
-              <p class="mt-2 text-xs font-medium text-slate-500">
+              <span class="mt-2 block text-xs font-medium text-slate-500">
                 Fixed amount per transaction.
-              </p>
-              <div class="mt-4 flex items-center gap-2">
+              </span>
+              <span class="mt-4 flex items-center gap-2">
                 <span class="text-sm font-bold text-slate-600">$</span>
                 <input
                   v-model="settings.fees.flat"
                   type="text"
                   inputmode="decimal"
-                  class="w-24 rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold dark:border-slate-700 dark:bg-slate-800"
-                  @click.stop
+                  aria-label="Flat fee amount"
+                  :class="['w-24 rounded-xl border bg-white px-3 py-2 text-sm font-bold dark:bg-slate-800', errors.fees.flat ? 'border-red-400' : 'border-slate-200 dark:border-slate-700']"
+                  @focus="settings.fees.mode = 'flat'"
+                >
+              </span>
+              <span
+                v-if="errors.fees.flat"
+                class="mt-1 block text-xs font-semibold text-red-600"
+                role="alert"
+              >{{ errors.fees.flat }}</span>
+            </label>
+          </div>
+
+          <div class="mt-5 rounded-2xl border border-slate-100 bg-slate-50/50 p-4 dark:border-slate-800 dark:bg-slate-800/30">
+            <p :class="labelClass">
+              Fee preview
+            </p>
+            <div class="mt-3 flex flex-wrap items-end gap-x-6 gap-y-3">
+              <div>
+                <label
+                  for="sample-price"
+                  class="text-xs font-semibold text-slate-500"
+                >Sample ticket price ($)</label>
+                <input
+                  id="sample-price"
+                  v-model="sampleTicketPrice"
+                  type="text"
+                  inputmode="decimal"
+                  :class="[smallInputClass, 'w-32']"
                 >
               </div>
-            </button>
+              <template v-if="feePreview">
+                <div>
+                  <p class="text-xs font-semibold text-slate-500">
+                    Platform fee
+                  </p>
+                  <p class="mt-1 text-lg font-bold text-slate-900 dark:text-white">
+                    {{ money(feePreview.fee) }}
+                  </p>
+                </div>
+                <div>
+                  <p class="text-xs font-semibold text-slate-500">
+                    Organiser receives
+                  </p>
+                  <p class="mt-1 text-lg font-bold text-emerald-700 dark:text-emerald-400">
+                    {{ money(feePreview.net) }}
+                  </p>
+                </div>
+              </template>
+              <p
+                v-else
+                class="text-xs font-semibold text-slate-400"
+              >
+                Enter a valid price and fee to see the result.
+              </p>
+            </div>
           </div>
         </section>
 
+        <!-- Trials -->
         <section
           v-show="activeSection === 'trials'"
           id="settings-trials"
           role="tabpanel"
-          class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5"
+          :class="cardClass"
         >
           <h2 class="text-lg font-bold text-slate-900 dark:text-white">
             Free trials
@@ -389,75 +826,185 @@ watch(filteredNav, (items) => {
           <p class="mt-1 text-sm font-medium text-slate-500 dark:text-slate-400">
             Default is a 90-day trial. Duration, eligibility, and reminders stay configurable.
           </p>
-          <div class="mt-4 grid gap-4 sm:grid-cols-2">
-            <label class="flex items-center gap-2 text-sm font-semibold">
-              <input v-model="settings.trial.enabled" type="checkbox">
-              Enable free trials
-            </label>
-            <label class="flex items-center gap-2 text-sm font-semibold">
-              <input v-model="settings.trial.auto_activate" type="checkbox">
-              Activate on organiser registration
-            </label>
-            <label class="text-sm">
-              Duration
+
+          <p
+            class="mt-4 rounded-xl border border-primary-100 bg-primary-50/50 px-4 py-3 text-sm font-semibold text-primary-900 dark:border-primary-900/50 dark:bg-primary-950/20 dark:text-primary-200"
+            role="status"
+          >
+            {{ trialSummary }}
+          </p>
+
+          <div class="mt-4 grid gap-3 sm:grid-cols-2">
+            <AdminSettingToggle
+              v-model="settings.trial.enabled"
+              label="Enable free trials"
+              description="Turn off to stop granting new trials."
+            />
+            <AdminSettingToggle
+              v-model="settings.trial.auto_activate"
+              :disabled="!settings.trial.enabled"
+              label="Activate on registration"
+              description="Start a trial as soon as an organiser registers."
+            />
+          </div>
+
+          <fieldset
+            :disabled="!settings.trial.enabled"
+            :class="['mt-5 grid gap-4 sm:grid-cols-2', settings.trial.enabled ? '' : 'opacity-60']"
+          >
+            <div>
+              <label
+                for="trial-duration"
+                :class="labelClass"
+              >Duration</label>
               <input
+                id="trial-duration"
                 v-model.number="settings.trial.duration_value"
-                class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"
+                :class="[smallInputClass, errors.trials.duration_value ? 'border-red-400' : '']"
                 type="number"
                 min="1"
+                max="3650"
               >
-            </label>
+              <p
+                v-if="errors.trials.duration_value"
+                class="mt-1 text-xs font-semibold text-red-600"
+                role="alert"
+              >
+                {{ errors.trials.duration_value }}
+              </p>
+            </div>
             <AppSingleSelect
               v-model="settings.trial.duration_unit"
               label="Unit"
               :options="trialUnitOptions"
               :show-selected-chip="false"
             />
-            <label class="sm:col-span-2 text-sm">
-              Eligible packages (slugs, comma separated)
-              <input
-                v-model="settings.trial.eligible_plan_slugs"
-                class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"
-                placeholder="starter"
+
+            <div class="sm:col-span-2">
+              <p :class="labelClass">
+                Eligible packages
+              </p>
+              <div
+                v-if="planChoices.length"
+                class="mt-2 flex flex-wrap gap-2"
+                role="group"
+                aria-label="Eligible packages"
               >
-            </label>
-            <label class="sm:col-span-2 text-sm">
-              Reminder days before expiry
+                <button
+                  v-for="plan in planChoices"
+                  :key="plan.slug"
+                  type="button"
+                  :aria-pressed="settings.trial.eligible_plan_slugs.includes(plan.slug)"
+                  :class="[
+                    'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-bold transition',
+                    settings.trial.eligible_plan_slugs.includes(plan.slug)
+                      ? 'border-primary-500 bg-primary-50 text-primary-700 dark:bg-primary-950/30 dark:text-primary-300'
+                      : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                  ]"
+                  @click="togglePlan(plan.slug)"
+                >
+                  <AppLucideIcon
+                    v-if="settings.trial.eligible_plan_slugs.includes(plan.slug)"
+                    name="i-lucide-check"
+                    class="h-3 w-3"
+                  />
+                  {{ plan.name }}
+                </button>
+              </div>
               <input
+                v-else
+                v-model.lazy="eligibleText"
+                :class="smallInputClass"
+                placeholder="starter, pro"
+                aria-label="Eligible package slugs, comma separated"
+              >
+              <p
+                v-if="errors.trials.eligible_plan_slugs"
+                class="mt-1 text-xs font-semibold text-red-600"
+                role="alert"
+              >
+                {{ errors.trials.eligible_plan_slugs }}
+              </p>
+              <p
+                v-else
+                class="mt-1 text-xs font-medium text-slate-400"
+              >
+                {{ planChoices.length ? 'Choose which packages organisers can trial.' : 'Package list unavailable. Enter slugs separated by commas.' }}
+              </p>
+            </div>
+
+            <div class="sm:col-span-2">
+              <label
+                for="trial-reminders"
+                :class="labelClass"
+              >Reminder days before expiry</label>
+              <input
+                id="trial-reminders"
                 v-model="settings.trial.notify_days_before"
-                class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"
+                :class="[smallInputClass, errors.trials.notify_days_before ? 'border-red-400' : '']"
                 placeholder="14, 7, 3"
               >
-            </label>
-            <label class="flex items-center gap-2 text-sm font-semibold">
-              <input v-model="settings.trial.one_trial_per_organizer" type="checkbox">
-              One trial per organiser
-            </label>
-            <label class="flex items-center gap-2 text-sm font-semibold">
-              <input v-model="settings.trial.one_trial_per_organization" type="checkbox">
-              One trial per organisation
-            </label>
+              <p
+                v-if="errors.trials.notify_days_before"
+                class="mt-1 text-xs font-semibold text-red-600"
+                role="alert"
+              >
+                {{ errors.trials.notify_days_before }}
+              </p>
+            </div>
+
+            <AdminSettingToggle
+              v-model="settings.trial.one_trial_per_organizer"
+              label="One trial per organiser"
+            />
+            <AdminSettingToggle
+              v-model="settings.trial.one_trial_per_organization"
+              label="One trial per organisation"
+            />
+
             <AppSingleSelect
               v-model="settings.trial.expire_policy"
               label="When the trial ends"
               :options="trialExpireOptions"
               :show-selected-chip="false"
             />
-            <label class="text-sm">
-              Fallback package slug
-              <input
+            <div v-if="settings.trial.expire_policy === 'downgrade_to_default'">
+              <AppSingleSelect
+                v-if="fallbackPlanOptions.length"
                 v-model="settings.trial.fallback_plan_slug"
-                class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"
-              >
-            </label>
-          </div>
+                label="Fallback package"
+                :options="fallbackPlanOptions"
+                :show-selected-chip="false"
+                :error="errors.trials.fallback_plan_slug"
+              />
+              <template v-else>
+                <label
+                  for="trial-fallback"
+                  :class="labelClass"
+                >Fallback package slug</label>
+                <input
+                  id="trial-fallback"
+                  v-model="settings.trial.fallback_plan_slug"
+                  :class="[smallInputClass, errors.trials.fallback_plan_slug ? 'border-red-400' : '']"
+                >
+                <p
+                  v-if="errors.trials.fallback_plan_slug"
+                  class="mt-1 text-xs font-semibold text-red-600"
+                  role="alert"
+                >
+                  {{ errors.trials.fallback_plan_slug }}
+                </p>
+              </template>
+            </div>
+          </fieldset>
         </section>
 
+        <!-- Categories -->
         <section
           v-show="activeSection === 'categories'"
           id="settings-categories"
           role="tabpanel"
-          class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5"
+          :class="cardClass"
         >
           <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
@@ -466,6 +1013,7 @@ watch(filteredNav, (items) => {
               </h2>
               <p class="mt-1 text-sm font-medium text-slate-500 dark:text-slate-400">
                 Categories, session types, locations, and other catalogs live in Master Data.
+                Changes here apply immediately and do not need “Save changes”.
               </p>
               <NuxtLink
                 to="/admin/master-data?catalog=category"
@@ -480,6 +1028,7 @@ watch(filteredNav, (items) => {
                 v-model="newCategoryName"
                 type="text"
                 placeholder="Name"
+                aria-label="New category name"
                 class="rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold dark:border-slate-700 dark:bg-slate-800"
                 @keydown.enter.prevent="addCategory"
               >
@@ -525,6 +1074,7 @@ watch(filteredNav, (items) => {
                     <input
                       v-model="c.name"
                       type="text"
+                      :aria-label="`Name of ${c.name}`"
                       class="w-full min-w-[8rem] rounded-lg border border-transparent bg-transparent py-1 text-sm font-bold text-slate-900 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:text-white"
                       @blur="persistCategory(c)"
                     >
@@ -533,6 +1083,7 @@ watch(filteredNav, (items) => {
                     <input
                       v-model="c.slug"
                       type="text"
+                      :aria-label="`Slug of ${c.name}`"
                       class="w-full rounded-lg border border-slate-200 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-800"
                       @blur="persistCategory(c)"
                     >
@@ -564,60 +1115,18 @@ watch(filteredNav, (items) => {
           </div>
         </section>
 
+        <!-- Email templates -->
         <section
           v-show="activeSection === 'email'"
           id="settings-email"
           role="tabpanel"
-          class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5"
+          :class="cardClass"
         >
-          <h2 class="text-lg font-bold text-slate-900 dark:text-white">
-            Email templates
-          </h2>
-          <p class="mt-1 text-sm font-medium text-slate-500 dark:text-slate-400">
-            Copy used in transactional messages. Save settings to persist edits.
-          </p>
-          <ul class="mt-6 divide-y divide-slate-100 dark:divide-slate-800">
-            <li
-              v-for="tpl in emailTemplates"
-              :key="tpl.id"
-              class="py-5 first:pt-0"
-            >
-              <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                <div>
-                  <p class="font-bold text-slate-900 dark:text-white">
-                    {{ tpl.title }}
-                  </p>
-                  <p class="mt-0.5 text-sm font-medium text-slate-500">
-                    {{ tpl.description }}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  class="shrink-0 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-                  @click="editingTemplateId = editingTemplateId === tpl.id ? null : tpl.id"
-                >
-                  {{ editingTemplateId === tpl.id ? 'Close' : 'Customize' }}
-                </button>
-              </div>
-              <div
-                v-if="editingTemplateId === tpl.id"
-                class="mt-4 grid gap-3"
-              >
-                <input
-                  v-model="tpl.subject"
-                  type="text"
-                  class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold dark:border-slate-700 dark:bg-slate-800"
-                  placeholder="Subject"
-                >
-                <textarea
-                  v-model="tpl.body"
-                  rows="4"
-                  class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
-                  placeholder="Body"
-                />
-              </div>
-            </li>
-          </ul>
+          <AdminEmailTemplatesPanel
+            v-model="emailTemplates"
+            :saved="savedTemplates"
+            :errors="errors.email"
+          />
         </section>
       </div>
     </div>
@@ -627,23 +1136,39 @@ watch(filteredNav, (items) => {
       :class="fixedLeftClass"
     >
       <div class="mx-auto flex max-w-6xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between lg:max-w-none lg:px-5">
-        <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">
-          Last edited {{ lastEditedLabel() }}
+        <p
+          class="min-w-0 truncate text-xs font-semibold"
+          :class="hasChanges ? 'text-amber-700 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400'"
+          role="status"
+        >
+          <template v-if="hasChanges">
+            Unsaved changes in {{ dirtySummary }}
+          </template>
+          <template v-else>
+            All changes saved · Last edited {{ lastEditedLabel() }}
+          </template>
         </p>
         <div class="flex flex-wrap items-center gap-3">
           <button
             type="button"
-            class="text-sm font-bold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+            class="text-sm font-bold text-slate-600 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-400 dark:hover:text-white"
+            :disabled="!hasChanges || adminStore.settingsSaving"
             @click="discardChanges"
           >
             Discard changes
           </button>
           <button
             type="button"
-            class="rounded-xl bg-primary-500 px-6 py-2.5 text-sm font-bold text-white shadow-md shadow-primary-500/25 transition hover:bg-primary-600 disabled:opacity-50"
-            :disabled="adminStore.settingsSaving"
+            class="inline-flex items-center gap-2 rounded-xl bg-primary-500 px-6 py-2.5 text-sm font-bold text-white shadow-md shadow-primary-500/25 transition hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-50"
+            :disabled="!hasChanges || adminStore.settingsSaving || initialLoading || loadFailed"
+            :title="'Save changes (Ctrl/⌘ + S)'"
             @click="saveSettings"
           >
+            <AppLucideIcon
+              v-if="adminStore.settingsSaving"
+              name="i-lucide-loader-2"
+              class="h-4 w-4 animate-spin"
+            />
             {{ adminStore.settingsSaving ? 'Saving…' : 'Save changes' }}
           </button>
         </div>
@@ -655,6 +1180,7 @@ watch(filteredNav, (items) => {
       :title="options?.title || ''"
       :message="options?.message || ''"
       :confirm-text="options?.confirmText"
+      :cancel-text="options?.cancelText"
       :variant="options?.variant"
       @update:open="handleCancel"
       @confirm="handleConfirm"

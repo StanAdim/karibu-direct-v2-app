@@ -76,7 +76,6 @@ const canSubmit = computed(() => {
             v-model="action"
             type="radio"
             value="APPROVE"
-            class="text-primary-600"
           >
           <span class="text-sm font-medium text-slate-900 dark:text-white">Approve</span>
         </label>
@@ -85,7 +84,6 @@ const canSubmit = computed(() => {
             v-model="action"
             type="radio"
             value="REQUEST_CHANGES"
-            class="text-primary-600"
           >
           <span class="text-sm font-medium text-slate-900 dark:text-white">Request changes</span>
         </label>
@@ -94,7 +92,6 @@ const canSubmit = computed(() => {
             v-model="action"
             type="radio"
             value="REJECT"
-            class="text-primary-600"
           >
           <span class="text-sm font-medium text-slate-900 dark:text-white">Reject</span>
         </label>

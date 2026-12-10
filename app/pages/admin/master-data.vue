@@ -685,7 +685,6 @@ watch(locationLevelId, () => {
           <input
             v-model="itemForm.is_active"
             type="checkbox"
-            class="rounded border-slate-300"
           >
           Active
         </label>
@@ -735,7 +734,6 @@ watch(locationLevelId, () => {
           <input
             v-model="categoryForm.is_active"
             type="checkbox"
-            class="rounded border-slate-300"
           >
           Active
         </label>
@@ -791,7 +789,6 @@ watch(locationLevelId, () => {
           <input
             v-model="locationForm.is_active"
             type="checkbox"
-            class="rounded border-slate-300"
           >
           Active
         </label>

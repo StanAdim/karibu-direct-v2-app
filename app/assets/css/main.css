@@ -74,6 +74,39 @@
   ::selection {
     @apply bg-primary-500/20;
   }
+
+  /* —— Checkboxes & radios: one consistent, branded look for every native control —— */
+  input[type='checkbox'],
+  input[type='radio'] {
+    @apply relative inline-block size-[1.125rem] shrink-0 cursor-pointer appearance-none border-[1.5px] border-slate-300 bg-white bg-center bg-no-repeat align-middle outline-none transition-[background-color,border-color,box-shadow] duration-150 hover:border-primary-400 focus-visible:border-primary-500 focus-visible:ring-4 focus-visible:ring-primary-500/20 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:bg-slate-800;
+    background-size: 100% 100%;
+  }
+
+  input[type='checkbox'] {
+    @apply rounded-md;
+  }
+
+  input[type='radio'] {
+    @apply rounded-full;
+  }
+
+  input[type='checkbox']:checked,
+  input[type='checkbox']:indeterminate,
+  input[type='radio']:checked {
+    @apply border-primary-500 bg-primary-500 hover:border-primary-600 hover:bg-primary-600;
+  }
+
+  input[type='checkbox']:checked {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none'%3E%3Cpath d='M4.5 9.5l3 3 6-7' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+
+  input[type='checkbox']:indeterminate {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none'%3E%3Cpath d='M5 9h8' stroke='white' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E");
+  }
+
+  input[type='radio']:checked {
+    background-image: radial-gradient(circle, #fff 0 32%, transparent 36%);
+  }
 }
 
 @layer components {

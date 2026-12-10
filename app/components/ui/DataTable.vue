@@ -129,7 +129,7 @@ const alignmentClasses = {
               v-if="selectable"
               class="w-12 px-3 py-2"
             >
-              <UCheckbox
+              <AppCheckbox
                 :model-value="selectedRows.length === data.length && data.length > 0"
                 :indeterminate="selectedRows.length > 0 && selectedRows.length < data.length"
                 @update:model-value="toggleAll"
@@ -204,7 +204,7 @@ const alignmentClasses = {
               class="w-12 px-3 py-2"
               @click.stop
             >
-              <UCheckbox
+              <AppCheckbox
                 :model-value="isSelected(row)"
                 @update:model-value="toggleRow(row)"
               />
