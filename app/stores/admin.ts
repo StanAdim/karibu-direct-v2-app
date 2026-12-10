@@ -27,6 +27,7 @@ const emptyOverview = (): AdminOverview => ({
   pending_draft_events: 0,
   pending_payments: 0,
   series: [],
+  login_series: [],
   pending_actions: [],
   regions: [],
   activity: []
@@ -58,7 +59,17 @@ export const useAdminStore = defineStore('adminOps', () => {
     total_pages: 1
   })
 
-  async function fetchOverview(): Promise<void> {
+  let overviewInflight: Promise<void> | null = null
+
+  function fetchOverview(): Promise<void> {
+    if (overviewInflight) return overviewInflight
+    overviewInflight = loadOverview().finally(() => {
+      overviewInflight = null
+    })
+    return overviewInflight
+  }
+
+  async function loadOverview(): Promise<void> {
     overviewLoading.value = true
     try {
       const raw = await api.get<AdminOverview | { data: AdminOverview }>('/admin/overview', {
@@ -162,7 +173,17 @@ export const useAdminStore = defineStore('adminOps', () => {
     searchHits.value = []
   }
 
-  async function fetchNotifications(): Promise<void> {
+  let notificationsInflight: Promise<void> | null = null
+
+  function fetchNotifications(): Promise<void> {
+    if (notificationsInflight) return notificationsInflight
+    notificationsInflight = loadNotifications().finally(() => {
+      notificationsInflight = null
+    })
+    return notificationsInflight
+  }
+
+  async function loadNotifications(): Promise<void> {
     notificationsLoading.value = true
     try {
       const raw = await api.get<AdminNotifications | { data: AdminNotifications }>(

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 interface Props {
   modelValue?: string | number
-  type?: 'text' | 'email' | 'password' | 'number' | 'tel' | 'url' | 'search'
+  type?: 'text' | 'email' | 'password' | 'number' | 'tel' | 'url' | 'search' | 'date' | 'datetime-local'
   placeholder?: string
   label?: string
   labelHint?: string
@@ -46,7 +46,23 @@ function onInput(event: Event) {
 </script>
 
 <template>
-  <div class="flex flex-col gap-1.5">
+  <!-- Date / date-time values always use the custom picker instead of the browser's native one. -->
+  <AppDateTimePicker
+    v-if="type === 'date' || type === 'datetime-local'"
+    :model-value="modelValue != null ? String(modelValue) : ''"
+    :label="label"
+    :hint="hint"
+    :error="error"
+    :placeholder="placeholder"
+    :required="required"
+    :disabled="disabled || readonly"
+    :date-only="type === 'date'"
+    :min="min != null ? String(min) : undefined"
+    :max="max != null ? String(max) : undefined"
+    @update:model-value="handleInput"
+  />
+
+  <div v-else class="flex flex-col gap-1.5">
     <div
       v-if="label"
       class="flex items-baseline justify-between gap-3 ml-1"

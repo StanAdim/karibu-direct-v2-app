@@ -1,7 +1,7 @@
 <script setup lang="ts">
 interface Props {
   modelValue: boolean
-  maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl'
+  maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | '5xl'
   align?: 'center' | 'top'
 }
 
@@ -39,6 +39,8 @@ const maxWidthClass = computed(() => {
       return 'max-w-4xl'
     case '4xl':
       return 'max-w-5xl'
+    case '5xl':
+      return 'max-w-7xl'
     case 'xl':
     default:
       return 'max-w-xl md:max-w-2xl lg:max-w-3xl'

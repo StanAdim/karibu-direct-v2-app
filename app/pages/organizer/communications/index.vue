@@ -391,14 +391,11 @@ watch(templateId, () => {
           </label>
         </div>
         <div class="grid gap-3 sm:grid-cols-2">
-          <label class="text-sm">
-            <span class="mb-1 block font-semibold">Schedule</span>
-            <input
-              v-model="scheduledFor"
-              type="datetime-local"
-              class="w-full rounded-xl bg-slate-50 px-3 py-2 dark:bg-slate-800"
-            >
-          </label>
+          <AppDateTimePicker
+            v-model="scheduledFor"
+            label="Schedule"
+            placeholder="Send immediately"
+          />
           <label class="text-sm">
             <span class="mb-1 block font-semibold">Timezone</span>
             <input

@@ -263,17 +263,15 @@ function handleCancel() {
           </h3>
 
           <div class="grid gap-6 sm:grid-cols-2">
-            <AppInput
+            <AppDateTimePicker
               v-model="form.start_date"
-              type="datetime-local"
               label="Start Date & Time"
               required
               :error="errors.start_date"
             />
 
-            <AppInput
+            <AppDateTimePicker
               v-model="form.end_date"
-              type="datetime-local"
               label="End Date & Time"
               required
               :error="errors.end_date"

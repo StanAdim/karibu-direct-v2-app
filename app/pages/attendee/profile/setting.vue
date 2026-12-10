@@ -61,7 +61,7 @@ onMounted(() => void profileStore.fetchProfile())
   <div class="space-y-6">
     <div>
       <h1 class="text-2xl font-bold text-slate-900 dark:text-white">
-        Profile
+        Settings
       </h1>
       <p class="mt-1 text-slate-600 dark:text-slate-400 text-sm">
         Notifications, security, and account deletion for {{ user ? getFullName(user) : 'your account' }}.
@@ -74,153 +74,157 @@ onMounted(() => void profileStore.fetchProfile())
       activity-to="/attendee/profile/activity"
     />
 
-    <div class="space-y-6">
-      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
-        <div class="flex items-center gap-3 px-6 py-4 border-b border-slate-100 dark:border-slate-800">
-          <AppLucideIcon name="payments" class="text-primary-500" />
-          <h3 class="text-lg font-semibold text-slate-900 dark:text-white">
-            Display currency
-          </h3>
+    <div class="grid items-start gap-6 lg:grid-cols-2">
+      <div class="min-w-0 space-y-6">
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+          <div class="flex items-center gap-3 px-6 py-4 border-b border-slate-100 dark:border-slate-800">
+            <AppLucideIcon name="payments" class="text-primary-500" />
+            <h3 class="text-lg font-semibold text-slate-900 dark:text-white">
+              Display currency
+            </h3>
+          </div>
+          <div class="p-6 space-y-3">
+            <p class="text-sm text-slate-500 dark:text-slate-400">
+              Prices are stored in Tanzanian Shilling (TZS). Choose how amounts appear on event pages. Checkout still charges the event settlement currency.
+            </p>
+            <CurrencySelector :compact="false" class="max-w-sm" />
+          </div>
         </div>
-        <div class="p-6 space-y-3">
-          <p class="text-sm text-slate-500 dark:text-slate-400">
-            Prices are stored in Tanzanian Shilling (TZS). Choose how amounts appear on event pages. Checkout still charges the event settlement currency.
-          </p>
-          <CurrencySelector :compact="false" class="max-w-sm" />
-        </div>
-      </div>
 
-      <!-- Notifications -->
-      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
-        <div class="flex items-center gap-3 px-6 py-4 border-b border-slate-100 dark:border-slate-800">
-          <AppLucideIcon name="notifications" class="text-primary-500" />
-          <h3 class="text-lg font-semibold text-slate-900 dark:text-white">
-            Notifications
-          </h3>
-        </div>
-        <div class="p-6 space-y-6">
-          <div class="flex items-center justify-between gap-4">
-            <div>
-              <p class="font-medium text-slate-900 dark:text-white">
-                Event Reminders
-              </p>
-              <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                Get notified about upcoming events you're attending.
-              </p>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              :aria-checked="profileStore.preferences.event_reminders"
-              :disabled="profileStore.loading || profileStore.savingPreferences"
-              class="relative inline-flex shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:cursor-not-allowed disabled:opacity-50 dark:focus-visible:ring-offset-slate-900"
-              @click="onReminderToggle(!profileStore.preferences.event_reminders)"
-            >
-              <span class="sr-only">Toggle event reminders</span>
-              <span
-                class="relative h-7 w-12 rounded-full transition-colors duration-200"
-                :class="profileStore.preferences.event_reminders ? 'bg-primary-500' : 'bg-slate-300 dark:bg-slate-600'"
+        <!-- Notifications -->
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+          <div class="flex items-center gap-3 px-6 py-4 border-b border-slate-100 dark:border-slate-800">
+            <AppLucideIcon name="notifications" class="text-primary-500" />
+            <h3 class="text-lg font-semibold text-slate-900 dark:text-white">
+              Notifications
+            </h3>
+          </div>
+          <div class="p-6 space-y-6">
+            <div class="flex items-center justify-between gap-4">
+              <div>
+                <p class="font-medium text-slate-900 dark:text-white">
+                  Event Reminders
+                </p>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                  Get notified about upcoming events you're attending.
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                :aria-checked="profileStore.preferences.event_reminders"
+                :disabled="profileStore.loading || profileStore.savingPreferences"
+                class="relative inline-flex shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:cursor-not-allowed disabled:opacity-50 dark:focus-visible:ring-offset-slate-900"
+                @click="onReminderToggle(!profileStore.preferences.event_reminders)"
               >
+                <span class="sr-only">Toggle event reminders</span>
                 <span
-                  class="absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform duration-200"
-                  :class="profileStore.preferences.event_reminders ? 'translate-x-5' : 'translate-x-0'"
-                />
-              </span>
-            </button>
-          </div>
-          <div class="flex items-center justify-between gap-4">
-            <div>
-              <p class="font-medium text-slate-900 dark:text-white">
-                Marketing &amp; Promotions
-              </p>
-              <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                Receive offers and newsletters about new events.
-              </p>
+                  class="relative h-7 w-12 rounded-full transition-colors duration-200"
+                  :class="profileStore.preferences.event_reminders ? 'bg-primary-500' : 'bg-slate-300 dark:bg-slate-600'"
+                >
+                  <span
+                    class="absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform duration-200"
+                    :class="profileStore.preferences.event_reminders ? 'translate-x-5' : 'translate-x-0'"
+                  />
+                </span>
+              </button>
             </div>
-            <button
-              type="button"
-              role="switch"
-              :aria-checked="profileStore.preferences.marketing_notifications"
-              :disabled="profileStore.loading || profileStore.savingPreferences"
-              class="relative inline-flex shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:cursor-not-allowed disabled:opacity-50 dark:focus-visible:ring-offset-slate-900"
-              @click="onMarketingToggle(!profileStore.preferences.marketing_notifications)"
-            >
-              <span class="sr-only">Toggle marketing notifications</span>
-              <span
-                class="relative h-7 w-12 rounded-full transition-colors duration-200"
-                :class="profileStore.preferences.marketing_notifications ? 'bg-primary-500' : 'bg-slate-300 dark:bg-slate-600'"
+            <div class="flex items-center justify-between gap-4">
+              <div>
+                <p class="font-medium text-slate-900 dark:text-white">
+                  Marketing &amp; Promotions
+                </p>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                  Receive offers and newsletters about new events.
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                :aria-checked="profileStore.preferences.marketing_notifications"
+                :disabled="profileStore.loading || profileStore.savingPreferences"
+                class="relative inline-flex shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:cursor-not-allowed disabled:opacity-50 dark:focus-visible:ring-offset-slate-900"
+                @click="onMarketingToggle(!profileStore.preferences.marketing_notifications)"
               >
+                <span class="sr-only">Toggle marketing notifications</span>
                 <span
-                  class="absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform duration-200"
-                  :class="profileStore.preferences.marketing_notifications ? 'translate-x-5' : 'translate-x-0'"
-                />
-              </span>
-            </button>
+                  class="relative h-7 w-12 rounded-full transition-colors duration-200"
+                  :class="profileStore.preferences.marketing_notifications ? 'bg-primary-500' : 'bg-slate-300 dark:bg-slate-600'"
+                >
+                  <span
+                    class="absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform duration-200"
+                    :class="profileStore.preferences.marketing_notifications ? 'translate-x-5' : 'translate-x-0'"
+                  />
+                </span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- Security & Privacy -->
-      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
-        <div class="flex items-center gap-3 px-6 py-4 border-b border-slate-100 dark:border-slate-800">
-          <AppLucideIcon name="shield" class="text-primary-500" />
-          <h3 class="text-lg font-semibold text-slate-900 dark:text-white">
-            Security &amp; Privacy
-          </h3>
-        </div>
-        <div class="p-6 space-y-5">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p class="font-medium text-slate-900 dark:text-white">
-                Password
-              </p>
-              <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                Update your password with your current password for verification.
-              </p>
+      <div class="min-w-0 space-y-6">
+        <!-- Security & Privacy -->
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+          <div class="flex items-center gap-3 px-6 py-4 border-b border-slate-100 dark:border-slate-800">
+            <AppLucideIcon name="shield" class="text-primary-500" />
+            <h3 class="text-lg font-semibold text-slate-900 dark:text-white">
+              Security &amp; Privacy
+            </h3>
+          </div>
+          <div class="p-6 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p class="font-medium text-slate-900 dark:text-white">
+                  Password
+                </p>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                  Update your password with your current password for verification.
+                </p>
+              </div>
+              <button
+                type="button"
+                class="text-sm font-medium text-primary-500 hover:text-primary-600"
+                @click="passwordModalOpen = true"
+              >
+                Change Password
+              </button>
             </div>
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+              <div>
+                <p class="font-medium text-slate-900 dark:text-white">
+                  Two-Factor Authentication
+                </p>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                  Add an extra layer of security to your account.
+                </p>
+              </div>
+              <AppButton color="primary" size="sm" type="button" @click="enable2FA">
+                Enable 2FA
+              </AppButton>
+            </div>
+          </div>
+        </div>
+
+        <!-- Danger Zone -->
+        <div class="rounded-2xl border border-red-200 dark:border-red-900/50 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+          <div class="flex items-center gap-3 px-6 py-4 border-b border-slate-100 dark:border-slate-800">
+            <AppLucideIcon name="warning" class="text-red-500" />
+            <h3 class="text-lg font-semibold text-red-600 dark:text-red-400">
+              Danger Zone
+            </h3>
+          </div>
+          <div class="p-6 flex flex-wrap items-center justify-between gap-4">
+            <p class="text-sm text-slate-600 dark:text-slate-400">
+              Permanently delete your account and all your data.
+            </p>
             <button
               type="button"
-              class="text-sm font-medium text-primary-500 hover:text-primary-600"
-              @click="passwordModalOpen = true"
+              class="text-sm font-medium text-red-500 hover:text-red-600 dark:hover:text-red-400"
+              @click="deleteAccount"
             >
-              Change Password
+              Delete Account
             </button>
           </div>
-          <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
-            <div>
-              <p class="font-medium text-slate-900 dark:text-white">
-                Two-Factor Authentication
-              </p>
-              <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                Add an extra layer of security to your account.
-              </p>
-            </div>
-            <AppButton color="primary" size="sm" type="button" @click="enable2FA">
-              Enable 2FA
-            </AppButton>
-          </div>
-        </div>
-      </div>
-
-      <!-- Danger Zone -->
-      <div class="rounded-2xl border border-red-200 dark:border-red-900/50 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
-        <div class="flex items-center gap-3 px-6 py-4 border-b border-slate-100 dark:border-slate-800">
-          <AppLucideIcon name="warning" class="text-red-500" />
-          <h3 class="text-lg font-semibold text-red-600 dark:text-red-400">
-            Danger Zone
-          </h3>
-        </div>
-        <div class="p-6 flex flex-wrap items-center justify-between gap-4">
-          <p class="text-sm text-slate-600 dark:text-slate-400">
-            Permanently delete your account and all your data.
-          </p>
-          <button
-            type="button"
-            class="text-sm font-medium text-red-500 hover:text-red-600 dark:hover:text-red-400"
-            @click="deleteAccount"
-          >
-            Delete Account
-          </button>
         </div>
       </div>
     </div>

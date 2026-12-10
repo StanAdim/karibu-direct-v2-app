@@ -92,7 +92,7 @@ async function requestPayout() {
       {{ store.financesError }}
     </div>
 
-    <section class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <section class="grid grid-cols-1 gap-4 sm:grid-cols-3">
       <OrganizerMetricCard
         accent
         label="Available to pay out"

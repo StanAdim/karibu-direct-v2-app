@@ -14,8 +14,7 @@ const router = useRouter()
 
 const form = reactive({
   email: '',
-  password: '',
-  rememberMe: false
+  password: ''
 })
 
 const errors = reactive({
@@ -110,8 +109,7 @@ async function handleSubmit() {
   try {
     const credentials: LoginCredentials = {
       email: form.email,
-      password: form.password,
-      remember_me: form.rememberMe
+      password: form.password
     }
     await login(credentials)
   }
@@ -214,22 +212,6 @@ async function handleSocialLogin(provider: string) {
           </button>
         </div>
       </div>
-
-      <!-- Remember Me -->
-      <UFormField
-        orientation="vertical"
-        size="md"
-      >
-        <label class="flex items-center">
-          <UCheckbox
-            v-model="form.rememberMe"
-            class="size-4 text-primary-500 border-slate-300 dark:border-slate-700 rounded focus:ring-primary-500"
-          />
-          <span class="ml-2 block text-sm text-slate-700 dark:text-slate-300">
-            Remember me for 30 days
-          </span>
-        </label>
-      </UFormField>
 
       <!-- Submit Button -->
       <AppButton

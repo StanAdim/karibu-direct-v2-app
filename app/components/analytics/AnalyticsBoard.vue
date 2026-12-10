@@ -409,6 +409,18 @@ const participationOptions = computed(() => [
           :loading="loading"
         />
       </div>
+      <AnalyticsLineChart
+        v-if="audience === 'admin'"
+        class="mb-4"
+        title="Revenue vs platform fees"
+        subtitle="Successful payments against fees on paid orders, for the selected grouping"
+        :series="activitySeries"
+        :keys="[
+          { key: 'revenue', label: 'Revenue', color: '#1a6cf2' },
+          { key: 'fees', label: 'Fees', color: '#7daef9' }
+        ]"
+        empty-label="No settled payments in this window."
+      />
       <div class="grid gap-4 lg:grid-cols-2">
         <AnalyticsDonutChart
           title="Payment attempts"

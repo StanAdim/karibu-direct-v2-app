@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { formatMoney } from '~/utils/money'
-import type { SubscriptionAddOn, SubscriptionPlan } from '~/types'
+import type { SubscriptionAddOn, SubscriptionPlan, ValidityOption } from '~/types'
 
 definePageMeta({
   layout: 'admin',
@@ -8,8 +7,60 @@ definePageMeta({
 })
 
 const store = useSubscriptionStore()
+// Amounts are shown in the viewer's display currency; editing forms stay in each item's own currency.
+const { formatMoney } = useDisplayMoney()
+const adminStore = useAdminStore()
 const notifications = useNotifications()
-const tab = ref<'plans' | 'addons' | 'organizers'>('plans')
+const tab = ref<'plans' | 'addons' | 'organizers' | 'commercial'>('plans')
+const tabs = [
+  { id: 'plans', label: 'Plans' },
+  { id: 'addons', label: 'Add-ons' },
+  { id: 'organizers', label: 'Organisers' },
+  { id: 'commercial', label: 'Commercial terms' }
+] as const
+
+const rolloverOptions = [
+  { label: 'No rollover', value: 'none' },
+  { label: 'Roll over all unused credits', value: 'full' },
+  { label: 'Roll over up to a cap', value: 'capped' },
+  { label: 'Roll over a percentage', value: 'percent' }
+]
+
+const promoAppliesOptions = [
+  { label: 'Everything', value: 'all' },
+  { label: 'Package price', value: 'package' },
+  { label: 'Onboarding fee', value: 'onboarding' },
+  { label: 'Event credits', value: 'credits' }
+]
+
+interface CommercialForm {
+  extra_event_price: number
+  extra_event_currency: string
+  extension_price_per_month: number
+  credit_rollover_policy: string
+  rollover_cap: number
+  rollover_percent: number
+  expiry_notice_days: string
+  promotional_offers: Array<{
+    code: string
+    label: string
+    percent_off: number
+    active: boolean
+    applies_to: string
+  }>
+}
+
+const commercialForm = reactive<CommercialForm>({
+  extra_event_price: 0,
+  extra_event_currency: 'TZS',
+  extension_price_per_month: 0,
+  credit_rollover_policy: 'none',
+  rollover_cap: 0,
+  rollover_percent: 100,
+  expiry_notice_days: '30, 14, 7',
+  promotional_offers: []
+})
+const savingCommercial = ref(false)
 const saving = ref(false)
 const editingPlan = ref<SubscriptionPlan | null>(null)
 const editingAddon = ref<SubscriptionAddOn | null>(null)
@@ -74,8 +125,82 @@ function loadOrganizerPage() {
   })
 }
 
+// Limits editable per plan. `max_events` is driven by "Event credits" (event_allowance) on the API.
+const editableLimits = computed(() => (catalog.value?.limits || []).filter(limit => limit.key !== 'max_events'))
+
+function applyCommercial() {
+  const terms = catalog.value?.commercial
+  if (!terms) return
+  commercialForm.extra_event_price = Number(terms.extra_event_price) || 0
+  commercialForm.extra_event_currency = terms.extra_event_currency || 'TZS'
+  commercialForm.extension_price_per_month = Number(terms.extension_price_per_month) || 0
+  commercialForm.credit_rollover_policy = terms.credit_rollover_policy || 'none'
+  commercialForm.rollover_cap = terms.rollover_cap ?? 0
+  commercialForm.rollover_percent = terms.rollover_percent ?? 100
+  commercialForm.expiry_notice_days = (terms.expiry_notice_days || []).join(', ')
+  commercialForm.promotional_offers = (terms.promotional_offers || []).map(offer => ({
+    code: offer.code,
+    label: offer.label || '',
+    percent_off: Number(offer.percent_off) || 0,
+    active: offer.active,
+    applies_to: offer.applies_to || 'all'
+  }))
+}
+
+function addPromo() {
+  commercialForm.promotional_offers.push({ code: '', label: '', percent_off: 10, active: true, applies_to: 'all' })
+}
+
+function removePromo(index: number) {
+  commercialForm.promotional_offers.splice(index, 1)
+}
+
+async function saveCommercial() {
+  savingCommercial.value = true
+  try {
+    // Settings are saved as a whole `subscriptions` block, so start from the live settings
+    // to keep the default plan, grace days and trial rules untouched.
+    const current = (await adminStore.fetchSettings())?.subscriptions
+    if (!current) {
+      notifications.error({ title: 'Could not load platform settings' })
+      return
+    }
+    await adminStore.saveSettings({
+      subscriptions: {
+        ...current,
+        extra_event_price: Number(commercialForm.extra_event_price) || 0,
+        extra_event_currency: commercialForm.extra_event_currency.trim().toUpperCase() || 'TZS',
+        extension_price_per_month: Number(commercialForm.extension_price_per_month) || 0,
+        credit_rollover_policy: commercialForm.credit_rollover_policy,
+        rollover_cap: Number(commercialForm.rollover_cap) || 0,
+        rollover_percent: Math.min(100, Math.max(0, Number(commercialForm.rollover_percent) || 0)),
+        expiry_notice_days: commercialForm.expiry_notice_days
+          .split(',')
+          .map(value => Number(value.trim()))
+          .filter(value => Number.isInteger(value) && value > 0),
+        promotional_offers: commercialForm.promotional_offers
+          .filter(offer => offer.code.trim())
+          .map(offer => ({
+            code: offer.code.trim().toUpperCase(),
+            label: offer.label.trim(),
+            percent_off: Math.min(100, Math.max(0, Number(offer.percent_off) || 0)),
+            active: offer.active,
+            applies_to: offer.applies_to
+          }))
+      }
+    })
+    await store.fetchAdminCatalog()
+    applyCommercial()
+    notifications.success({ title: 'Commercial terms saved' })
+  }
+  finally {
+    savingCommercial.value = false
+  }
+}
+
 onMounted(async () => {
   await store.fetchAdminCatalog()
+  applyCommercial()
   await loadOrganizerPage()
   await store.fetchRevenue().catch(() => null)
 })
@@ -95,7 +220,12 @@ watch(orgPage, () => {
 function emptyPlan(): SubscriptionPlan {
   const entitlements = {
     features: Object.fromEntries(features.value.map(f => [f.key, false])),
-    limits: { max_events: 3, max_attendees_per_event: 100, max_team_members: 1 }
+    limits: Object.fromEntries([
+      ['max_events', 3],
+      ...(catalog.value?.limits || [])
+        .filter(limit => limit.key !== 'max_events')
+        .map(limit => [limit.key, null] as const)
+    ]) as Record<string, number | null>
   }
   return {
     id: '',
@@ -139,11 +269,33 @@ async function savePlan() {
   if (!editingPlan.value) return
   saving.value = true
   try {
-    const payload = { ...editingPlan.value }
+    const plan = editingPlan.value
+    const blankToNull = (value: unknown) => (value === '' || value === undefined || value === null ? null : Number(value))
+    const payload = {
+      ...plan,
+      // Blank means "custom / unlimited" on the API; v-model.number leaves '' for emptied inputs.
+      event_allowance: blankToNull(plan.event_allowance),
+      trial_duration_value: blankToNull(plan.trial_duration_value),
+      validity_options: (plan.validity_options || [])
+        .filter(option => Number(option.months) >= 1)
+        .map(option => ({
+          months: Number(option.months),
+          price: Number(option.price) || 0,
+          label: option.label?.trim() || `${Number(option.months)} months`,
+          enabled: option.enabled !== false
+        })),
+      entitlements: {
+        ...plan.entitlements,
+        limits: Object.fromEntries(
+          Object.entries(plan.entitlements.limits || {}).map(([key, value]) => [key, key === 'max_events' ? blankToNull(plan.event_allowance) : blankToNull(value)])
+        )
+      }
+    }
     if (!payload.id) delete (payload as { id?: string }).id
     await store.savePlan(payload)
     await store.fetchAdminCatalog()
     editingPlan.value = null
+    await store.fetchRevenue().catch(() => null)
     notifications.success({ title: 'Plan saved' })
   }
   finally {
@@ -238,6 +390,21 @@ function featureOn(plan: SubscriptionPlan, key: string) {
   return Boolean(plan.entitlements?.features?.[key])
 }
 
+function enabledValidityOptions(plan: SubscriptionPlan): ValidityOption[] {
+  return (plan.validity_options || []).filter(option => option.enabled !== false)
+}
+
+function addValidityOption() {
+  if (!editingPlan.value) return
+  const options = editingPlan.value.validity_options ||= []
+  const last = options[options.length - 1]
+  options.push({ months: last ? Number(last.months) + 6 : 12, price: 0, label: '', enabled: true })
+}
+
+function removeValidityOption(index: number) {
+  editingPlan.value?.validity_options?.splice(index, 1)
+}
+
 function toggleFeature(key: string) {
   if (!editingPlan.value) return
   const current = Boolean(editingPlan.value.entitlements.features[key])
@@ -272,7 +439,7 @@ function toggleFeature(key: string) {
           New add-on
         </AppButton>
         <AppButton
-          v-else
+          v-else-if="tab === 'organizers'"
           type="button"
           @click="assignOpen = true"
         >
@@ -281,18 +448,14 @@ function toggleFeature(key: string) {
       </div>
     </div>
 
-    <div class="flex gap-2">
+    <div class="flex flex-wrap gap-2">
       <button
-        v-for="item in [
-          { id: 'plans', label: 'Plans' },
-          { id: 'addons', label: 'Add-ons' },
-          { id: 'organizers', label: 'Organisers' }
-        ]"
+        v-for="item in tabs"
         :key="item.id"
         type="button"
         class="rounded-full px-4 py-1.5 text-sm font-bold"
         :class="tab === item.id ? 'bg-primary-500 text-white' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'"
-        @click="tab = item.id as typeof tab"
+        @click="tab = item.id"
       >
         {{ item.label }}
       </button>
@@ -300,7 +463,7 @@ function toggleFeature(key: string) {
 
     <div
       v-if="store.revenue"
-      class="grid gap-3 sm:grid-cols-4"
+      class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
     >
       <article class="rounded-2xl border border-slate-200/80 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
         <p class="text-xs font-bold uppercase text-slate-400">Package revenue</p>
@@ -317,6 +480,13 @@ function toggleFeature(key: string) {
       <article class="rounded-2xl border border-slate-200/80 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
         <p class="text-xs font-bold uppercase text-slate-400">Credits consumed</p>
         <p class="mt-1 text-lg font-bold">{{ store.revenue.credits_consumed }} / {{ store.revenue.credits_allocated }}</p>
+        <p class="text-xs font-medium text-slate-500">
+          {{ store.revenue.credits_available }} available · {{ store.revenue.credits_expired }} expired
+        </p>
+      </article>
+      <article class="rounded-2xl border border-slate-200/80 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+        <p class="text-xs font-bold uppercase text-slate-400">Active subscriptions</p>
+        <p class="mt-1 text-lg font-bold">{{ store.revenue.active_subscriptions }}</p>
       </article>
     </div>
 
@@ -335,12 +505,26 @@ function toggleFeature(key: string) {
               {{ plan.tagline }}
             </p>
           </div>
-          <span
-            class="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase"
-            :class="plan.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'"
-          >
-            {{ plan.is_active ? 'Active' : 'Off' }}
-          </span>
+          <div class="flex flex-wrap justify-end gap-1">
+            <span
+              v-if="plan.is_default"
+              class="rounded-full bg-primary-50 px-2 py-0.5 text-[10px] font-bold uppercase text-primary-700"
+            >
+              Default
+            </span>
+            <span
+              v-if="!plan.is_public"
+              class="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-700"
+            >
+              Private
+            </span>
+            <span
+              class="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase"
+              :class="plan.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'"
+            >
+              {{ plan.is_active ? 'Active' : 'Off' }}
+            </span>
+          </div>
         </div>
         <p class="mt-4 text-2xl font-bold text-slate-900 dark:text-white">
           {{ formatMoney(Number(plan.package_price || plan.monthly_price), plan.currency) }}
@@ -349,7 +533,25 @@ function toggleFeature(key: string) {
         <p class="text-xs font-medium text-slate-500">
           Onboarding {{ formatMoney(Number(plan.onboarding_fee || 0), plan.currency) }}
           · {{ plan.event_allowance == null ? 'Custom event allowance' : `${plan.event_allowance} event credits` }}
-          · ticket fee {{ plan.transaction_fee_percent }}%
+          · ticket fee {{ plan.transaction_fee_percent }}%<template v-if="Number(plan.transaction_fee_flat) > 0"> + {{ formatMoney(Number(plan.transaction_fee_flat), plan.currency) }}</template>
+        </p>
+        <ul
+          v-if="enabledValidityOptions(plan).length"
+          class="mt-3 flex flex-wrap gap-1.5"
+        >
+          <li
+            v-for="option in enabledValidityOptions(plan)"
+            :key="option.months"
+            class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+          >
+            {{ option.label || `${option.months} months` }} · {{ formatMoney(Number(option.price), plan.currency) }}
+          </li>
+        </ul>
+        <p
+          v-if="plan.trial_enabled"
+          class="mt-2 text-xs font-medium text-slate-500"
+        >
+          Trial eligible<template v-if="plan.trial_duration_value && plan.trial_duration_unit"> · {{ plan.trial_duration_value }} {{ plan.trial_duration_unit }}</template>
         </p>
         <ul class="mt-4 space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
           <li
@@ -389,6 +591,16 @@ function toggleFeature(key: string) {
         </div>
         <p class="mt-3 text-sm font-semibold">
           {{ formatMoney(addon.monthly_price, addon.currency) }}/mo
+          <span
+            v-if="Number(addon.annual_price) > 0"
+            class="font-medium text-slate-500"
+          >· {{ formatMoney(addon.annual_price, addon.currency) }}/yr</span>
+        </p>
+        <p
+          v-if="!addon.is_active"
+          class="mt-1 text-xs font-bold uppercase text-slate-400"
+        >
+          Inactive
         </p>
         <AppButton
           class="mt-4"
@@ -452,6 +664,19 @@ function toggleFeature(key: string) {
               </td>
               <td class="px-4 py-3">
                 {{ row.plan.name }}
+                <span
+                  v-if="row.validity_months"
+                  class="block text-xs text-slate-500"
+                >
+                  {{ row.validity_months }}-month term
+                  · onboarding {{ row.onboarding_fee_paid ? 'paid' : 'unpaid' }}
+                </span>
+                <span
+                  v-if="row.add_ons?.length"
+                  class="block text-xs text-slate-500"
+                >
+                  + {{ row.add_ons.map(addon => addon.name).join(', ') }}
+                </span>
               </td>
               <td class="px-4 py-3 capitalize">
                 {{ row.status.replace('_', ' ') }}
@@ -468,6 +693,7 @@ function toggleFeature(key: string) {
                 >
                   {{ row.credits.unlimited ? 'Unlimited' : `${row.credits.available ?? 0} left` }}
                   · {{ row.credits.consumed }} used
+                  <template v-if="row.credits.expired"> · {{ row.credits.expired }} expired</template>
                 </span>
               </td>
               <td class="px-4 py-3 text-right">
@@ -557,6 +783,174 @@ function toggleFeature(key: string) {
     </div>
 
     <div
+      v-if="tab === 'commercial'"
+      class="space-y-4"
+    >
+      <section class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <h2 class="text-base font-bold text-slate-900 dark:text-white">
+          Pricing &amp; credits
+        </h2>
+        <p class="mt-1 text-xs text-slate-500">
+          Extra credit and extension prices are entered in the currency below, regardless of your display currency.
+        </p>
+        <div class="mt-4 grid gap-3 sm:grid-cols-3">
+          <label class="text-sm">
+            Extra event credit price
+            <input
+              v-model.number="commercialForm.extra_event_price"
+              class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"
+              min="0"
+              type="number"
+            >
+          </label>
+          <label class="text-sm">
+            Currency
+            <input
+              v-model="commercialForm.extra_event_currency"
+              class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 uppercase dark:border-slate-700 dark:bg-slate-800"
+              maxlength="3"
+            >
+          </label>
+          <label class="text-sm">
+            Extension price / month
+            <input
+              v-model.number="commercialForm.extension_price_per_month"
+              class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"
+              min="0"
+              type="number"
+            >
+          </label>
+          <AppSingleSelect
+            v-model="commercialForm.credit_rollover_policy"
+            class="sm:col-span-3"
+            label="Credit rollover on renewal"
+            :options="rolloverOptions"
+            :show-selected-chip="false"
+          />
+          <label
+            v-if="commercialForm.credit_rollover_policy === 'capped'"
+            class="text-sm"
+          >
+            Rollover cap (credits)
+            <input
+              v-model.number="commercialForm.rollover_cap"
+              class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"
+              min="0"
+              type="number"
+            >
+          </label>
+          <label
+            v-if="commercialForm.credit_rollover_policy === 'percent'"
+            class="text-sm"
+          >
+            Rollover percent
+            <input
+              v-model.number="commercialForm.rollover_percent"
+              class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"
+              max="100"
+              min="0"
+              type="number"
+            >
+          </label>
+          <label class="text-sm sm:col-span-3">
+            Expiry notice days <span class="text-slate-400">(comma separated, days before term ends)</span>
+            <input
+              v-model="commercialForm.expiry_notice_days"
+              class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"
+              placeholder="30, 14, 7"
+            >
+          </label>
+        </div>
+      </section>
+
+      <section class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold text-slate-900 dark:text-white">
+            Promotional offers
+          </h2>
+          <button
+            class="text-xs font-bold text-primary-600"
+            type="button"
+            @click="addPromo"
+          >
+            + Add offer
+          </button>
+        </div>
+        <p
+          v-if="!commercialForm.promotional_offers.length"
+          class="mt-3 text-sm text-slate-500"
+        >
+          No promo codes yet.
+        </p>
+        <div
+          v-for="(offer, index) in commercialForm.promotional_offers"
+          :key="index"
+          class="mt-3 grid items-center gap-2 sm:grid-cols-[8rem_1fr_6rem_11rem_auto_auto]"
+        >
+          <input
+            v-model="offer.code"
+            aria-label="Promo code"
+            class="rounded-xl border border-slate-200 px-3 py-2 text-sm uppercase dark:border-slate-700 dark:bg-slate-800"
+            placeholder="CODE"
+          >
+          <input
+            v-model="offer.label"
+            aria-label="Label"
+            class="rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+            placeholder="Label"
+          >
+          <input
+            v-model.number="offer.percent_off"
+            aria-label="Percent off"
+            class="rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+            max="100"
+            min="0"
+            placeholder="% off"
+            type="number"
+          >
+          <AppSingleSelect
+            v-model="offer.applies_to"
+            hide-label
+            label="Applies to"
+            :options="promoAppliesOptions"
+            :show-selected-chip="false"
+          />
+          <label class="flex items-center gap-1 text-xs font-semibold">
+            <input
+              v-model="offer.active"
+              type="checkbox"
+            >
+            Active
+          </label>
+          <button
+            class="text-xs font-bold text-rose-600"
+            type="button"
+            @click="removePromo(index)"
+          >
+            Remove
+          </button>
+        </div>
+      </section>
+
+      <div class="flex justify-end gap-2">
+        <AppButton
+          color="neutral"
+          type="button"
+          @click="applyCommercial"
+        >
+          Reset
+        </AppButton>
+        <AppButton
+          :loading="savingCommercial"
+          type="button"
+          @click="saveCommercial"
+        >
+          Save commercial terms
+        </AppButton>
+      </div>
+    </div>
+
+    <div
       v-if="editingPlan"
       class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/50 p-4"
     >
@@ -564,6 +958,9 @@ function toggleFeature(key: string) {
         <h2 class="text-lg font-bold">
           {{ editingPlan.id ? 'Edit plan' : 'New plan' }}
         </h2>
+        <p class="mt-1 text-xs text-slate-500">
+          Prices and fees are entered in the plan currency ({{ editingPlan.currency }}), regardless of your display currency.
+        </p>
         <div class="mt-4 grid gap-3 sm:grid-cols-2">
           <input
             v-model="editingPlan.name"
@@ -605,7 +1002,7 @@ function toggleFeature(key: string) {
             >
           </label>
           <label class="text-sm">
-            Event credits
+            Event credits<span class="text-slate-400"> (blank = custom)</span>
             <input
               v-model.number="editingPlan.event_allowance"
               class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"
@@ -647,20 +1044,41 @@ function toggleFeature(key: string) {
             >
           </label>
           <label class="text-sm">
-            Max events
+            Ticket fee flat
             <input
-              v-model.number="editingPlan.entitlements.limits.max_events"
+              v-model.number="editingPlan.transaction_fee_flat"
               class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"
+              min="0"
               type="number"
             >
           </label>
           <label class="text-sm">
-            Max attendees / event
+            Sort order
             <input
-              v-model.number="editingPlan.entitlements.limits.max_attendees_per_event"
+              v-model.number="editingPlan.sort_order"
               class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"
               type="number"
             >
+          </label>
+          <label
+            v-for="limit in editableLimits"
+            :key="limit.key"
+            class="text-sm"
+          >
+            {{ limit.label }}<span class="text-slate-400"> (blank = unlimited)</span>
+            <input
+              v-model.number="editingPlan.entitlements.limits[limit.key]"
+              class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"
+              min="0"
+              type="number"
+            >
+          </label>
+          <label class="flex items-center gap-2 text-sm font-semibold">
+            <input
+              v-model="editingPlan.is_default"
+              type="checkbox"
+            >
+            Default plan for new organisers
           </label>
           <label class="flex items-center gap-2 text-sm font-semibold">
             <input
@@ -698,6 +1116,66 @@ function toggleFeature(key: string) {
             :options="trialUnitOptions"
             :show-selected-chip="false"
           />
+        </div>
+        <div class="mt-5">
+          <div class="flex items-center justify-between">
+            <p class="text-sm font-bold">
+              Validity terms
+            </p>
+            <button
+              class="text-xs font-bold text-primary-600"
+              type="button"
+              @click="addValidityOption"
+            >
+              + Add term
+            </button>
+          </div>
+          <p class="mt-0.5 text-xs text-slate-500">
+            Terms organisers can pick at checkout, each with its own price. Credits expire at the end of the term.
+          </p>
+          <div
+            v-for="(option, index) in editingPlan.validity_options"
+            :key="index"
+            class="mt-2 grid grid-cols-[5rem_1fr_7rem_auto_auto] items-center gap-2"
+          >
+            <input
+              v-model.number="option.months"
+              aria-label="Months"
+              class="rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+              min="1"
+              placeholder="Months"
+              type="number"
+            >
+            <input
+              v-model="option.label"
+              aria-label="Label"
+              class="rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+              placeholder="Label (optional)"
+            >
+            <input
+              v-model.number="option.price"
+              aria-label="Price"
+              class="rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+              min="0"
+              placeholder="Price"
+              type="number"
+            >
+            <label class="flex items-center gap-1 text-xs font-semibold">
+              <input
+                v-model="option.enabled"
+                type="checkbox"
+              >
+              On
+            </label>
+            <button
+              aria-label="Remove term"
+              class="text-xs font-bold text-rose-600"
+              type="button"
+              @click="removeValidityOption(index)"
+            >
+              Remove
+            </button>
+          </div>
         </div>
         <div class="mt-4 grid gap-2 sm:grid-cols-2">
           <label
@@ -740,6 +1218,9 @@ function toggleFeature(key: string) {
         <h2 class="text-lg font-bold">
           {{ editingAddon.id ? 'Edit add-on' : 'New add-on' }}
         </h2>
+        <p class="mt-1 text-xs text-slate-500">
+          Prices are entered in the add-on currency ({{ editingAddon.currency }}), regardless of your display currency.
+        </p>
         <div class="mt-4 grid gap-3">
           <input
             v-model="editingAddon.name"
@@ -758,10 +1239,31 @@ function toggleFeature(key: string) {
             rows="3"
           />
           <input
-            v-model.number="editingAddon.monthly_price"
+            v-model="editingAddon.kind"
             class="rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
-            type="number"
+            maxlength="32"
+            placeholder="Kind (e.g. quota)"
           >
+          <div class="grid gap-3 sm:grid-cols-2">
+            <label class="text-sm">
+              Monthly price
+              <input
+                v-model.number="editingAddon.monthly_price"
+                class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"
+                min="0"
+                type="number"
+              >
+            </label>
+            <label class="text-sm">
+              Annual price
+              <input
+                v-model.number="editingAddon.annual_price"
+                class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"
+                min="0"
+                type="number"
+              >
+            </label>
+          </div>
           <label class="flex items-center gap-2 text-sm font-semibold">
             <input
               v-model="editingAddon.is_active"

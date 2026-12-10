@@ -245,16 +245,14 @@ function cancel() {
         </div>
 
         <div class="grid gap-5 sm:grid-cols-2">
-          <AppInput
+          <AppDateTimePicker
             v-model="form.sales_start"
             label="Sales start"
-            type="datetime-local"
             :error="errors.sales_start"
           />
-          <AppInput
+          <AppDateTimePicker
             v-model="form.sales_end"
             label="Sales end"
-            type="datetime-local"
             :error="errors.sales_end"
           />
         </div>

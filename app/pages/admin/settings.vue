@@ -124,6 +124,8 @@ async function saveSettings() {
       fee_flat: Number(settings.fees.flat) || 0,
       email_templates: emailTemplates.value,
       subscriptions: {
+        // Preserve commercial terms (managed on /admin/subscriptions); omitting them would reset to defaults.
+        ...adminStore.settings?.subscriptions,
         default_plan_slug: adminStore.settings?.subscriptions?.default_plan_slug || 'starter',
         grace_days: adminStore.settings?.subscriptions?.grace_days ?? 7,
         usage_warning_percent: adminStore.settings?.subscriptions?.usage_warning_percent ?? 80,

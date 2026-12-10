@@ -29,12 +29,6 @@ const emit = defineEmits<{
   logout: []
 }>()
 
-const route = useRoute()
-const isSettingsActive = computed(() => {
-  const p = route.path.replace(/\/$/, '') || '/'
-  return p === '/attendee/profile/setting' || p.startsWith('/attendee/profile/setting/')
-})
-
 const footerActionClass = (active = false) => [
   'flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium',
   'transition-all duration-200 ease-out hover:-translate-y-px hover:shadow-sm active:scale-[0.97]',
@@ -177,14 +171,6 @@ const footerActionClass = (active = false) => [
       </div>
 
       <div v-if="railExpanded" class="flex flex-col gap-0.5">
-        <NuxtLink
-          to="/attendee/profile/setting"
-          :class="footerActionClass(isSettingsActive)"
-          @click="emit('close-mobile')"
-        >
-          <AppLucideIcon name="i-lucide-settings" :size="16" />
-          Settings
-        </NuxtLink>
         <button
           type="button"
           :class="footerActionClass()"

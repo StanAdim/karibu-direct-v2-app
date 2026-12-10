@@ -22,7 +22,7 @@ const emit = defineEmits<{
 
 const railExpanded = computed(() => props.isSidebarOpen || props.isMobileOpen)
 
-const accountIds = new Set(['account', 'settings'])
+const accountIds = new Set(['account'])
 
 const workspaceItems = computed(() =>
   props.items.filter(item => !accountIds.has(item.id))
@@ -43,7 +43,7 @@ const footerActionClass = [
 <template>
   <aside
     :class="[
-      'fixed lg:sticky lg:self-start top-0 inset-y-0 lg:inset-auto z-40 flex h-screen w-[272px] shrink-0 flex-col border-r border-primary-500/10 bg-white dark:bg-slate-900 transition-[width,transform] duration-300 lg:translate-x-0',
+      'fixed lg:sticky lg:self-start top-0 inset-y-0 lg:inset-auto z-40 flex h-screen w-[272px] shrink-0 flex-col border-r border-primary-500/20 bg-[color-mix(in_srgb,var(--color-primary-100)_85%,white)] dark:bg-[color-mix(in_srgb,var(--color-primary-950)_70%,var(--color-slate-900))] transition-[width,transform] duration-300 lg:translate-x-0',
       isSidebarOpen ? 'lg:w-[272px]' : 'lg:w-[4.75rem]',
       isMobileOpen ? 'translate-x-0' : '-translate-x-full'
     ]"
@@ -126,7 +126,7 @@ const footerActionClass = [
       />
     </nav>
 
-    <div class="mt-auto space-y-3 border-t border-slate-100 px-3 py-3 dark:border-slate-800">
+    <div class="mt-auto space-y-3 border-t border-primary-500/15 px-3 py-3 dark:border-primary-500/20">
       <button
         v-if="!railExpanded"
         type="button"

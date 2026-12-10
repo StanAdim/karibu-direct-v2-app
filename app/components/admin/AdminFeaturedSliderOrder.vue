@@ -4,6 +4,13 @@ import { format } from 'date-fns'
 import { getEventListingImageUrl } from '~/utils/eventImage'
 import AppButton from '~/components/ui/AppButton.vue'
 
+withDefaults(defineProps<{
+  /** Rendered inside a modal: drops the card chrome and scrolls the list. */
+  embedded?: boolean
+}>(), {
+  embedded: false
+})
+
 const emit = defineEmits<{
   changed: []
 }>()
@@ -125,8 +132,15 @@ defineExpose({ reload: loadFeatured })
 </script>
 
 <template>
-  <section class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-    <div class="flex flex-col gap-2 border-b border-slate-100 px-3 py-3 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
+  <section
+    :class="embedded
+      ? 'overflow-hidden'
+      : 'overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900'"
+  >
+    <div
+      class="flex flex-col gap-2 border-b border-slate-100 py-3 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between"
+      :class="embedded ? 'pb-4 pr-10' : 'px-3'"
+    >
       <div>
         <h2 class="text-base font-bold text-slate-900 dark:text-white">
           Landing slider order
@@ -159,7 +173,11 @@ defineExpose({ reload: loadFeatured })
       />
     </div>
 
-    <ol v-else class="divide-y divide-slate-100 dark:divide-slate-800">
+    <ol
+      v-else
+      class="divide-y divide-slate-100 dark:divide-slate-800"
+      :class="embedded ? 'max-h-[75vh] overflow-y-auto' : ''"
+    >
       <li
         v-for="(item, index) in items"
         :key="item.id"

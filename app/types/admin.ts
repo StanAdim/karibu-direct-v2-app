@@ -1,7 +1,16 @@
+import type { CommercialTerms } from './subscription'
+
 export interface AdminSeriesPoint {
   date: string
   revenue: number
   fees: number
+}
+
+export interface AdminLoginPoint {
+  date: string
+  logins: number
+  unique_users: number
+  failed: number
 }
 
 export interface AdminPendingAction {
@@ -40,6 +49,7 @@ export interface AdminOverview {
   pending_draft_events: number
   pending_payments: number
   series: AdminSeriesPoint[]
+  login_series: AdminLoginPoint[]
   pending_actions: AdminPendingAction[]
   regions: AdminRegionStat[]
   activity: AdminActivityItem[]
@@ -153,7 +163,7 @@ export interface EmailTemplateSetting {
   body: string
 }
 
-export interface SubscriptionMonetizationSettings {
+export interface SubscriptionMonetizationSettings extends Partial<CommercialTerms> {
   default_plan_slug: string
   grace_days: number
   usage_warning_percent: number

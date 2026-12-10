@@ -341,24 +341,16 @@ const detailOpen = computed({
           :options="statusOptions"
           :show-selected-chip="false"
         />
-        <label class="block">
-          <span class="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500">From</span>
-          <input
-            v-model="createdFrom"
-            type="datetime-local"
-            :class="controlClass"
-            class="w-full"
-          >
-        </label>
-        <label class="block">
-          <span class="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500">To</span>
-          <input
-            v-model="createdTo"
-            type="datetime-local"
-            :class="controlClass"
-            class="w-full"
-          >
-        </label>
+        <AppDateTimePicker
+          v-model="createdFrom"
+          label="From"
+          placeholder="Any time"
+        />
+        <AppDateTimePicker
+          v-model="createdTo"
+          label="To"
+          placeholder="Any time"
+        />
         <label class="block md:col-span-2">
           <span class="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500">Actor user ID</span>
           <input

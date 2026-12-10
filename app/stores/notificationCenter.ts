@@ -63,9 +63,24 @@ export const useNotificationCenterStore = defineStore('notificationCenter', () =
     }
   }
 
-  async function fetchUnread() {
-    const response = await api.get<ListResponse<{ unread: number }>>('/notifications/unread-count')
-    unread.value = response.data.unread
+  let unreadInflight: Promise<void> | null = null
+  let lastUnreadAt = 0
+  const UNREAD_MIN_INTERVAL_MS = 5000
+
+  /** Deduped + throttled so multiple mounts (bell, plugin, poll) share one request. */
+  function fetchUnread(): Promise<void> {
+    if (unreadInflight) return unreadInflight
+    if (Date.now() - lastUnreadAt < UNREAD_MIN_INTERVAL_MS) return Promise.resolve()
+    lastUnreadAt = Date.now()
+    unreadInflight = api
+      .get<ListResponse<{ unread: number }>>('/notifications/unread-count', { suppressErrorToast: true })
+      .then((response) => {
+        unread.value = response.data.unread
+      })
+      .finally(() => {
+        unreadInflight = null
+      })
+    return unreadInflight
   }
 
   async function fetchInbox(params: Record<string, string | number | boolean> = {}, append = false) {

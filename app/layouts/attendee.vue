@@ -137,7 +137,9 @@ function closeMobileSidebar() {
 function isAccountNavActive(item: (typeof accountNavItems)[number]): boolean {
   const p = route.path.replace(/\/$/, '') || '/'
   if (item.id === 'profile') {
-    return p === '/attendee/profile' || p.startsWith('/attendee/profile/activity')
+    return p === '/attendee/profile'
+      || p.startsWith('/attendee/profile/setting')
+      || p.startsWith('/attendee/profile/activity')
   }
   if (item.id === 'activity') {
     return p.startsWith('/attendee/profile/activity')

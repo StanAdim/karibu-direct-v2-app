@@ -117,7 +117,7 @@ export const useUserProfileStore = defineStore('userProfile', () => {
     error.value = null
     preferencesHydrated.value = false
     try {
-      const raw = await api.get<unknown>('/profile')
+      const raw = await api.get<unknown>('/profile/')
       const data = unwrapResource<ProfileBundlePayload>(raw)
       applyBundle(data)
       await nextTick()
@@ -142,7 +142,7 @@ export const useUserProfileStore = defineStore('userProfile', () => {
     error.value = null
     try {
       const raw = await api.put<unknown>(
-        '/profile',
+        '/profile/',
         buildPutBody({ includeAdditionalInfo: options?.includeAdditionalInfo ?? true }),
       )
       const data = unwrapResource<ProfileBundlePayload>(raw)
@@ -171,7 +171,7 @@ export const useUserProfileStore = defineStore('userProfile', () => {
     saving.value = true
     error.value = null
     try {
-      const raw = await api.put<unknown>('/profile', {
+      const raw = await api.put<unknown>('/profile/', {
         first_name: profile.first_name,
         last_name: profile.last_name,
         phone_number: profile.phone_number || null,

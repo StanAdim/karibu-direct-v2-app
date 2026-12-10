@@ -17,6 +17,7 @@ const searchQuery = ref('')
 const selectedStatus = ref<EventStatus | ''>('')
 const selectedCategory = ref('')
 const filterOpen = ref(false)
+const sliderOpen = ref(false)
 const syncLoading = ref(false)
 const rejectLoading = ref(false)
 const deleteLoading = ref(false)
@@ -316,6 +317,14 @@ const paginationTo = computed(() => {
         <AppButton
           color="neutral"
           type="button"
+          icon="i-lucide-star"
+          @click="sliderOpen = true"
+        >
+          Landing slider
+        </AppButton>
+        <AppButton
+          color="neutral"
+          type="button"
           icon="i-lucide-sliders-horizontal"
           @click="filterOpen = true"
         >
@@ -331,12 +340,6 @@ const paginationTo = computed(() => {
         </AppButton>
       </div>
     </div>
-
-    <AdminFeaturedSliderOrder
-      ref="featuredSliderRef"
-      class="mt-8"
-      @changed="loadEvents"
-    />
 
     <AdminEventReviewTable
       class="mt-8"
@@ -361,6 +364,17 @@ const paginationTo = computed(() => {
         @page-change="(p) => { eventsStore.setPage(p); loadEvents() }"
       />
     </div>
+
+    <AppModal
+      v-model="sliderOpen"
+      max-width="5xl"
+    >
+      <AdminFeaturedSliderOrder
+        ref="featuredSliderRef"
+        embedded
+        @changed="loadEvents"
+      />
+    </AppModal>
 
     <AppModal
       v-model="filterOpen"

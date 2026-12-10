@@ -91,7 +91,6 @@ const navigationItems = computed<OrganizerNavItem[]>(() => {
     items.push({ id: 'team', label: 'Team', icon: 'i-lucide-users-round', to: '/organizer/team' })
   }
   items.push({ id: 'governance', label: 'Responsibilities', icon: 'i-lucide-scale', to: '/organizer/governance' })
-  items.push({ id: 'settings', label: 'Settings', icon: 'i-lucide-settings', to: '/organizer/settings' })
   return items.map(item => (
     subscriptionHold.value && isOperationalNavId(item.id)
       ? { ...item, restricted: true }
@@ -127,10 +126,6 @@ const userMenuItems = computed(() => [
     label: 'Activity',
     icon: 'i-lucide-history',
     to: '/organizer/profile/activity'
-  }, {
-    label: 'Settings',
-    icon: 'i-lucide-settings',
-    to: '/organizer/settings'
   }],
   [{
     label: 'Sign out',
@@ -167,7 +162,6 @@ const pageTitle = computed(() => {
   if (route.path.startsWith('/organizer/profile')) return 'Profile'
   if (route.path.startsWith('/organizer/team')) return 'Team'
   if (route.path.startsWith('/organizer/organization')) return 'My account'
-  if (route.path.startsWith('/organizer/settings')) return 'Settings'
   if (route.path.startsWith('/organizer/analytics')) return 'Analytics'
   if (route.path.startsWith('/organizer/billing')) return 'Billing'
   if (route.path.startsWith('/organizer/payouts')) return 'Payouts'

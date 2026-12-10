@@ -37,28 +37,56 @@ const revenueSparkPath = computed(() =>
   sparklinePath(overview.value.series.map(p => p.revenue))
 )
 
-function chartPaths(key: 'revenue' | 'fees'): { line: string; area: string } {
-  const values = overview.value.series.map(p => p[key])
-  const w = 520
-  const h = 200
+const CHART_W = 520
+const CHART_H = 200
+const CHART_PAD = 8
+
+const loginSeries = computed(() => overview.value.login_series ?? [])
+
+// Shared y-scale so both lines are comparable (unique users can never exceed logins).
+const loginMax = computed(() =>
+  Math.max(...loginSeries.value.map(p => Math.max(p.logins, p.unique_users)), 1)
+)
+
+function loginChartPaths(key: 'logins' | 'unique_users'): { line: string; area: string } {
+  const values = loginSeries.value.map(p => p[key])
   if (!values.length) return { line: '', area: '' }
-  const min = 0
-  const max = Math.max(...values, 1)
-  const pad = 8
   const pts = values.map((v, i) => {
-    const x = pad + (i / (values.length - 1 || 1)) * (w - pad * 2)
-    const y = h - pad - ((v - min) / max) * (h - pad * 2)
+    const x = CHART_PAD + (i / (values.length - 1 || 1)) * (CHART_W - CHART_PAD * 2)
+    const y = CHART_H - CHART_PAD - (v / loginMax.value) * (CHART_H - CHART_PAD * 2)
     return { x, y }
   })
   const line = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ')
-  const last = pts[pts.length - 1]
-  const first = pts[0]
-  const area = `${line} L ${last.x.toFixed(1)} ${h} L ${first.x.toFixed(1)} ${h} Z`
+  const last = pts[pts.length - 1]!
+  const first = pts[0]!
+  const area = `${line} L ${last.x.toFixed(1)} ${CHART_H} L ${first.x.toFixed(1)} ${CHART_H} Z`
   return { line, area }
 }
 
-const revenueChart = computed(() => chartPaths('revenue'))
-const feesChart = computed(() => chartPaths('fees'))
+const loginsChart = computed(() => loginChartPaths('logins'))
+const uniqueUsersChart = computed(() => loginChartPaths('unique_users'))
+
+const loginsEmpty = computed(() =>
+  loginSeries.value.every(p => p.logins === 0 && p.unique_users === 0)
+)
+
+const loginStats = computed(() => {
+  const series = loginSeries.value
+  const total = series.reduce((sum, p) => sum + p.logins, 0)
+  const failed = series.reduce((sum, p) => sum + p.failed, 0)
+  const today = series[series.length - 1]
+  const peak = series.reduce<typeof series[number] | null>(
+    (best, p) => (!best || p.logins > best.logins ? p : best),
+    null
+  )
+  return {
+    total,
+    failed,
+    today: today?.logins ?? 0,
+    peakDate: peak && peak.logins > 0 ? peak.date : null,
+    peakLogins: peak?.logins ?? 0
+  }
+})
 
 const topRegions = computed(() => overview.value.regions)
 const featuredRegion = computed(() => topRegions.value[0] || null)
@@ -197,27 +225,72 @@ function trendLabel(n: number | null): string | null {
 
     <div class="grid gap-4 xl:grid-cols-5">
       <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 xl:col-span-3">
-        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 class="text-lg font-bold text-slate-900 dark:text-white">
-            Revenue vs platform fees
-          </h2>
+        <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white">
+              User logins over time
+            </h2>
+            <p class="mt-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">
+              Successful sign-ins per day, last 14 days
+            </p>
+          </div>
           <div class="flex items-center gap-4 text-xs font-semibold">
             <span class="flex items-center gap-2 text-slate-600 dark:text-slate-300">
               <span class="h-2 w-6 rounded-full bg-primary-600" />
-              Revenue
+              Logins
             </span>
             <span class="flex items-center gap-2 text-slate-600 dark:text-slate-300">
               <span class="h-2 w-6 rounded-full bg-primary-200 dark:bg-primary-800" />
-              Fees
+              Unique users
             </span>
           </div>
         </div>
+
+        <dl class="mb-4 grid grid-cols-3 gap-3">
+          <div class="rounded-xl bg-slate-50 px-3 py-2 dark:bg-slate-800/60">
+            <dt class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              Today
+            </dt>
+            <dd class="text-lg font-bold text-slate-900 dark:text-white">
+              {{ loading ? '—' : loginStats.today.toLocaleString() }}
+            </dd>
+          </div>
+          <div class="rounded-xl bg-slate-50 px-3 py-2 dark:bg-slate-800/60">
+            <dt class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              14-day total
+            </dt>
+            <dd class="text-lg font-bold text-slate-900 dark:text-white">
+              {{ loading ? '—' : loginStats.total.toLocaleString() }}
+            </dd>
+            <p
+              v-if="!loading && loginStats.failed"
+              class="text-[11px] font-medium text-rose-600 dark:text-rose-400"
+            >
+              {{ loginStats.failed.toLocaleString() }} failed attempts
+            </p>
+          </div>
+          <div class="rounded-xl bg-slate-50 px-3 py-2 dark:bg-slate-800/60">
+            <dt class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              Peak day
+            </dt>
+            <dd class="text-lg font-bold text-slate-900 dark:text-white">
+              {{ loading || !loginStats.peakDate ? '—' : loginStats.peakLogins.toLocaleString() }}
+            </dd>
+            <p
+              v-if="!loading && loginStats.peakDate"
+              class="text-[11px] font-medium text-slate-500 dark:text-slate-400"
+            >
+              {{ loginStats.peakDate }}
+            </p>
+          </div>
+        </dl>
+
         <div class="relative h-64 w-full overflow-hidden rounded-xl bg-gradient-to-b from-slate-50 to-white dark:from-slate-800/50 dark:to-slate-900">
           <p
-            v-if="!loading && overview.series.every(p => p.revenue === 0 && p.fees === 0)"
+            v-if="!loading && loginsEmpty"
             class="flex h-full items-center justify-center text-sm text-slate-500"
           >
-            No settled payments in the last 14 days.
+            No sign-ins recorded in the last 14 days.
           </p>
           <svg
             v-else
@@ -227,7 +300,7 @@ function trendLabel(n: number | null): string | null {
           >
             <defs>
               <linearGradient
-                id="adminRevFill"
+                id="adminLoginFill"
                 x1="0"
                 x2="0"
                 y1="0"
@@ -245,7 +318,7 @@ function trendLabel(n: number | null): string | null {
                 />
               </linearGradient>
               <linearGradient
-                id="adminPayFill"
+                id="adminUniqueFill"
                 x1="0"
                 x2="0"
                 y1="0"
@@ -264,22 +337,22 @@ function trendLabel(n: number | null): string | null {
               </linearGradient>
             </defs>
             <path
-              :d="feesChart.area"
-              fill="url(#adminPayFill)"
+              :d="loginsChart.area"
+              fill="url(#adminLoginFill)"
             />
             <path
-              :d="revenueChart.area"
-              fill="url(#adminRevFill)"
+              :d="uniqueUsersChart.area"
+              fill="url(#adminUniqueFill)"
             />
             <path
-              :d="revenueChart.line"
+              :d="loginsChart.line"
               fill="none"
               stroke="#1a6cf2"
               stroke-width="2.5"
               vector-effect="non-scaling-stroke"
             />
             <path
-              :d="feesChart.line"
+              :d="uniqueUsersChart.line"
               fill="none"
               stroke="#7daef9"
               stroke-width="2.5"
@@ -287,11 +360,11 @@ function trendLabel(n: number | null): string | null {
             />
           </svg>
           <div
-            v-if="overview.series.length"
+            v-if="loginSeries.length"
             class="pointer-events-none absolute inset-x-0 bottom-0 flex justify-between border-t border-slate-200/60 px-4 pb-2 pt-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:border-slate-700"
           >
-            <span>{{ overview.series[0]?.date }}</span>
-            <span>{{ overview.series[overview.series.length - 1]?.date }}</span>
+            <span>{{ loginSeries[0]?.date }}</span>
+            <span>{{ loginSeries[loginSeries.length - 1]?.date }}</span>
           </div>
         </div>
       </div>

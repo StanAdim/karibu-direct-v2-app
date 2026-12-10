@@ -123,17 +123,15 @@ function handleSubmit() {
       </h3>
 
       <div class="grid gap-6 sm:grid-cols-2">
-        <AppInput
+        <AppDateTimePicker
           v-model="form.start_time"
-          type="datetime-local"
           label="Start"
           required
           :error="errors.start_time"
         />
 
-        <AppInput
+        <AppDateTimePicker
           v-model="form.end_time"
-          type="datetime-local"
           label="End"
           required
           :error="errors.end_time"

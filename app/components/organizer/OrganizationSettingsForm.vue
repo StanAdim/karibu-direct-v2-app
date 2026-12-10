@@ -6,7 +6,7 @@ const twoFactorHint = ref(false)
 </script>
 
 <template>
-  <div class="space-y-6 max-w-2xl">
+  <div class="space-y-6">
     <section class="rounded-2xl border border-primary-500/10 bg-white dark:bg-slate-900 p-5 shadow-sm">
       <h3 class="font-bold text-slate-900 dark:text-white">
         Notifications

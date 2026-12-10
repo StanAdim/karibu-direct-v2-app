@@ -232,7 +232,7 @@ function focusAdministratorGuidance() {
         </AppButton>
         <AppButton
           v-if="mode === 'page'"
-          to="/organizer/settings"
+          to="/organizer/profile/setting"
           color="neutral"
           icon="i-lucide-settings"
           class="w-full justify-center sm:w-auto"
