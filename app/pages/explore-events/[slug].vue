@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import type {
   EventOrganizerOrganization,
   EventPublicBrowseItem,
   EventPublicSessionItem,
   EventVenue,
+  TicketType,
 } from '~/types'
 import { getEventListingImageUrl, getEventWideBannerUrl } from '~/utils/eventImage'
+import { remainingForTicket } from '~/composables/useAttendeeEventBooking'
+import { usePublicTicketSelection } from '~/composables/usePublicTicketSelection'
 
 declare const definePageMeta: (meta: Record<string, unknown>) => void
 
@@ -56,22 +59,7 @@ interface PublicEventDetailPayload {
   is_featured?: boolean
   sessions_count?: number
   lineup?: EventPublicSessionItem[]
-  ticket_types?: PublicTicketTypeRow[]
-}
-
-interface PublicTicketTypeRow {
-  id: string
-  name: string
-  description?: string | null
-  price: number
-  currency: string
-  quantity: number
-  sold_count: number
-  reserved_count?: number
-  max_per_order: number
-  sales_start: string
-  sales_end: string
-  status: string
+  ticket_types?: TicketType[]
 }
 
 interface PublicEventDetailEnvelope {
@@ -90,20 +78,24 @@ const apiBase = computed(() => String(config.public.apiBase ?? ''))
 const pending = ref(true)
 const event = ref<PublicEventDetailPayload | null>(null)
 const fetchError = ref(false)
-const ticketTypes = ref<PublicTicketTypeRow[]>([])
+const ticketTypes = ref<TicketType[]>([])
 const ticketsPending = ref(false)
 const related = ref<EventPublicBrowseItem[]>([])
 const shareCopied = ref(false)
 
+const eventIdRef = computed(() => event.value?.id)
+const selection = reactive(usePublicTicketSelection(eventIdRef, ticketTypes))
+
 async function load(): Promise<void> {
   if (!slugParam.value) {
-    await router.replace('/events')
+    await router.replace('/explore-events')
     return
   }
   pending.value = true
   fetchError.value = false
   event.value = null
   related.value = []
+  selection.clear()
   try {
     const raw = await $fetch<PublicEventDetailEnvelope>(
       `/events/slug/${encodeURIComponent(slugParam.value)}`,
@@ -117,7 +109,7 @@ async function load(): Promise<void> {
       if (!ticketTypes.value.length) {
         ticketsPending.value = true
         try {
-          const tRaw = await $fetch<{ data?: PublicTicketTypeRow[] }>(
+          const tRaw = await $fetch<{ data?: TicketType[] }>(
             `/events/${encodeURIComponent(data.id)}/ticket-types/public`,
             { baseURL: apiBase.value },
           )
@@ -130,6 +122,7 @@ async function load(): Promise<void> {
           ticketsPending.value = false
         }
       }
+      selection.restore()
       void loadRelated(data)
     }
   }
@@ -165,12 +158,6 @@ async function loadRelated(ev: PublicEventDetailPayload): Promise<void> {
 watch(slugParam, () => void load())
 
 onMounted(load)
-
-function remainingForTicket(t: PublicTicketTypeRow): number {
-  const sold = t.sold_count || 0
-  const res = t.reserved_count || 0
-  return Math.max(0, t.quantity - sold - res)
-}
 
 const { formatFromSource } = useCurrency()
 
@@ -266,7 +253,7 @@ function organizerLabel(ev: PublicEventDetailPayload): string | null {
   return [o.first_name, o.last_name].filter(Boolean).join(' ').trim() || null
 }
 
-function ticketStatusNote(t: PublicTicketTypeRow): string {
+function ticketStatusNote(t: TicketType): string {
   const now = new Date()
   const remaining = remainingForTicket(t)
   if (t.status === 'sold_out' || remaining <= 0) return 'Sold out'
@@ -316,10 +303,45 @@ const ticketStatusLabel = computed(() => {
   return 'Tickets on sale'
 })
 
-const ctaLabel = computed(() => {
-  if (ticketTypes.value.some(tt => Number(tt.price) > 0)) return 'Get tickets'
-  return 'Register free'
+/** Why booking is closed for the whole event (null when tickets can be bought). */
+const bookingClosedReason = computed<string | null>(() => {
+  const ev = event.value
+  if (!ev) return null
+  if (ev.status === 'cancelled') return 'This event has been cancelled.'
+  const end = new Date(ev.end_date)
+  if (!Number.isNaN(end.getTime()) && new Date() > end) return 'This event has ended.'
+  return null
 })
+
+const hasTicketsOnSale = computed(() =>
+  ticketTypes.value.some(t => selection.isPurchasable(t.id)),
+)
+
+/** Total shown in the mobile bar once tickets are selected. */
+const selectionTotalLabel = computed(() => {
+  if (selection.totalTickets === 0) return ''
+  if (selection.paidSubtotal <= 0) return 'Free'
+  const firstPaid = selection.lines
+    .map(l => selection.typesById.get(l.ticket_type_id))
+    .find(t => t && Number(t.price) > 0)
+  return formatMoney(selection.paidSubtotal, firstPaid?.currency || 'TZS')
+})
+
+function scrollToTickets(): void {
+  if (typeof document === 'undefined') return
+  document.getElementById('tickets')?.scrollIntoView({
+    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    block: 'start',
+  })
+}
+
+function onMobileCta(): void {
+  if (selection.totalTickets === 0) {
+    scrollToTickets()
+    return
+  }
+  void selection.continueToBooking()
+}
 
 const capacityPercent = computed(() => {
   const ev = event.value
@@ -387,7 +409,7 @@ async function shareEvent(): Promise<void> {
         It may no longer be public or the link might be outdated.
       </p>
       <NuxtLink
-        to="/events"
+        to="/explore-events"
         class="public-focus-ring mt-8 inline-flex min-h-11 items-center rounded-2xl bg-primary-500 px-6 text-sm font-bold text-white shadow-lg shadow-primary-500/25 transition hover:bg-primary-600"
       >
         Browse events
@@ -399,7 +421,7 @@ async function shareEvent(): Promise<void> {
           Home
         </NuxtLink>
         <AppLucideIcon name="chevron_right" class="text-xs text-slate-400" />
-        <NuxtLink to="/events" class="text-primary-600 hover:underline dark:text-primary-400">
+        <NuxtLink to="/explore-events" class="text-primary-600 hover:underline dark:text-primary-400">
           Events
         </NuxtLink>
         <AppLucideIcon name="chevron_right" class="text-xs text-slate-400" />
@@ -581,7 +603,7 @@ async function shareEvent(): Promise<void> {
           </PublicMotionReveal>
         </div>
 
-        <aside class="space-y-5 lg:sticky lg:top-28">
+        <aside id="tickets" class="scroll-mt-24 space-y-5 lg:sticky lg:top-28">
           <PublicMotionReveal class="public-card-surface p-5 md:p-6" variant="fade-up">
             <div class="flex items-start justify-between gap-3">
               <div>
@@ -589,7 +611,7 @@ async function shareEvent(): Promise<void> {
                   Tickets
                 </h2>
                 <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  {{ ticketStatusLabel }}. Sign in as an attendee to complete booking.
+                  {{ ticketStatusLabel }}. Choose your tickets, then confirm details on the next step.
                 </p>
               </div>
               <button
@@ -602,48 +624,19 @@ async function shareEvent(): Promise<void> {
               </button>
             </div>
 
-            <div v-if="ticketsPending" class="mt-4 text-sm text-slate-500">
-              Loading availability…
-            </div>
-            <ul v-else-if="ticketTypes.length" class="mt-4 space-y-3">
-              <li
-                v-for="t in ticketTypes"
-                :key="t.id"
-                class="rounded-2xl border border-slate-200/80 px-4 py-3 dark:border-slate-700/80"
-              >
-                <div class="flex items-start justify-between gap-3">
-                  <div class="min-w-0">
-                    <p class="font-semibold text-slate-900 dark:text-white">
-                      {{ t.name }}
-                    </p>
-                    <p v-if="t.description" class="mt-0.5 line-clamp-2 text-xs text-slate-500 dark:text-slate-400">
-                      {{ t.description }}
-                    </p>
-                    <p class="mt-1 text-xs font-medium text-slate-500">
-                      {{ ticketStatusNote(t) }}
-                    </p>
-                  </div>
-                  <p class="shrink-0 font-bold text-slate-900 dark:text-white">
-                    {{ formatMoney(Number(t.price), t.currency) }}
-                  </p>
-                </div>
-                <PublicProgressBar
-                  class="mt-2"
-                  :value="remainingForTicket(t)"
-                  :max="t.quantity || 1"
-                />
-              </li>
-            </ul>
-            <p v-else class="mt-4 text-sm text-slate-500 dark:text-slate-400">
-              Ticket types will appear here when the organizer opens sales.
-            </p>
-
-            <NuxtLink
-              :to="`/attendee/events/${event.id}`"
-              class="public-focus-ring mt-5 hidden min-h-12 w-full items-center justify-center rounded-2xl bg-primary-500 px-6 text-sm font-bold text-white shadow-lg shadow-primary-500/25 transition hover:bg-primary-600 lg:inline-flex"
+            <p
+              v-if="bookingClosedReason"
+              class="mt-4 rounded-xl bg-slate-50 px-3 py-3 text-sm text-slate-600 dark:bg-slate-800/60 dark:text-slate-300"
             >
-              {{ ctaLabel }}
-            </NuxtLink>
+              {{ bookingClosedReason }}
+            </p>
+            <PublicTicketPicker
+              v-else
+              :ticket-types="ticketTypes"
+              :loading="ticketsPending"
+              :selection="selection"
+              :status-note="ticketStatusNote"
+            />
           </PublicMotionReveal>
 
           <PublicEventOrganizerCard
@@ -671,7 +664,7 @@ async function shareEvent(): Promise<void> {
               Similar events
             </h2>
           </div>
-          <NuxtLink to="/events" class="public-link-arrow">
+          <NuxtLink to="/explore-events" class="public-link-arrow">
             Browse all
             <AppLucideIcon name="arrow_forward" class="text-sm" />
           </NuxtLink>
@@ -680,7 +673,7 @@ async function shareEvent(): Promise<void> {
           <NuxtLink
             v-for="item in related"
             :key="item.id"
-            :to="`/events/${item.slug}`"
+            :to="`/explore-events/${item.slug}`"
             class="public-focus-ring public-card-surface group overflow-hidden transition hover:-translate-y-1 hover:border-primary-200 dark:hover:border-primary-500/30"
           >
             <div class="aspect-[16/10] overflow-hidden">
@@ -714,19 +707,32 @@ async function shareEvent(): Promise<void> {
     >
       <div class="mx-auto flex max-w-lg items-center gap-3">
         <div class="min-w-0 flex-1">
-          <p class="truncate text-sm font-bold text-slate-900 dark:text-white">
-            {{ event.title }}
-          </p>
-          <p class="truncate text-xs text-slate-500">
-            {{ ticketStatusLabel }}
-          </p>
+          <template v-if="selection.totalTickets > 0">
+            <p class="truncate text-sm font-bold tabular-nums text-slate-900 dark:text-white">
+              {{ selectionTotalLabel }}
+            </p>
+            <p class="truncate text-xs text-slate-500">
+              {{ selection.totalTickets }} ticket{{ selection.totalTickets === 1 ? '' : 's' }} · {{ event.title }}
+            </p>
+          </template>
+          <template v-else>
+            <p class="truncate text-sm font-bold text-slate-900 dark:text-white">
+              {{ event.title }}
+            </p>
+            <p class="truncate text-xs text-slate-500">
+              {{ bookingClosedReason || ticketStatusLabel }}
+            </p>
+          </template>
         </div>
-        <NuxtLink
-          :to="`/attendee/events/${event.id}`"
-          class="public-focus-ring inline-flex min-h-11 shrink-0 items-center rounded-2xl bg-primary-500 px-5 text-sm font-bold text-white shadow-lg shadow-primary-500/25"
+        <button
+          v-if="!bookingClosedReason && (hasTicketsOnSale || ticketsPending || selection.totalTickets > 0)"
+          type="button"
+          class="public-focus-ring inline-flex min-h-11 shrink-0 items-center gap-2 rounded-2xl bg-primary-500 px-5 text-sm font-bold text-white shadow-lg shadow-primary-500/25 transition hover:bg-primary-600 disabled:opacity-60"
+          :disabled="selection.continuing"
+          @click="onMobileCta"
         >
-          {{ ctaLabel }}
-        </NuxtLink>
+          {{ selection.continuing ? 'Working…' : selection.ctaLabel }}
+        </button>
       </div>
     </div>
   </div>

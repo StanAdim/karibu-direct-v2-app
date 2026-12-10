@@ -22,6 +22,11 @@ const emit = defineEmits<{
 }>()
 
 const selectedEvents = ref<Event[]>([])
+const table = useClientTablePage(computed(() => props.events), 10)
+
+watch(() => props.events.map(event => event.id).join('|'), () => {
+  table.reset()
+})
 
 const columns = [
   { key: 'title', label: 'Event' },
@@ -121,7 +126,7 @@ function isSelected(event: Event): boolean {
         </tr>
 
         <tr
-          v-for="event in events"
+          v-for="event in table.rows"
           v-else
           :key="event.id"
           class="hover:bg-gray-50 dark:hover:bg-gray-900"
@@ -218,5 +223,19 @@ function isSelected(event: Event): boolean {
         </tr>
       </tbody>
     </table>
+    <div
+      v-if="table.total > 0"
+      class="border-t border-gray-200 px-4 py-3 dark:border-gray-800"
+    >
+      <AdminPagination
+        :page="table.page"
+        :last-page="table.lastPage"
+        :from="table.from"
+        :to="table.to"
+        :total="table.total"
+        noun="events"
+        @page-change="table.onPageChange"
+      />
+    </div>
   </div>
 </template>

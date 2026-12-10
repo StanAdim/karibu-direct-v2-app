@@ -98,7 +98,8 @@ function rowToParticipant(row: OrganizerAttendeeRow): Participant {
     attendee_phone: row.attendee_phone,
     payment_status: row.payment_status as Registration['payment_status'],
     total_amount: row.price,
-    currency: row.currency
+    currency: row.currency,
+    badge: row.badge
   }
   return participantFromOrganizerRegistration(registration)
 }
@@ -268,7 +269,7 @@ function exportCsv() {
           color="neutral"
           size="sm"
           icon="refresh"
-          :disabled="store.attendeesLoading"
+          :loading="store.attendeesLoading"
           @click="load"
         >
           Refresh
@@ -390,6 +391,9 @@ function exportCsv() {
                 Status
               </th>
               <th class="px-4 py-3 sm:px-6">
+                Badge
+              </th>
+              <th class="px-4 py-3 sm:px-6">
                 Registered
               </th>
               <th class="px-4 py-3 text-right sm:px-6">
@@ -400,7 +404,7 @@ function exportCsv() {
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
             <tr v-if="store.attendeesLoading && !participants.length">
               <td
-                colspan="7"
+                colspan="8"
                 class="px-4 py-10"
               >
                 <LoadingState text="Loading participants..." />
@@ -408,7 +412,7 @@ function exportCsv() {
             </tr>
             <tr v-else-if="!participants.length">
               <td
-                colspan="7"
+                colspan="8"
                 class="px-4 py-10"
               >
                 <EmptyState
@@ -475,6 +479,9 @@ function exportCsv() {
                   :status="p.status"
                   size="sm"
                 />
+              </td>
+              <td class="px-4 py-3 text-xs font-semibold capitalize text-slate-600 sm:px-6 dark:text-slate-300">
+                {{ p.badge?.status?.replaceAll('_', ' ') || 'Not issued' }}
               </td>
               <td class="whitespace-nowrap px-4 py-3 text-xs text-slate-500 sm:px-6">
                 {{ formatDateShort(p.registered_at) }}
@@ -546,6 +553,14 @@ function exportCsv() {
             </dt>
             <dd class="font-medium text-slate-900 dark:text-white">
               {{ detailParticipant.phone || '—' }}
+            </dd>
+          </div>
+          <div class="flex justify-between gap-4">
+            <dt class="text-slate-500">
+              Badge
+            </dt>
+            <dd class="font-medium capitalize text-slate-900 dark:text-white">
+              {{ detailParticipant.badge?.status?.replaceAll('_', ' ') || 'Not issued' }}
             </dd>
           </div>
           <div class="flex justify-between gap-4">

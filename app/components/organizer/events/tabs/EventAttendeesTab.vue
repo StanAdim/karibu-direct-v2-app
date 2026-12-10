@@ -18,6 +18,9 @@ const props = withDefaults(
     loadingRegistrations?: boolean
     registrationsError?: string
     canEdit?: boolean
+    canIssueBadges?: boolean
+    canPrintBadges?: boolean
+    canRevokeBadges?: boolean
   }>(),
   {
     eventTitle: '',
@@ -25,7 +28,10 @@ const props = withDefaults(
     eventRegistered: undefined,
     loadingRegistrations: false,
     registrationsError: '',
-    canEdit: true
+    canEdit: true,
+    canIssueBadges: false,
+    canPrintBadges: false,
+    canRevokeBadges: false
   }
 )
 
@@ -35,6 +41,9 @@ const emit = defineEmits<{
 
 const notifications = useNotifications()
 const registrationStore = useRegistrationStore()
+const badges = useBadgeStore()
+const badgeBusy = ref(false)
+const printableBadgeStatuses = new Set(['issued', 'printed', 'reprinted'])
 
 const searchQuery = ref('')
 const debouncedSearch = refDebounced(searchQuery, 280)
@@ -236,6 +245,106 @@ function isCheckedIn(p: Participant): boolean {
   return p.status === 'checked_in'
 }
 
+function badgeStatusLabel(p: Participant): string {
+  return p.badge?.status ? p.badge.status.replaceAll('_', ' ') : 'Not issued'
+}
+
+function canPrintParticipant(p: Participant): boolean {
+  return p.status === 'confirmed' || p.status === 'checked_in'
+}
+
+async function printBadges(rows: Participant[]) {
+  const ids = rows
+    .filter(p => p.registration_id && canPrintParticipant(p))
+    .map(p => p.registration_id as string)
+  if (!ids.length) {
+    notifications.error('Choose confirmed participants before printing badges')
+    return
+  }
+  const needsIssue = rows.some(p =>
+    p.registration_id
+    && ids.includes(p.registration_id)
+    && !printableBadgeStatuses.has(p.badge?.status || '')
+  )
+  badgeBusy.value = true
+  try {
+    if (needsIssue) {
+      if (!props.canIssueBadges) {
+        notifications.error('Issue the badge before printing it')
+        return
+      }
+      await badges.issue(props.eventId, { registration_ids: ids })
+    }
+    if (!props.canPrintBadges) {
+      notifications.success('Badges issued for these participants')
+      emit('refresh')
+      return
+    }
+    await badges.printPdf(props.eventId, { registration_ids: ids })
+    notifications.success('Badge file opened')
+    emit('refresh')
+  }
+  catch {
+    notifications.error(badges.error || 'Could not print badges')
+  }
+  finally {
+    badgeBusy.value = false
+  }
+}
+
+async function revokeBadge(p: Participant) {
+  if (!p.badge?.id)
+    return
+  const reason = window.prompt('Why is this badge being revoked?')
+  if (!reason || reason.trim().length < 3)
+    return
+  badgeBusy.value = true
+  try {
+    await badges.revoke(props.eventId, [p.badge.id], reason.trim())
+    notifications.success('Badge revoked')
+    emit('refresh')
+  }
+  catch {
+    notifications.error(badges.error || 'Could not revoke the badge')
+  }
+  finally {
+    badgeBusy.value = false
+  }
+}
+
+function rowActions(p: Participant) {
+  const actions = [
+    { label: 'View details', icon: 'i-lucide-eye', onSelect: () => openDetail(p) },
+    {
+      label: checkInBusyId.value === p.id ? 'Checking in…' : 'Manual check-in',
+      icon: 'i-lucide-check',
+      disabled: checkInBusyId.value === p.id || p.status === 'checked_in',
+      onSelect: () => void manualCheckIn(p)
+    }
+  ]
+  if ((props.canPrintBadges || props.canIssueBadges) && canPrintParticipant(p) && p.badge?.status !== 'revoked') {
+    actions.push({
+      label: badgeBusy.value ? 'Preparing badge…' : 'Print badge',
+      icon: 'i-lucide-id-card',
+      disabled: badgeBusy.value,
+      onSelect: () => void printBadges([p])
+    })
+  }
+  if (props.canRevokeBadges && p.badge?.id && p.badge.status !== 'revoked' && p.badge.status !== 'replaced') {
+    actions.push({
+      label: 'Revoke badge',
+      icon: 'i-lucide-ban',
+      disabled: badgeBusy.value,
+      onSelect: () => void revokeBadge(p)
+    })
+  }
+  actions.push(
+    { label: 'Resend ticket info', icon: 'i-lucide-mail', onSelect: () => resendTicketInfo(p) },
+    { label: 'Copy email', icon: 'i-lucide-copy', onSelect: () => void copyEmail(p.email) }
+  )
+  return actions
+}
+
 function participantDisplayId(p: Participant): string {
   const raw = p.ticket.ticket_number || p.id
   const short = raw.slice(-6).toUpperCase()
@@ -268,6 +377,7 @@ function exportCsv() {
     'Confirmation Code',
     'Payment Status',
     'Participant Status',
+    'Badge',
     'Check-in Status',
     'Registration Date',
     'Ticket Qty'
@@ -286,6 +396,7 @@ function exportCsv() {
         `"${(p.confirmation_code || '').replace(/"/g, '""')}"`,
         `"${pay.label}"`,
         `"${getStatusLabel(p.status)}"`,
+        `"${badgeStatusLabel(p)}"`,
         `"${isCheckedIn(p) ? 'Checked in' : 'Not checked in'}"`,
         `"${formatWhen(p.registered_at)}"`,
         `"1"`
@@ -454,10 +565,20 @@ function orderReference(p: Participant): string {
         icon="refresh"
         color="neutral"
         class="shrink-0 self-start !rounded-full !px-5 !py-2.5 !text-sm"
-        :disabled="loadingRegistrations"
+        :loading="loadingRegistrations"
         @click="emit('refresh')"
       >
         Refresh
+      </AppButton>
+      <AppButton
+        v-if="canPrintBadges || canIssueBadges"
+        icon="i-lucide-id-card"
+        color="neutral"
+        class="shrink-0 self-start !rounded-full !px-5 !py-2.5 !text-sm"
+        :loading="badgeBusy"
+        @click="printBadges(filteredParticipants)"
+      >
+        Print badges
       </AppButton>
       <AppButton
         icon="download"
@@ -534,6 +655,9 @@ function orderReference(p: Participant): string {
               <th class="min-w-[100px] px-4 py-4 text-xs font-extrabold uppercase tracking-widest text-slate-500 dark:text-slate-400 sm:px-6">
                 Status
               </th>
+              <th class="min-w-[100px] px-4 py-4 text-xs font-extrabold uppercase tracking-widest text-slate-500 dark:text-slate-400 sm:px-6">
+                Badge
+              </th>
               <th
                 class="min-w-[72px] px-4 py-4 text-center text-xs font-extrabold uppercase tracking-widest text-slate-500 dark:text-slate-400 sm:px-6"
               >
@@ -550,7 +674,7 @@ function orderReference(p: Participant): string {
             <template v-if="filteredParticipants.length === 0">
               <tr>
                 <td
-                  colspan="10"
+                  colspan="11"
                   class="px-8 py-14 text-center text-sm text-slate-500 dark:text-slate-400"
                 >
                   No attendees match your filters.
@@ -618,6 +742,9 @@ function orderReference(p: Participant): string {
                 <td class="px-4 py-4 text-xs font-semibold text-slate-700 dark:text-slate-300 sm:px-6">
                   {{ getStatusLabel(p.status) }}
                 </td>
+                <td class="px-4 py-4 text-xs font-semibold capitalize text-slate-700 dark:text-slate-300 sm:px-6">
+                  {{ badgeStatusLabel(p) }}
+                </td>
                 <td class="px-4 py-4 text-center sm:px-6">
                   <div class="flex justify-center">
                     <AppLucideIcon
@@ -633,19 +760,7 @@ function orderReference(p: Participant): string {
                   </div>
                 </td>
                 <td class="px-6 py-4 text-right sm:px-8">
-                  <TableRowActions
-                    :actions="[
-                      { label: 'View details', icon: 'i-lucide-eye', onSelect: () => openDetail(p) },
-                      {
-                        label: checkInBusyId === p.id ? 'Checking in…' : 'Manual check-in',
-                        icon: 'i-lucide-check',
-                        disabled: checkInBusyId === p.id || p.status === 'checked_in',
-                        onSelect: () => void manualCheckIn(p)
-                      },
-                      { label: 'Resend ticket info', icon: 'i-lucide-mail', onSelect: () => resendTicketInfo(p) },
-                      { label: 'Copy email', icon: 'i-lucide-copy', onSelect: () => void copyEmail(p.email) }
-                    ]"
-                  />
+                  <TableRowActions :actions="rowActions(p)" />
                 </td>
               </tr>
             </template>

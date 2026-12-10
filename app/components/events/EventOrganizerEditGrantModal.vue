@@ -17,6 +17,7 @@ const emit = defineEmits<{
 const eventsStore = useEventsStore()
 const notifications = useNotifications()
 const saving = ref(false)
+const pendingDecision = ref<'grant' | 'deny' | null>(null)
 const granted = ref<AdminEventEditArea[]>([])
 const note = ref('')
 
@@ -38,6 +39,7 @@ async function submit(action: 'grant' | 'deny') {
     return
   }
   saving.value = true
+  pendingDecision.value = action
   try {
     await eventsStore.reviewEventEditRequest(props.request.event_id, props.request.id, {
       action,
@@ -55,6 +57,7 @@ async function submit(action: 'grant' | 'deny') {
   }
   finally {
     saving.value = false
+    pendingDecision.value = null
   }
 }
 </script>
@@ -101,10 +104,10 @@ async function submit(action: 'grant' | 'deny') {
         <AppButton color="neutral" size="sm" :disabled="saving" @click="open = false">
           Later
         </AppButton>
-        <AppButton color="neutral" size="sm" :disabled="saving" @click="submit('deny')">
+        <AppButton color="neutral" size="sm" :disabled="saving" :loading="saving && pendingDecision === 'deny'" @click="submit('deny')">
           Deny
         </AppButton>
-        <AppButton size="sm" :disabled="saving" @click="submit('grant')">
+        <AppButton size="sm" :disabled="saving" :loading="saving && pendingDecision === 'grant'" @click="submit('grant')">
           {{ saving ? 'Saving…' : 'Grant selected' }}
         </AppButton>
       </div>

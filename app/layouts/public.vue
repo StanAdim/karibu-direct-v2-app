@@ -19,7 +19,7 @@ const props = withDefaults(defineProps<Props>(), {
   showNavbar: true,
   showFooter: true,
   navLinks: () => [
-    { label: 'Explore', to: '/events' },
+    { label: 'Explore', to: '/explore-events' },
     { label: 'Host an Event', to: '/organizer/dashboard' },
     { label: 'Help', to: '/help' },
   ],

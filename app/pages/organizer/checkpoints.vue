@@ -519,7 +519,7 @@ function rowActions(checkpoint: Checkpoint): TableRowActionItem[] {
           color="neutral"
           size="sm"
           icon="refresh"
-          :disabled="listLoading"
+          :loading="listLoading"
           @click="eventId && load(eventId)"
         >
           Refresh

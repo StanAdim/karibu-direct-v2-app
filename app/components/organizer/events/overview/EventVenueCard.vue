@@ -16,9 +16,13 @@ const formatLabel = computed(() => {
 })
 
 const cityRegion = computed(() => {
-  const city = props.venue?.city?.trim()
   const country = props.venue?.country?.trim()
-  return [city, country].filter(Boolean).join(', ')
+  const drilled = [props.venue?.ward, props.venue?.district, props.venue?.region]
+    .map(part => part?.trim())
+    .filter(Boolean)
+  // Prefer the drill-down chain; legacy events only have a free-text city.
+  const place = drilled.length > 0 ? drilled : [props.venue?.city?.trim()]
+  return [...place, country].filter(Boolean).join(', ')
 })
 </script>
 

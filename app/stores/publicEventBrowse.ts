@@ -64,6 +64,7 @@ export interface PublicBrowseQuery {
   end_date?: string | undefined
   price_max?: number | null
   location?: string | null
+  venue_type?: string | null
 }
 
 export const usePublicEventBrowseStore = defineStore('publicEventBrowse', () => {
@@ -77,8 +78,10 @@ export const usePublicEventBrowseStore = defineStore('publicEventBrowse', () => 
     last_page: 1
   })
   const api = useApi()
+  let requestSeq = 0
 
   async function fetchBrowse(q: PublicBrowseQuery): Promise<void> {
+    const seq = ++requestSeq
     loading.value = true
     error.value = null
     try {
@@ -98,14 +101,20 @@ export const usePublicEventBrowseStore = defineStore('publicEventBrowse', () => 
       if (q.search?.trim()) params.append('search', q.search.trim())
       if (q.start_date) params.append('start_date', q.start_date)
       if (q.end_date) params.append('end_date', q.end_date)
-      if (q.price_max != null && q.price_max > 0 && q.price_max < 500) {
+      if (q.price_max != null && Number.isFinite(q.price_max) && q.price_max >= 0) {
         params.append('price_max', String(q.price_max))
       }
       if (q.location?.trim()) params.append('location', q.location.trim())
+      const venueType = (q.venue_type || '').trim().toLowerCase()
+      if (venueType === 'physical' || venueType === 'virtual' || venueType === 'hybrid') {
+        params.append('venue_type', venueType)
+      }
 
       const raw = await api.get<unknown>(`/events/public/browse?${params.toString()}`, {
         suppressErrorToast: true
       })
+
+      if (seq !== requestSeq) return
 
       const { rows, meta } = extractPaginatedRows<EventPublicBrowseItem>(raw)
 
@@ -120,11 +129,12 @@ export const usePublicEventBrowseStore = defineStore('publicEventBrowse', () => 
       pagination.value = normalizePagedMeta(meta, fb)
     }
     catch (e) {
+      if (seq !== requestSeq) return
       error.value = e
       items.value = []
     }
     finally {
-      loading.value = false
+      if (seq === requestSeq) loading.value = false
     }
   }
 

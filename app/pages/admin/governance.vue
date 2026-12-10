@@ -10,6 +10,7 @@ definePageMeta({
 const api = useApi()
 const notifications = useNotifications()
 const tenants = ref<TenantDirectoryRow[]>([])
+const tenantTable = useClientTablePage(tenants, 10)
 const grants = ref<TenantAccessGrantRow[]>([])
 const scopes = ref<string[]>([])
 const loading = ref(false)
@@ -163,7 +164,8 @@ onMounted(() => {
         <div class="md:col-span-2">
           <AppButton
             type="submit"
-            :disabled="saving || form.scopes.length === 0"
+            :disabled="form.scopes.length === 0"
+            :loading="saving"
           >
             Create grant
           </AppButton>
@@ -188,7 +190,7 @@ onMounted(() => {
         </thead>
         <tbody>
           <tr
-            v-for="row in tenants"
+            v-for="row in tenantTable.rows"
             :key="row.organization_id"
             class="border-t border-slate-100 dark:border-slate-800"
           >
@@ -217,6 +219,20 @@ onMounted(() => {
           </tr>
         </tbody>
       </table>
+      <div
+        v-if="tenantTable.total > 0"
+        class="border-t border-slate-100 px-4 py-3 dark:border-slate-800"
+      >
+        <AdminPagination
+          :page="tenantTable.page"
+          :last-page="tenantTable.lastPage"
+          :from="tenantTable.from"
+          :to="tenantTable.to"
+          :total="tenantTable.total"
+          noun="organisations"
+          @page-change="tenantTable.onPageChange"
+        />
+      </div>
     </section>
 
     <section class="space-y-2">

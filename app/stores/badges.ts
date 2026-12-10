@@ -11,6 +11,7 @@ import type {
   BadgeVerifyResult
 } from '~/types'
 import { unwrapList, unwrapResource } from '~/utils/unwrapApiResource'
+import { normalizePagedMeta, type PagedMeta } from '~/utils/pagination'
 
 const PACK_KEY = 'karibcon.badge.pack'
 const QUEUE_KEY = 'karibcon.badge.queue'
@@ -29,6 +30,12 @@ export const useBadgeStore = defineStore('badges', () => {
   const config = ref<BadgeConfig | null>(null)
   const roster = ref<BadgeRosterItem[]>([])
   const rosterTotal = ref(0)
+  const rosterPagination = ref<PagedMeta>({
+    total: 0,
+    page: 1,
+    per_page: 20,
+    last_page: 1
+  })
   const mine = ref<BadgeDetail[]>([])
   const loading = ref(false)
   const error = ref<string | null>(null)
@@ -81,15 +88,22 @@ export const useBadgeStore = defineStore('badges', () => {
     loading.value = true
     error.value = null
     try {
-      const query: Record<string, string | number | boolean> = { page: 1, size: 100 }
+      const query: Record<string, string | number | boolean> = { page: 1, size: 20 }
       for (const [key, value] of Object.entries(params)) {
         if (value !== undefined && value !== '') query[key] = value
       }
       const raw = await api.get<unknown>(`/badges/events/${eventId}/roster`, { params: query })
       const list = unwrapList<BadgeRosterItem>(raw)
       roster.value = list.data
-      const meta = list.meta as { pagination?: { total?: number }, total?: number } | undefined
-      rosterTotal.value = meta?.pagination?.total ?? meta?.total ?? list.data.length
+      const page = Number(query.page) || 1
+      const size = Number(query.size) || 20
+      rosterPagination.value = normalizePagedMeta(list.meta, {
+        total: list.data.length,
+        page,
+        per_page: size,
+        last_page: 1
+      })
+      rosterTotal.value = rosterPagination.value.total
       return list.data
     }
     catch (err) {
@@ -294,6 +308,7 @@ export const useBadgeStore = defineStore('badges', () => {
     config,
     roster,
     rosterTotal,
+    rosterPagination,
     mine,
     loading,
     error,

@@ -270,7 +270,8 @@ onUnmounted(() => {
             <div class="flex justify-end">
               <AppButton
                 type="submit"
-                :disabled="profileStore.loading || profileStore.saving"
+                :disabled="profileStore.loading"
+                :loading="profileStore.saving"
               >
                 {{ profileStore.saving ? 'Saving…' : 'Save Changes' }}
               </AppButton>

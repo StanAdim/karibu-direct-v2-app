@@ -159,7 +159,7 @@ function onCancel(): void {
         <AppButton color="neutral" type="button" @click="onCancel">
           Cancel
         </AppButton>
-        <AppButton type="button" :disabled="profileStore.saving" @click="onSave">
+        <AppButton type="button" :loading="profileStore.saving" @click="onSave">
           {{ profileStore.saving ? 'Saving…' : 'Save location' }}
         </AppButton>
       </div>

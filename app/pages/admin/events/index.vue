@@ -323,7 +323,7 @@ const paginationTo = computed(() => {
         </AppButton>
         <AppButton
           type="button"
-          :disabled="syncLoading"
+          :loading="syncLoading"
           icon="i-lucide-refresh-cw"
           @click="syncAll"
         >

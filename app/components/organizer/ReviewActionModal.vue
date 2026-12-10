@@ -131,7 +131,8 @@ const canSubmit = computed(() => {
         </AppButton>
         <AppButton
           type="button"
-          :disabled="!canSubmit || loading"
+          :disabled="!canSubmit"
+          :loading="loading"
           @click="submit"
         >
           {{ loading ? 'Saving…' : 'Submit review' }}

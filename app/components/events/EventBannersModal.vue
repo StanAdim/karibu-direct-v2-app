@@ -125,7 +125,7 @@ async function onFilePicked(
               size="sm"
               color="neutral"
               icon="photo_camera"
-              :disabled="uploadingWide"
+              :loading="uploadingWide"
               @click="wideInputRef?.click()"
             >
               {{ uploadingWide ? 'Uploading…' : 'Upload' }}
@@ -168,7 +168,7 @@ async function onFilePicked(
               size="sm"
               color="neutral"
               icon="photo_camera"
-              :disabled="uploadingListing"
+              :loading="uploadingListing"
               @click="listingInputRef?.click()"
             >
               {{ uploadingListing ? 'Uploading…' : 'Upload' }}

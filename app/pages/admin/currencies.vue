@@ -92,7 +92,7 @@ onMounted(() => void load())
       </div>
       <AppButton
         color="primary"
-        :disabled="refreshing"
+        :loading="refreshing"
         @click="refreshProvider"
       >
         {{ refreshing ? 'Refreshing…' : 'Refresh from provider' }}
@@ -163,7 +163,7 @@ onMounted(() => void load())
             >
             <AppButton
               size="sm"
-              :disabled="savingRate"
+              :loading="savingRate"
               @click="saveRate"
             >
               Save

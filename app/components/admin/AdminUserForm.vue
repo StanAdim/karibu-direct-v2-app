@@ -218,7 +218,7 @@ function onSubmit() {
       </AppButton>
       <AppButton
         type="submit"
-        :disabled="saving"
+        :loading="saving"
       >
         {{ saving ? 'Saving…' : mode === 'create' ? 'Create user' : 'Save changes' }}
       </AppButton>

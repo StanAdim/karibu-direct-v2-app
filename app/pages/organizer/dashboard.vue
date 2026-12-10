@@ -43,6 +43,12 @@ const upcomingRows = computed(() =>
   })
 )
 
+const upcomingTable = useClientTablePage(upcomingRows, 8)
+
+watch(() => upcomingRows.value.map(event => event.id).join('|'), () => {
+  upcomingTable.reset()
+})
+
 function capacityProgress(sold: number, capacity: number) {
   if (capacity <= 0) return 0
   return Math.min(100, Math.round((sold / capacity) * 100))
@@ -77,7 +83,7 @@ const eventBuckets = computed(() => ({
           color="neutral"
           type="button"
           icon="i-lucide-refresh-cw"
-          :disabled="loading"
+          :loading="loading"
           @click="workspace.refreshDashboardSummary()"
         >
           Refresh
@@ -242,8 +248,8 @@ const eventBuckets = computed(() => ({
       </div>
       <div
         v-else
-        class="overflow-x-auto"
       >
+        <div class="overflow-x-auto">
         <table class="w-full min-w-[720px] text-left">
           <thead>
             <tr class="bg-slate-50 dark:bg-slate-800/50">
@@ -269,7 +275,7 @@ const eventBuckets = computed(() => ({
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
             <tr
-              v-for="event in upcomingRows"
+              v-for="event in upcomingTable.rows"
               :key="event.id"
             >
               <td class="px-4 py-2">
@@ -338,6 +344,21 @@ const eventBuckets = computed(() => ({
             </tr>
           </tbody>
         </table>
+        </div>
+        <div
+          v-if="upcomingTable.lastPage > 1"
+          class="border-t border-slate-100 px-4 py-3 dark:border-slate-800"
+        >
+          <AdminPagination
+            :page="upcomingTable.page"
+            :last-page="upcomingTable.lastPage"
+            :from="upcomingTable.from"
+            :to="upcomingTable.to"
+            :total="upcomingTable.total"
+            noun="events"
+            @page-change="upcomingTable.onPageChange"
+          />
+        </div>
       </div>
     </section>
   </div>

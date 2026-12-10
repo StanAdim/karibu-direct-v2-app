@@ -172,7 +172,7 @@ function cancel() {
           <AppButton
             size="sm"
             type="submit"
-            :disabled="loading"
+            :loading="loading"
           >
             {{ loading ? 'Saving...' : 'Save' }}
           </AppButton>

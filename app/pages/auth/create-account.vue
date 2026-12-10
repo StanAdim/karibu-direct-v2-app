@@ -285,7 +285,7 @@ async function handleSocialSignup(provider: string) {
       <AppButton
         type="submit"
         block
-        :disabled="loading"
+        :loading="loading"
         icon="arrow_forward"
         icon-position="right"
       >

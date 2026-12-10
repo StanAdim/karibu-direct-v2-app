@@ -279,7 +279,7 @@ const detailOpen = computed({
           color="neutral"
           type="button"
           icon="i-lucide-refresh-cw"
-          :disabled="loading"
+          :loading="loading"
           @click="load()"
         >
           Refresh

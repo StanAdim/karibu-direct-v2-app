@@ -294,7 +294,7 @@ function cancel() {
           <AppButton
             size="sm"
             type="submit"
-            :disabled="props.loading"
+            :loading="props.loading"
           >
             {{ props.loading ? 'Saving...' : (isEditing ? 'Update Ticket Type' : 'Create Ticket Type') }}
           </AppButton>

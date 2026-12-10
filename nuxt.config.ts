@@ -84,6 +84,8 @@ export default defineNuxtConfig({
   routeRules: {
     '/login': { redirect: '/auth/login' },
     '/register': { redirect: '/auth/create-account' },
+    '/events': { redirect: '/explore-events' },
+    '/events/**': { redirect: '/explore-events/**' },
     '/admin': { redirect: '/admin/dashboard' },
     '/admin/**': { ssr: false },
     '/organizer/**': { ssr: false },

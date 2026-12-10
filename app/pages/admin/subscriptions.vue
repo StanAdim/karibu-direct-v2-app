@@ -24,6 +24,7 @@ const assignForm = reactive({
 const orgSearch = ref('')
 const orgStatus = ref('')
 const orgPage = ref(1)
+const orgPageSize = 12
 
 const orgStatusOptions = [
   { label: 'All statuses', value: '' },
@@ -60,19 +61,35 @@ const planOptions = computed(() =>
 const addons = computed(() => catalog.value?.add_ons || [])
 const features = computed(() => catalog.value?.features || [])
 
-onMounted(async () => {
-  await store.fetchAdminCatalog()
-  await store.fetchOrganizerSubscriptions({ page: 1, size: 12 })
-  await store.fetchRevenue().catch(() => null)
-})
+const orgLastPage = computed(() => Math.max(1, Math.ceil(store.adminTotal / orgPageSize) || 1))
+const orgFrom = computed(() => (store.adminTotal === 0 ? 0 : (orgPage.value - 1) * orgPageSize + 1))
+const orgTo = computed(() => Math.min(orgPage.value * orgPageSize, store.adminTotal))
 
-watch([orgSearch, orgStatus, orgPage], () => {
-  void store.fetchOrganizerSubscriptions({
+function loadOrganizerPage() {
+  return store.fetchOrganizerSubscriptions({
     page: orgPage.value,
-    size: 12,
+    size: orgPageSize,
     search: orgSearch.value || undefined,
     status: orgStatus.value || undefined
   })
+}
+
+onMounted(async () => {
+  await store.fetchAdminCatalog()
+  await loadOrganizerPage()
+  await store.fetchRevenue().catch(() => null)
+})
+
+watch([orgSearch, orgStatus], () => {
+  if (orgPage.value !== 1) {
+    orgPage.value = 1
+    return
+  }
+  void loadOrganizerPage()
+})
+
+watch(orgPage, () => {
+  void loadOrganizerPage()
 })
 
 function emptyPlan(): SubscriptionPlan {
@@ -178,7 +195,7 @@ async function assign() {
       notes: assignForm.notes || undefined
     })
     assignOpen.value = false
-    await store.fetchOrganizerSubscriptions({ page: orgPage.value, size: 12, search: orgSearch.value, status: orgStatus.value })
+    await loadOrganizerPage()
     notifications.success({ title: 'Subscription assigned' })
   }
   finally {
@@ -191,20 +208,20 @@ async function adjustCredits(id: string, delta: number) {
     credit_delta: delta,
     credit_reason: delta > 0 ? 'Manual credit grant' : 'Manual credit reduction'
   })
-  await store.fetchOrganizerSubscriptions({ page: orgPage.value, size: 12, search: orgSearch.value, status: orgStatus.value })
+  await loadOrganizerPage()
   await store.fetchRevenue().catch(() => null)
   notifications.success({ title: 'Event credits updated' })
 }
 
 async function extendTerm(id: string) {
   await store.patchOrganizer(id, { extend_months: 1, credit_reason: 'Manual validity extension' })
-  await store.fetchOrganizerSubscriptions({ page: orgPage.value, size: 12, search: orgSearch.value, status: orgStatus.value })
+  await loadOrganizerPage()
   notifications.success({ title: 'Validity extended by 1 month' })
 }
 
 async function setStatus(id: string, status: string) {
   await store.patchOrganizer(id, { status })
-  await store.fetchOrganizerSubscriptions({ page: orgPage.value, size: 12, search: orgSearch.value, status: orgStatus.value })
+  await loadOrganizerPage()
   notifications.success({ title: `Marked ${status}` })
 }
 
@@ -213,7 +230,7 @@ async function trialAction(id: string, action: 'grant' | 'extend' | 'revoke' | '
     action === 'extend' ? { action, extend_days: 14 } : { action, override_eligibility: true },
     id
   )
-  await store.fetchOrganizerSubscriptions({ page: orgPage.value, size: 12, search: orgSearch.value, status: orgStatus.value })
+  await loadOrganizerPage()
   notifications.success({ title: `Trial ${action}` })
 }
 
@@ -523,6 +540,20 @@ function toggleFeature(key: string) {
           </tbody>
         </table>
       </div>
+      <div
+        v-if="store.adminTotal > 0"
+        class="border-t border-slate-100 px-4 py-3 dark:border-slate-800"
+      >
+        <AdminPagination
+          :page="orgPage"
+          :last-page="orgLastPage"
+          :from="orgFrom"
+          :to="orgTo"
+          :total="store.adminTotal"
+          noun="organisers"
+          @page-change="orgPage = $event"
+        />
+      </div>
     </div>
 
     <div
@@ -691,7 +722,7 @@ function toggleFeature(key: string) {
             Cancel
           </AppButton>
           <AppButton
-            :disabled="saving"
+            :loading="saving"
             type="button"
             @click="savePlan"
           >
@@ -748,7 +779,7 @@ function toggleFeature(key: string) {
             Cancel
           </AppButton>
           <AppButton
-            :disabled="saving"
+            :loading="saving"
             type="button"
             @click="saveAddon"
           >
@@ -797,7 +828,8 @@ function toggleFeature(key: string) {
             Cancel
           </AppButton>
           <AppButton
-            :disabled="saving || !assignForm.organizer_id || !assignForm.plan_id"
+            :disabled="!assignForm.organizer_id || !assignForm.plan_id"
+            :loading="saving"
             type="button"
             @click="assign"
           >

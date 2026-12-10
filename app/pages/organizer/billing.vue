@@ -30,6 +30,7 @@ onMounted(async () => {
   ])
 })
 
+const invoiceTable = useClientTablePage(computed(() => store.invoices), 10)
 const current = computed(() => store.current)
 const plans = computed(() => store.catalog?.plans || [])
 const addons = computed(() => store.catalog?.add_ons || [])
@@ -212,7 +213,7 @@ async function markRead(id: string) {
         <AppButton
           v-if="canManageBilling && !current.cancel_at_period_end"
           color="neutral"
-          :disabled="working"
+          :loading="working"
           type="button"
           @click="cancel"
         >
@@ -356,7 +357,8 @@ async function markRead(id: string) {
           class="mt-auto"
           size="sm"
           :color="current?.plan.id === plan.id ? 'neutral' : undefined"
-          :disabled="working || !termAvailable(plan)"
+          :disabled="!termAvailable(plan)"
+          :loading="working"
           type="button"
           @click="choosePlan(plan)"
         >
@@ -413,7 +415,7 @@ async function markRead(id: string) {
           v-if="canManageBilling"
           size="sm"
           :color="current?.plan.id === detailsPlan.id ? 'neutral' : undefined"
-          :disabled="working"
+          :loading="working"
           type="button"
           @click="choosePlan(detailsPlan)"
         >
@@ -486,7 +488,8 @@ async function markRead(id: string) {
           >
         </label>
         <AppButton
-          :disabled="working || extraCredits < 1"
+          :disabled="extraCredits < 1"
+          :loading="working"
           type="button"
           @click="buyCredits"
         >
@@ -556,7 +559,7 @@ async function markRead(id: string) {
           </thead>
           <tbody>
             <tr
-              v-for="invoice in store.invoices"
+              v-for="invoice in invoiceTable.rows"
               :key="invoice.order_id"
               class="border-t border-slate-100 dark:border-slate-800"
             >
@@ -575,6 +578,20 @@ async function markRead(id: string) {
             </tr>
           </tbody>
         </table>
+        <div
+          v-if="invoiceTable.total > 0"
+          class="mt-3 border-t border-slate-100 pt-3 dark:border-slate-800"
+        >
+          <AdminPagination
+            :page="invoiceTable.page"
+            :last-page="invoiceTable.lastPage"
+            :from="invoiceTable.from"
+            :to="invoiceTable.to"
+            :total="invoiceTable.total"
+            noun="invoices"
+            @page-change="invoiceTable.onPageChange"
+          />
+        </div>
       </div>
     </section>
   </div>

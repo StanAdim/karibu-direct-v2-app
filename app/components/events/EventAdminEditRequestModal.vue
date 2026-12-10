@@ -84,7 +84,7 @@ async function submit() {
         <AppButton color="neutral" size="sm" :disabled="saving" @click="open = false">
           Cancel
         </AppButton>
-        <AppButton size="sm" :disabled="saving" @click="submit">
+        <AppButton size="sm" :loading="saving" @click="submit">
           {{ saving ? 'Sending…' : 'Send request' }}
         </AppButton>
       </div>

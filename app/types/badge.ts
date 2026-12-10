@@ -63,6 +63,7 @@ export interface BadgeContent {
   ticket_type: string
   event_name: string
   event_dates: string
+  venue?: string
   badge_code: string
   logo: string | null
   event_logo: string | null

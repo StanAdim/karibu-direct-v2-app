@@ -59,7 +59,7 @@ async function accept() {
         v-if="status.can_accept"
         class="mt-3"
         type="button"
-        :disabled="accepting"
+        :loading="accepting"
         @click="accept"
       >
         Accept tenant agreement

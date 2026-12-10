@@ -35,7 +35,6 @@ import EventCheckpointsTab from '~/components/organizer/events/tabs/EventCheckpo
 import EventAttendeesTab from '~/components/organizer/events/tabs/EventAttendeesTab.vue'
 import EventTicketTypesTab from '~/components/organizer/events/tabs/EventTicketTypesTab.vue'
 import EventAnalyticsTab from '~/components/organizer/events/tabs/EventAnalyticsTab.vue'
-import EventBadgesTab from '~/components/organizer/events/tabs/EventBadgesTab.vue'
 import type { TicketTypeUpsertInput } from '~/stores/ticket_types'
 import { getEventListingImageUrl } from '~/utils/eventImage'
 
@@ -147,7 +146,6 @@ const organizerEventTabs = [
   { id: 'ticket_types', label: 'Ticket Types' },
   { id: 'checkpoints', label: 'Checkpoints' },
   { id: 'attendees', label: 'Attendee List' },
-  { id: 'badges', label: 'Badges' },
   { id: 'analytics', label: 'Analytics' }
 ] as const
 
@@ -203,7 +201,7 @@ async function ensureTabData(tab: OrganizerEventTabId) {
     promises.push(checkpointStore.fetchEventCheckpoints(id))
   }
 
-  const needRegs = tab === 'sessions' || tab === 'attendees' || tab === 'badges'
+  const needRegs = tab === 'sessions' || tab === 'attendees'
   if (needRegs && !tabFetchFlags.registrations) {
     tabFetchFlags.registrations = true
     promises.push(registrationStore.fetchEventRegistrations(id))
@@ -930,7 +928,7 @@ onUnmounted(() => {
               <AppButton
                 color="neutral"
                 size="sm"
-                :disabled="sliderOrderSaving"
+                :loading="sliderOrderSaving"
                 class="!shadow-none"
                 @click="saveFeaturedSliderOrder"
               >
@@ -942,7 +940,8 @@ onUnmounted(() => {
               color="neutral"
               size="sm"
               icon="star"
-              :disabled="featureLoading || (!event.is_featured && !canFeatureOnLanding)"
+              :disabled="!event.is_featured && !canFeatureOnLanding"
+              :loading="featureLoading"
               class="!shadow-sm !bg-white !text-slate-800 border border-slate-200/80 hover:!bg-[#e8efff]/80 dark:!bg-slate-900 dark:border-slate-700 dark:!text-slate-100"
               @click="toggleFeaturedOnLanding"
             >
@@ -1087,14 +1086,10 @@ onUnmounted(() => {
               :loading-registrations="registrationStore.loadingEventRegistrations"
               :registrations-error="registrationStore.error?.message"
               :can-edit="canEditArea('attendees')"
+              :can-issue-badges="canIssueBadges"
+              :can-print-badges="canPrintBadges"
+              :can-revoke-badges="canRevokeBadges"
               @refresh="registrationStore.fetchEventRegistrations(event.id)"
-            />
-            <EventBadgesTab
-              v-else-if="activeTab === 'badges'"
-              :event-id="event.id"
-              :can-issue="canIssueBadges"
-              :can-print="canPrintBadges"
-              :can-revoke="canRevokeBadges"
             />
             <EventAnalyticsTab
               v-else-if="activeTab === 'analytics'"

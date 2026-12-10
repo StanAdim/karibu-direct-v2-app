@@ -163,7 +163,6 @@ function cancel() {
             size="sm"
             type="submit"
             :loading="loading"
-            :disabled="loading"
           >
             Save
           </AppButton>

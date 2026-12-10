@@ -7,6 +7,8 @@ import TicketSelectionCard from '~/components/attendee/events/TicketSelectionCar
 import FreeRegistrationForm from '~/components/attendee/events/FreeRegistrationForm.vue'
 import CheckoutSummary from '~/components/attendee/events/CheckoutSummary.vue'
 import BookingConfirmation from '~/components/attendee/events/BookingConfirmation.vue'
+import CheckoutPanel from '~/components/attendee/events/CheckoutPanel.vue'
+import AppModal from '~/components/common/AppModal.vue'
 import EventOrganizerCard from '~/components/attendee/events/AttendeeEventOrganizerCard.vue'
 import EventVenueCard from '~/components/attendee/events/AttendeeEventVenueCard.vue'
 import RelatedEvents from '~/components/attendee/events/RelatedEvents.vue'
@@ -49,6 +51,8 @@ const relatedLoading = ref(false)
 const bookingError = ref<string | null>(null)
 const idempotencyKey = ref<string>('')
 const pendingOrderId = ref<string | null>(null)
+const checkoutOpen = ref(false)
+const checkoutSettled = ref(false)
 const confirmedTickets = ref<Ticket[]>([])
 const confirmationKind = ref<'free' | 'paid' | null>(null)
 
@@ -453,7 +457,7 @@ async function handleBook() {
       else {
         notifications.success('Reservation created — complete payment to confirm.')
       }
-      await router.push(`/checkout/${result.orderId}`)
+      checkoutOpen.value = true
     }
   }
   catch (e: unknown) {
@@ -476,6 +480,28 @@ async function handleBook() {
     bookingLoading.value = false
   }
 }
+
+function openCheckout() {
+  if (!pendingOrderId.value)
+    return
+  checkoutOpen.value = true
+}
+
+function onCheckoutPaid(tickets: Ticket[]) {
+  confirmedTickets.value = tickets
+  confirmationKind.value = 'paid'
+  checkoutSettled.value = true
+  const ev = event.value
+  if (ev)
+    clearBookingSession(ev.id)
+}
+
+watch(checkoutOpen, (open) => {
+  if (!open && checkoutSettled.value) {
+    pendingOrderId.value = null
+    checkoutSettled.value = false
+  }
+})
 
 async function shareEvent() {
   const url = typeof window !== 'undefined' ? window.location.href : ''
@@ -682,7 +708,7 @@ async function toggleSavedEv() {
               <p class="font-semibold text-slate-900 dark:text-white">
                 You have a reservation in progress.
               </p>
-              <AppButton color="primary" size="sm" :to="`/checkout/${pendingOrderId}`">
+              <AppButton color="primary" size="sm" @click="openCheckout">
                 Resume checkout
               </AppButton>
             </div>
@@ -741,7 +767,8 @@ async function toggleSavedEv() {
                 class="min-h-12 text-base font-bold"
                 icon="arrow_forward"
                 icon-position="right"
-                :disabled="bookingLoading || totalTickets === 0"
+                :disabled="totalTickets === 0"
+                :loading="bookingLoading"
                 @click="handleBook"
               >
                 {{ bookingLoading ? 'Working…' : ctaLabel }}
@@ -789,13 +816,24 @@ async function toggleSavedEv() {
             color="primary"
             block
             class="min-h-12 text-base font-bold"
-            :disabled="bookingLoading || totalTickets === 0"
+            :disabled="totalTickets === 0"
+            :loading="bookingLoading"
             @click="handleBook"
           >
             {{ bookingLoading ? 'Working…' : ctaLabel }}
           </AppButton>
         </div>
       </div>
+
+      <AppModal v-model="checkoutOpen" max-width="lg" align="top">
+        <CheckoutPanel
+          v-if="checkoutOpen && pendingOrderId"
+          embedded
+          :order-id="pendingOrderId"
+          @paid="onCheckoutPaid"
+          @close="checkoutOpen = false"
+        />
+      </AppModal>
     </template>
   </div>
 </template>

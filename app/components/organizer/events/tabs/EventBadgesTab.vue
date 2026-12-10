@@ -14,10 +14,14 @@ const notifications = useNotifications()
 const categoryId = ref('')
 const query = ref('')
 const status = ref('')
+const page = ref(1)
+const pageSize = 20
 const selected = ref<string[]>([])
+const badgeIdByRegistration = ref<Record<string, string>>({})
 const historyOpen = ref(false)
 const historyRows = ref<Awaited<ReturnType<typeof badges.history>>>([])
-const busy = ref(false)
+const busyAction = ref<'generate' | 'issue' | 'print' | 'revoke' | null>(null)
+const busy = computed(() => busyAction.value !== null)
 
 async function load() {
   await badges.fetchConfig(props.eventId)
@@ -32,15 +36,34 @@ function rosterParams() {
   return {
     q: query.value,
     status: status.value,
-    category_id: categoryId.value || undefined
+    category_id: categoryId.value || undefined,
+    page: page.value,
+    size: pageSize
   }
 }
+
+const rosterFrom = computed(() => {
+  if (!badges.rosterTotal) return 0
+  return (badges.rosterPagination.page - 1) * badges.rosterPagination.per_page + 1
+})
+
+const rosterTo = computed(() =>
+  Math.min(badges.rosterPagination.page * badges.rosterPagination.per_page, badges.rosterTotal)
+)
 
 onMounted(() => {
   void load().catch(() => notifications.error(badges.error || 'Could not load badges'))
 })
 
 watch([query, status, categoryId], () => {
+  if (page.value !== 1) {
+    page.value = 1
+    return
+  }
+  void badges.fetchRoster(props.eventId, rosterParams()).catch(() => {})
+})
+
+watch(page, () => {
   void badges.fetchRoster(props.eventId, rosterParams()).catch(() => {})
 })
 
@@ -51,7 +74,7 @@ function scope() {
 }
 
 async function run(action: 'generate' | 'issue' | 'print') {
-  busy.value = true
+  busyAction.value = action
   try {
     const body = scope()
     if (action === 'generate') await badges.generate(props.eventId, body)
@@ -64,16 +87,18 @@ async function run(action: 'generate' | 'issue' | 'print') {
     notifications.error('That badge action could not be completed')
   }
   finally {
-    busy.value = false
+    busyAction.value = null
   }
 }
 
 async function revokeSelected() {
-  const ids = badges.roster.filter(row => selected.value.includes(row.registration_id) && row.badge_id).map(row => row.badge_id as string)
+  const ids = selected.value
+    .map(id => badgeIdByRegistration.value[id])
+    .filter((id): id is string => Boolean(id))
   if (!ids.length) return
   const reason = window.prompt('Why is this badge being revoked?')
   if (!reason || reason.trim().length < 3) return
-  busy.value = true
+  busyAction.value = 'revoke'
   try {
     await badges.revoke(props.eventId, ids, reason.trim())
     notifications.success('Badge revoked')
@@ -83,7 +108,7 @@ async function revokeSelected() {
     notifications.error('Could not revoke the badge')
   }
   finally {
-    busy.value = false
+    busyAction.value = null
   }
 }
 
@@ -92,10 +117,18 @@ async function openHistory(badgeId: string) {
   historyOpen.value = true
 }
 
-function toggle(id: string) {
-  selected.value = selected.value.includes(id)
-    ? selected.value.filter(row => row !== id)
-    : [...selected.value, id]
+function toggle(id: string, badgeId: string | null) {
+  if (selected.value.includes(id)) {
+    selected.value = selected.value.filter(row => row !== id)
+    const next = { ...badgeIdByRegistration.value }
+    delete next[id]
+    badgeIdByRegistration.value = next
+    return
+  }
+  selected.value = [...selected.value, id]
+  if (badgeId) {
+    badgeIdByRegistration.value = { ...badgeIdByRegistration.value, [id]: badgeId }
+  }
 }
 
 function statusLabel(value: string | null) {
@@ -112,10 +145,10 @@ function statusLabel(value: string | null) {
           <p class="text-sm text-slate-500">Standard 100 × 70 mm conference badge. {{ badges.rosterTotal }} participants.</p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <AppButton v-if="canIssue" color="neutral" :disabled="busy" @click="run('generate')">Generate</AppButton>
-          <AppButton v-if="canIssue" color="neutral" :disabled="busy" @click="run('issue')">Issue</AppButton>
-          <AppButton v-if="canPrint" :disabled="busy" @click="run('print')">Print PDF</AppButton>
-          <AppButton v-if="canRevoke" color="neutral" :disabled="busy || !selected.length" @click="revokeSelected">Revoke</AppButton>
+          <AppButton v-if="canIssue" color="neutral" :disabled="busy" :loading="busyAction === 'generate'" @click="run('generate')">Generate</AppButton>
+          <AppButton v-if="canIssue" color="neutral" :disabled="busy" :loading="busyAction === 'issue'" @click="run('issue')">Issue</AppButton>
+          <AppButton v-if="canPrint" :disabled="busy" :loading="busyAction === 'print'" @click="run('print')">Print PDF</AppButton>
+          <AppButton v-if="canRevoke" color="neutral" :disabled="busy || !selected.length" :loading="busyAction === 'revoke'" @click="revokeSelected">Revoke</AppButton>
         </div>
       </div>
       <div class="flex flex-wrap gap-2">
@@ -151,7 +184,7 @@ function statusLabel(value: string | null) {
           <tbody>
             <tr v-for="row in badges.roster" :key="row.registration_id" class="border-t border-slate-100 dark:border-slate-800">
               <td class="px-2 py-2">
-                <input type="checkbox" :checked="selected.includes(row.registration_id)" @change="toggle(row.registration_id)">
+                <input type="checkbox" :checked="selected.includes(row.registration_id)" @change="toggle(row.registration_id, row.badge_id)">
               </td>
               <td class="px-2 py-2">
                 <p class="font-medium text-slate-900 dark:text-white">{{ row.attendee_name || 'Unnamed participant' }}</p>
@@ -172,6 +205,20 @@ function statusLabel(value: string | null) {
             </tr>
           </tbody>
         </table>
+      </div>
+      <div
+        v-if="badges.rosterTotal > 0"
+        class="border-t border-slate-100 px-2 py-3 dark:border-slate-800"
+      >
+        <AdminPagination
+          :page="badges.rosterPagination.page"
+          :last-page="badges.rosterPagination.last_page"
+          :from="rosterFrom"
+          :to="rosterTo"
+          :total="badges.rosterTotal"
+          noun="participants"
+          @page-change="page = $event"
+        />
       </div>
     </section>
 

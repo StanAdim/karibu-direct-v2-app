@@ -85,7 +85,7 @@ async function accept() {
           ({{ preview.email }}). This invitation expires
           {{ new Date(preview.expires_at).toLocaleString() }}.
         </p>
-        <AppButton type="button" :disabled="accepting" @click="accept">
+        <AppButton type="button" :loading="accepting" @click="accept">
           {{ auth.isAuthenticated ? 'Accept invitation' : 'Sign in to accept' }}
         </AppButton>
       </div>

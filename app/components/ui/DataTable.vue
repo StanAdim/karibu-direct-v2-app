@@ -15,6 +15,7 @@ interface Props {
   rowKey?: keyof T | ((row: T) => string | number)
   emptyText?: string
   emptyIcon?: string
+  pageSize?: number
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -22,7 +23,8 @@ const props = withDefaults(defineProps<Props>(), {
   selectable: false,
   rowKey: 'id' as keyof T,
   emptyText: 'No data available',
-  emptyIcon: 'i-lucide-inbox'
+  emptyIcon: 'i-lucide-inbox',
+  pageSize: 10
 })
 
 const emit = defineEmits<{
@@ -103,6 +105,12 @@ function handleSort(column: Column<T>) {
 
   emit('sort', key, sortDirection.value)
 }
+
+const table = useClientTablePage(computed(() => props.data), props.pageSize)
+
+watch(() => props.data.map(row => String(getRowKey(row))).join('|'), () => {
+  table.reset()
+})
 
 const alignmentClasses = {
   left: 'text-left',
@@ -185,7 +193,7 @@ const alignmentClasses = {
           </tr>
 
           <tr
-            v-for="row in data"
+            v-for="row in table.rows"
             v-else
             :key="getRowKey(row)"
             class="cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900"
@@ -232,6 +240,20 @@ const alignmentClasses = {
           </tr>
         </tbody>
       </table>
+    </div>
+    <div
+      v-if="table.total > 0"
+      class="border-t border-gray-200 px-3 py-3 dark:border-gray-800"
+    >
+      <AdminPagination
+        :page="table.page"
+        :last-page="table.lastPage"
+        :from="table.from"
+        :to="table.to"
+        :total="table.total"
+        noun="rows"
+        @page-change="table.onPageChange"
+      />
     </div>
   </div>
 </template>

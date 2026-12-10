@@ -447,7 +447,8 @@ onBeforeUnmount(() => {
         <AppButton
           type="submit"
           color="neutral"
-          :disabled="!manualCode.trim() || verifying"
+          :disabled="!manualCode.trim()"
+          :loading="verifying"
         >
           Verify
         </AppButton>

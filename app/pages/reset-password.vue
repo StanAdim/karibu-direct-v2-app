@@ -89,7 +89,8 @@ async function submit() {
       <AppButton
         type="submit"
         block
-        :disabled="loading || done"
+        :disabled="done"
+        :loading="loading"
       >
         {{ loading ? 'Updating…' : 'Update password' }}
       </AppButton>

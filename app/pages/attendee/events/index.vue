@@ -384,7 +384,7 @@ onMounted(() => {
               icon="arrow_forward"
               icon-position="right"
               color="primary"
-              :disabled="eventsStore.loading"
+              :loading="eventsStore.loading"
               @click="exploreMore"
             >
               Load more

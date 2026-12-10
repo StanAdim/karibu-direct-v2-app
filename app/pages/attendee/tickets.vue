@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { refDebounced } from '@vueuse/core'
 import QRCode from 'qrcode'
-import type { Ticket } from '~/types'
+import type { BadgeDetail, BadgeTemplate, Ticket } from '~/types'
 import { isTicketValid } from '~/types'
 import AppModal from '~/components/common/AppModal.vue'
 import AppButton from '~/components/ui/AppButton.vue'
+import BadgePreview from '~/components/badges/BadgePreview.vue'
 import { getEventListingImageUrl } from '~/utils/eventImage'
 
 definePageMeta({
@@ -20,8 +21,12 @@ const selectedTicket = ref<Ticket | null>(null)
 const qrModalOpen = ref(false)
 const qrCodeDataUrl = ref<string | null>(null)
 const qrCodeLoading = ref(false)
+const badgeModalOpen = ref(false)
+const badgeLoading = ref(false)
+const activeBadge = ref<BadgeDetail | null>(null)
 
 const registrationStore = useRegistrationStore()
+const badges = useBadgeStore()
 const notifications = useNotifications()
 const config = useRuntimeConfig()
 
@@ -97,6 +102,67 @@ function fullName(ticket: Ticket): string {
   return merged || 'Ticket holder'
 }
 
+function badgeFace(badge: BadgeDetail): BadgeTemplate {
+  return {
+    id: badge.template_id || badge.badge_id || 'badge',
+    event_id: badge.event_id || '',
+    category_id: badge.category_id,
+    name: badge.category_name || 'Badge',
+    width_mm: 100,
+    height_mm: 70,
+    orientation: 'landscape',
+    background_color: '#FFFFFF',
+    accent_color: badge.category_color || '#0F766E',
+    text_color: '#0F172A',
+    font_family: 'Helvetica',
+    logo_url: badge.content?.logo || null,
+    background_url: null,
+    fields: [
+      { key: 'event_name', label: 'Event', x: 8, y: 8, w: 84, h: 10, visible: true, align: 'center', weight: 'bold' },
+      { key: 'full_name', label: 'Name', x: 8, y: 28, w: 84, h: 12, visible: true, align: 'center', weight: 'bold' },
+      { key: 'title', label: 'Title', x: 8, y: 42, w: 84, h: 6, visible: true, align: 'center', weight: 'regular' },
+      { key: 'organisation', label: 'Organisation', x: 8, y: 50, w: 84, h: 6, visible: true, align: 'center', weight: 'regular' },
+      { key: 'category', label: 'Category', x: 18, y: 60, w: 64, h: 8, visible: true, align: 'center', weight: 'bold' },
+      { key: 'qr', label: 'QR', x: 35, y: 70, w: 30, h: 24, visible: true, align: 'center', weight: 'regular' }
+    ],
+    collection_instructions: badge.collection_instructions,
+    is_active: true
+  }
+}
+
+async function showBadge(ticket: Ticket): Promise<void> {
+  selectedTicket.value = ticket
+  activeBadge.value = null
+  badgeLoading.value = true
+  badgeModalOpen.value = true
+  try {
+    const rows = await badges.fetchMine()
+    activeBadge.value = rows.find(row =>
+      row.registration_id === ticket.id
+      && row.badge_status !== 'replaced'
+      && row.content
+    ) ?? null
+  }
+  catch {
+    notifications.error(badges.error || 'Could not load this registration badge')
+  }
+  finally {
+    badgeLoading.value = false
+  }
+}
+
+async function downloadActiveBadge(): Promise<void> {
+  const badge = activeBadge.value
+  if (!badge?.badge_id)
+    return
+  try {
+    await badges.downloadPdf(`/badges/me/${badge.badge_id}/pdf`, `badge-${badge.public_code || badge.badge_id}.pdf`)
+  }
+  catch {
+    notifications.error('Could not download the badge')
+  }
+}
+
 async function showQrCode(ticket: Ticket): Promise<void> {
   selectedTicket.value = ticket
   qrCodeDataUrl.value = null
@@ -170,7 +236,7 @@ onMounted(() => {
       <AppButton
         color="neutral"
         icon="i-lucide-refresh-cw"
-        :disabled="loadingTickets"
+        :loading="loadingTickets"
         @click="loadTickets"
       >
         Refresh
@@ -363,10 +429,14 @@ onMounted(() => {
               <AppLucideIcon name="qr_code_scanner" class="text-lg" />
               QR & check-in
             </button>
-            <NuxtLink :to="`/attendee/badges?event=${ticket.event_id}`" class="btn-secondary text-sm px-4 py-2.5 inline-flex items-center gap-2">
+            <button
+              type="button"
+              class="btn-secondary text-sm px-4 py-2.5 inline-flex items-center gap-2"
+              @click="showBadge(ticket)"
+            >
               <AppLucideIcon name="badge" class="text-lg" />
-              Event badge
-            </NuxtLink>
+              Registration badge
+            </button>
             <NuxtLink :to="`/attendee/events/${ticket.event_id}`" class="btn-secondary text-sm px-4 py-2.5 inline-flex items-center gap-2">
               <AppLucideIcon name="visibility" class="text-lg" />
               Event details
@@ -454,6 +524,58 @@ onMounted(() => {
         <AppButton class="mt-6 w-full max-w-xs mx-auto justify-center" color="neutral" @click="qrModalOpen = false">
           Close
         </AppButton>
+      </div>
+    </AppModal>
+
+    <AppModal v-model="badgeModalOpen" max-width="lg">
+      <div class="text-center">
+        <h3 class="text-lg font-bold text-slate-900 dark:text-white">
+          Registration badge
+        </h3>
+        <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          {{ selectedTicket?.event?.title || activeBadge?.content?.event_name }}
+        </p>
+
+        <div v-if="badgeLoading" class="py-16">
+          <LoadingState text="Loading badge…" />
+        </div>
+        <div v-else-if="activeBadge?.content" class="mt-6 space-y-4">
+          <div class="flex justify-center">
+            <BadgePreview :template="badgeFace(activeBadge)" :content="activeBadge.content" :max-width="280" />
+          </div>
+          <p class="text-sm text-slate-600 dark:text-slate-300">
+            {{ activeBadge.content.full_name }}
+            <span v-if="activeBadge.content.ticket_type"> · {{ activeBadge.content.ticket_type }}</span>
+          </p>
+          <p
+            v-if="activeBadge.collection_instructions"
+            class="mx-auto max-w-md rounded-2xl bg-slate-50 px-3 py-2 text-sm text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+          >
+            {{ activeBadge.collection_instructions }}
+          </p>
+          <p v-if="activeBadge.badge_status === 'revoked'" class="text-sm font-medium text-rose-700">
+            This badge was revoked<span v-if="activeBadge.revoke_reason">: {{ activeBadge.revoke_reason }}</span>.
+          </p>
+          <div class="flex flex-wrap justify-center gap-2">
+            <AppButton
+              :disabled="!activeBadge.badge_id || activeBadge.badge_status === 'revoked'"
+              @click="downloadActiveBadge"
+            >
+              Download PDF
+            </AppButton>
+            <AppButton color="neutral" @click="badgeModalOpen = false">
+              Close
+            </AppButton>
+          </div>
+        </div>
+        <div v-else class="py-12">
+          <p class="text-sm text-slate-500">
+            This registration does not have a badge yet. It appears after the registration is confirmed.
+          </p>
+          <AppButton class="mt-6" color="neutral" @click="badgeModalOpen = false">
+            Close
+          </AppButton>
+        </div>
       </div>
     </AppModal>
   </div>

@@ -81,8 +81,17 @@ export interface EventVenue {
   type: string
   name?: string
   address?: string
+  /** Derived by the API from the selected region when drill-down ids are set. */
   city?: string
   country?: string
+  /** Location drill-down ids (`locations.id`). */
+  region_id?: number | null
+  district_id?: number | null
+  ward_id?: number | null
+  /** Names resolved by the API from the ids above. */
+  region?: string | null
+  district?: string | null
+  ward?: string | null
   coordinates?: {
     lat: number
     lng: number

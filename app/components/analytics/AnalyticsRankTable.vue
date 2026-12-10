@@ -15,6 +15,11 @@ const props = withDefaults(defineProps<{
 
 const router = useRouter()
 const currencyStore = useCurrencyStore()
+const table = useClientTablePage(computed(() => props.rows), 8)
+
+watch(() => props.rows.map(row => row.id).join('|'), () => {
+  table.reset()
+})
 
 function formatCell(value: string | number | null | undefined, money?: boolean): string {
   if (value == null || value === '') return '—'
@@ -69,7 +74,7 @@ function formatCell(value: string | number | null | undefined, money?: boolean):
             </td>
           </tr>
           <tr
-            v-for="row in rows"
+            v-for="row in table.rows"
             v-else
             :key="row.id"
             class="border-t border-slate-100 dark:border-slate-800"
@@ -89,6 +94,20 @@ function formatCell(value: string | number | null | undefined, money?: boolean):
           </tr>
         </tbody>
       </table>
+    </div>
+    <div
+      v-if="table.lastPage > 1"
+      class="border-t border-slate-100 px-5 py-3 dark:border-slate-800"
+    >
+      <AdminPagination
+        :page="table.page"
+        :last-page="table.lastPage"
+        :from="table.from"
+        :to="table.to"
+        :total="table.total"
+        noun="rows"
+        @page-change="table.onPageChange"
+      />
     </div>
   </article>
 </template>

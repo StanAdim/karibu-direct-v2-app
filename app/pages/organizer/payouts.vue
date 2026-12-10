@@ -69,7 +69,7 @@ async function requestPayout() {
           color="neutral"
           size="sm"
           icon="refresh"
-          :disabled="store.financesLoading"
+          :loading="store.financesLoading"
           @click="store.fetchFinances({ page: 1, size: 8, days: 90 })"
         >
           Refresh
@@ -77,7 +77,7 @@ async function requestPayout() {
         <AppButton
           size="sm"
           icon="payments"
-          :disabled="requesting"
+          :loading="requesting"
           @click="requestPayout"
         >
           Request payout

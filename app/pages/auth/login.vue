@@ -235,7 +235,7 @@ async function handleSocialLogin(provider: string) {
       <AppButton
         type="submit"
         block
-        :disabled="loading"
+        :loading="loading"
       >
         {{ loading ? 'Signing In...' : 'Login' }}
       </AppButton>
@@ -290,7 +290,7 @@ async function handleSocialLogin(provider: string) {
           <AppButton
             type="submit"
             block
-            :disabled="resetLoading"
+            :loading="resetLoading"
             class="mt-2"
           >
             {{ resetLoading ? 'Sending link...' : 'Send Reset Link' }}

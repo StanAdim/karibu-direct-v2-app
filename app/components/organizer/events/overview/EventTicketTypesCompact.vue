@@ -22,6 +22,11 @@ const props = withDefaults(defineProps<{
 
 const route = useRoute()
 const notifications = useNotifications()
+const ticketTable = useClientTablePage(computed(() => props.tickets), 8)
+
+watch(() => props.tickets.map(ticket => ticket.id).join('|'), () => {
+  ticketTable.reset()
+})
 
 const manageLabel = computed(() => (props.canManage ? 'Manage tickets' : 'View tickets'))
 
@@ -132,7 +137,7 @@ function statusClass(status: string): string {
         </thead>
         <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
           <tr
-            v-for="tt in tickets"
+            v-for="tt in ticketTable.rows"
             :key="tt.id"
             class="text-on-surface"
           >
@@ -177,7 +182,7 @@ function statusClass(status: string): string {
       class="space-y-2 md:hidden"
     >
       <li
-        v-for="tt in tickets"
+        v-for="tt in ticketTable.rows"
         :key="`m-${tt.id}`"
         class="rounded-lg border border-gray-100 bg-gray-50/80 p-3 dark:border-gray-800 dark:bg-gray-950/50"
       >
@@ -220,5 +225,19 @@ function statusClass(status: string): string {
         </dl>
       </li>
     </ul>
+    <div
+      v-if="ticketTable.lastPage > 1"
+      class="mt-3"
+    >
+      <AdminPagination
+        :page="ticketTable.page"
+        :last-page="ticketTable.lastPage"
+        :from="ticketTable.from"
+        :to="ticketTable.to"
+        :total="ticketTable.total"
+        noun="ticket types"
+        @page-change="ticketTable.onPageChange"
+      />
+    </div>
   </EventOverviewSection>
 </template>

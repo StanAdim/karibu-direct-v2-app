@@ -139,7 +139,8 @@ defineExpose({ reload: loadFeatured })
         color="neutral"
         size="sm"
         icon="i-lucide-refresh-cw"
-        :disabled="loading || saving"
+        :disabled="saving"
+        :loading="loading"
         @click="loadFeatured"
       >
         Refresh

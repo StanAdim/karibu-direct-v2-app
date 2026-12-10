@@ -15,7 +15,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   navLinks: () => [
-    { label: 'Explore', to: '/events' },
+    { label: 'Explore', to: '/explore-events' },
     { label: 'Host an Event', to: '/organizer/dashboard' },
     { label: 'Help', to: '/help' },
   ],
@@ -39,7 +39,7 @@ const resolvedNavLinks = computed(() =>
       link.active
       ?? (route.path === link.to
         || (link.to !== '/' && route.path.startsWith(link.to))
-        || (link.to === '/events' && route.path === '/')),
+        || (link.to === '/explore-events' && route.path === '/')),
   })),
 )
 

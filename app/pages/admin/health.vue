@@ -41,7 +41,7 @@ async function toggleMaintenance() {
         color="neutral"
         type="button"
         icon="i-lucide-refresh-cw"
-        :disabled="store.healthLoading"
+        :loading="store.healthLoading"
         @click="store.fetchHealth()"
       >
         Recheck
@@ -102,7 +102,7 @@ async function toggleMaintenance() {
         <AppButton
           :color="store.settings?.maintenance_mode ? 'neutral' : 'primary'"
           type="button"
-          :disabled="store.settingsSaving"
+          :loading="store.settingsSaving"
           @click="toggleMaintenance"
         >
           {{ store.settings?.maintenance_mode ? 'Disable maintenance' : 'Enable maintenance' }}

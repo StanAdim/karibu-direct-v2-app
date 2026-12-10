@@ -34,9 +34,9 @@ const defaultSections: FooterSection[] = [
   {
     title: 'Discover',
     links: [
-      { label: 'Browse events', href: '/events' },
-      { label: 'Virtual events', href: '/events?type=virtual' },
-      { label: 'Music', href: '/events?category=music' },
+      { label: 'Browse events', href: '/explore-events' },
+      { label: 'Virtual events', href: '/explore-events?type=virtual' },
+      { label: 'Music', href: '/explore-events?category=music' },
       { label: 'Local guides', href: '/guides' },
     ],
   },

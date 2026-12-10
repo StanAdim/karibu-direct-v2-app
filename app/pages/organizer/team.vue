@@ -100,6 +100,14 @@ const visibleInvitations = computed(() => {
   })
 })
 
+const memberTable = useClientTablePage(visibleMembers, 10)
+const invitationTable = useClientTablePage(visibleInvitations, 10)
+
+watch([search, memberFilter], () => {
+  memberTable.reset()
+  invitationTable.reset()
+})
+
 const editorTitle = computed(() => {
   if (editorKind.value === 'member') return 'Edit access'
   if (editorKind.value === 'invitation') return 'Edit invitation'
@@ -582,7 +590,7 @@ async function cancelInvite(invite: TeamInvitation) {
               </td>
             </tr>
             <tr
-              v-for="member in visibleMembers"
+              v-for="member in memberTable.rows"
               :key="member.id"
               class="border-t border-slate-100 dark:border-slate-800"
               :class="member.status === 'suspended' ? 'bg-amber-50/70 dark:bg-amber-950/20' : ''"
@@ -634,6 +642,20 @@ async function cancelInvite(invite: TeamInvitation) {
           </tbody>
         </table>
       </div>
+      <div
+        v-if="memberTable.total > 0"
+        class="border-t border-slate-100 px-4 py-3 dark:border-slate-800"
+      >
+        <AdminPagination
+          :page="memberTable.page"
+          :last-page="memberTable.lastPage"
+          :from="memberTable.from"
+          :to="memberTable.to"
+          :total="memberTable.total"
+          noun="members"
+          @page-change="memberTable.onPageChange"
+        />
+      </div>
     </section>
 
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
@@ -661,7 +683,7 @@ async function cancelInvite(invite: TeamInvitation) {
               </td>
             </tr>
             <tr
-              v-for="invite in visibleInvitations"
+              v-for="invite in invitationTable.rows"
               :key="invite.id"
               class="border-t border-slate-100 dark:border-slate-800"
             >
@@ -699,6 +721,20 @@ async function cancelInvite(invite: TeamInvitation) {
             </tr>
           </tbody>
         </table>
+      </div>
+      <div
+        v-if="invitationTable.total > 0"
+        class="border-t border-slate-100 px-4 py-3 dark:border-slate-800"
+      >
+        <AdminPagination
+          :page="invitationTable.page"
+          :last-page="invitationTable.lastPage"
+          :from="invitationTable.from"
+          :to="invitationTable.to"
+          :total="invitationTable.total"
+          noun="invitations"
+          @page-change="invitationTable.onPageChange"
+        />
       </div>
     </section>
 
@@ -765,7 +801,7 @@ async function cancelInvite(invite: TeamInvitation) {
           <AppButton type="button" color="neutral" @click="editorOpen = false">
             Cancel
           </AppButton>
-          <AppButton type="submit" :disabled="working">
+          <AppButton type="submit" :loading="working">
             {{ editorSubmitLabel }}
           </AppButton>
         </div>

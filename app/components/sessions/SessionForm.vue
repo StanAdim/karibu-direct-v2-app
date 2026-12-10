@@ -224,7 +224,7 @@ function handleSubmit() {
       <AppButton
         size="sm"
         type="submit"
-        :disabled="loading"
+        :loading="loading"
       >
         {{ loading ? (isEditing ? 'Updating…' : 'Saving…') : (isEditing ? 'Update session' : 'Create session') }}
       </AppButton>

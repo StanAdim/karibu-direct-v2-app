@@ -59,6 +59,20 @@ const visibilityOptions: { value: EventVisibility; label: string; description: s
 
 const { options: venueTypes } = useReferenceCatalog('venue_type')
 
+const venueGeo = computed({
+  get: () => ({
+    region_id: form.venue?.region_id ?? null,
+    district_id: form.venue?.district_id ?? null,
+    ward_id: form.venue?.ward_id ?? null
+  }),
+  set: (value) => {
+    if (!form.venue) return
+    form.venue.region_id = value.region_id
+    form.venue.district_id = value.district_id
+    form.venue.ward_id = value.ward_id
+  }
+})
+
 function resetFormFromEvent(event: Event) {
   form.title = event.title
   form.description = event.description
@@ -72,6 +86,9 @@ function resetFormFromEvent(event: Event) {
     address: event.venue.address,
     city: event.venue.city,
     country: event.venue.country,
+    region_id: event.venue.region_id ?? null,
+    district_id: event.venue.district_id ?? null,
+    ward_id: event.venue.ward_id ?? null,
     coordinates: event.venue.coordinates,
     virtual_url: event.venue.virtual_url,
     virtual_platform: event.venue.virtual_platform
@@ -306,14 +323,13 @@ function handleCancel() {
               placeholder="Conference Center"
             />
             <AppInput
-              v-model="form.venue.city"
-              label="City"
-              placeholder="New York"
-            />
-            <AppInput
               v-model="form.venue.address"
               label="Address"
               placeholder="123 Main St"
+              class="sm:col-span-2"
+            />
+            <EventLocationSelect
+              v-model="venueGeo"
               class="sm:col-span-2"
             />
           </div>
@@ -391,7 +407,7 @@ function handleCancel() {
           <AppButton
             size="sm"
             type="submit"
-            :disabled="loading"
+            :loading="loading"
           >
             {{ loading ? 'Updating...' : 'Update Event' }}
           </AppButton>

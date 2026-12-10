@@ -6,6 +6,7 @@ const PUBLIC_ROUTES = [
   '/auth/create-account',
   '/forgot-password',
   '/reset-password',
+  '/explore-events',
   '/events',
   '/terms',
   '/privacy',

@@ -60,6 +60,20 @@ const currencyOptions = computed(() =>
   currencyStore.currencies.map(c => ({ label: `${c.code} · ${c.name}`, value: c.code }))
 )
 
+const venueGeo = computed({
+  get: () => ({
+    region_id: form.venue.region_id ?? null,
+    district_id: form.venue.district_id ?? null,
+    ward_id: form.venue.ward_id ?? null
+  }),
+  set: (value) => {
+    form.venue.region_id = value.region_id
+    form.venue.district_id = value.district_id
+    form.venue.ward_id = value.ward_id
+    if (value.region_id != null) delete errors.region_id
+  }
+})
+
 function resetForm() {
   form.title = ''
   form.description = 'Event in details description'
@@ -72,7 +86,10 @@ function resetForm() {
     name: '',
     address: '',
     city: '',
-    country: ''
+    country: '',
+    region_id: null,
+    district_id: null,
+    ward_id: null
   }
   form.visibility = 'public'
   form.capacity = 100
@@ -121,6 +138,10 @@ function validateForm(): boolean {
   }
   else if (form.start_date && new Date(form.end_date) < new Date(form.start_date)) {
     newErrors.end_date = 'End date must be after start date'
+  }
+
+  if (form.venue.type !== 'virtual' && form.venue.region_id == null) {
+    newErrors.region_id = 'Select the region where the event takes place'
   }
 
   if (form.capacity < 1) {
@@ -297,14 +318,14 @@ function handleCancel() {
               placeholder="Conference Center"
             />
             <AppInput
-              v-model="form.venue.city"
-              label="City"
-              placeholder="New York"
-            />
-            <AppInput
               v-model="form.venue.address"
               label="Address"
               placeholder="123 Main St"
+              class="sm:col-span-2"
+            />
+            <EventLocationSelect
+              v-model="venueGeo"
+              :region-error="errors.region_id"
               class="sm:col-span-2"
             />
           </div>
@@ -389,7 +410,7 @@ function handleCancel() {
           <AppButton
             size="sm"
             type="submit"
-            :disabled="loading"
+            :loading="loading"
           >
             {{ loading ? 'Creating...' : 'Create Event' }}
           </AppButton>

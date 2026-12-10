@@ -140,7 +140,7 @@ async function loadFeaturedEvents(): Promise<void> {
   try {
     const params = new URLSearchParams({
       page: '1',
-      size: '8',
+      size: '4',
       browse_tab: 'popular'
     })
     if (activeCategoryId.value !== 'all') {
@@ -149,7 +149,7 @@ async function loadFeaturedEvents(): Promise<void> {
     const raw = await api.get<unknown>(`/events/public/browse?${params.toString()}`, {
       suppressErrorToast: true
     })
-    featuredEvents.value = extractPaginatedData<EventPublicBrowseItem>(raw)
+    featuredEvents.value = extractPaginatedData<EventPublicBrowseItem>(raw).slice(0, 4)
   }
   catch {
     featuredError.value = true
@@ -241,18 +241,18 @@ function getStartedRoute(): string {
 
 function handleSearch(query: string, location?: string) {
   router.push({
-    path: '/events',
+    path: '/explore-events',
     query: { q: query, location }
   })
 }
 
 function handleViewEvent(slug: string) {
-  router.push(`/events/${slug}`)
+  router.push(`/explore-events/${slug}`)
 }
 
 function handleSelectCity(city: string) {
   router.push({
-    path: '/events',
+    path: '/explore-events',
     query: { location: city }
   })
 }
@@ -321,7 +321,7 @@ function handleSelectCity(city: string) {
               Hand-picked experiences trending across the community.
             </p>
           </div>
-          <NuxtLink to="/events" class="public-focus-ring public-link-arrow shrink-0 rounded-lg">
+          <NuxtLink to="/explore-events" class="public-focus-ring public-link-arrow shrink-0 rounded-lg">
             View all
             <AppLucideIcon name="arrow_forward" class="text-base" aria-hidden="true" />
           </NuxtLink>

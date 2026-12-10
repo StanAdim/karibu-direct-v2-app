@@ -163,7 +163,7 @@ function onCancel(): void {
         <AppButton color="neutral" type="button" @click="onCancel">
           Cancel
         </AppButton>
-        <AppButton type="submit" :disabled="submitting">
+        <AppButton type="submit" :loading="submitting">
           {{ submitting ? 'Updating…' : 'Update password' }}
         </AppButton>
       </div>

@@ -161,7 +161,7 @@ function ticketBadgeClass(name: string): string {
           color="neutral"
           size="sm"
           icon="refresh"
-          :disabled="store.financesLoading"
+          :loading="store.financesLoading"
           @click="load"
         >
           Refresh

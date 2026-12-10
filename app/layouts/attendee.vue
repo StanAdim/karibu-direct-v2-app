@@ -53,7 +53,6 @@ const mainNavItems = computed(() => {
     { id: 'overview', label: 'Dashboard', icon: 'i-lucide-layout-dashboard', to: '/attendee/dashboard' },
     { id: 'events', label: 'Explore Events', icon: 'i-lucide-compass', to: '/attendee/events' },
     { id: 'tickets', label: 'My Tickets', icon: 'i-lucide-ticket', to: '/attendee/tickets' },
-    { id: 'badges', label: 'My Badges', icon: 'i-lucide-id-card', to: '/attendee/badges' },
     { id: 'saved', label: 'Saved Events', icon: 'i-lucide-heart', to: '/attendee/saved' },
     { id: 'calendar', label: 'Calendar', icon: 'i-lucide-calendar', to: '/attendee/schedule' },
     { id: 'notifications', label: 'Notifications', icon: 'i-lucide-bell', to: '/attendee/notifications' }

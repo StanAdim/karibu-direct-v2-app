@@ -11,6 +11,7 @@ const config = useRuntimeConfig()
 const notifications = useNotifications()
 const adminStore = useAdminStore()
 const categoryStore = useEventCategoryStore()
+const categoryTable = useClientTablePage(computed(() => categoryStore.categories), 10)
 const { confirm, isOpen, options, handleConfirm, handleCancel } = useConfirmDialog()
 const adminHeaderSearch = useState<string>('adminHeaderSearch', () => '')
 const { fixedLeftClass } = useHubSidebar('admin')
@@ -514,7 +515,7 @@ watch(filteredNav, (items) => {
                   </td>
                 </tr>
                 <tr
-                  v-for="(c, i) in categoryStore.categories"
+                  v-for="(c, i) in categoryTable.rows"
                   :key="c.id"
                   :class="i > 0 ? 'border-t border-slate-100 dark:border-slate-800' : ''"
                 >
@@ -544,6 +545,20 @@ watch(filteredNav, (items) => {
                 </tr>
               </tbody>
             </table>
+          </div>
+          <div
+            v-if="categoryTable.total > 0"
+            class="mt-4"
+          >
+            <AdminPagination
+              :page="categoryTable.page"
+              :last-page="categoryTable.lastPage"
+              :from="categoryTable.from"
+              :to="categoryTable.to"
+              :total="categoryTable.total"
+              noun="categories"
+              @page-change="categoryTable.onPageChange"
+            />
           </div>
         </section>
 

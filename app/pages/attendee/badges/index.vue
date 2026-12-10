@@ -70,8 +70,8 @@ function printCard() {
 <template>
   <div class="mx-auto max-w-5xl space-y-6 px-4 py-6">
     <header class="space-y-1">
-      <h1 class="text-2xl font-semibold text-slate-900 dark:text-white">My badges</h1>
-      <p class="text-sm text-slate-500">Show the QR code at the door. Download a PDF if you need a paper copy.</p>
+      <h1 class="text-2xl font-semibold text-slate-900 dark:text-white">Event badge</h1>
+      <p class="text-sm text-slate-500">This is the badge for your registration. Show the QR code at the door, or download a PDF for a paper copy.</p>
     </header>
 
     <p v-if="badges.loading" class="text-sm text-slate-500">Loading your badges…</p>
@@ -98,7 +98,7 @@ function printCard() {
         </div>
         <p class="text-sm text-slate-600 dark:text-slate-300">
           {{ badge.content?.full_name }}
-          <span v-if="badge.category_name"> · {{ badge.category_name }}</span>
+          <span v-if="badge.content?.ticket_type || badge.category_name"> · {{ badge.content?.ticket_type || badge.category_name }}</span>
         </p>
         <p v-if="badge.collection_instructions" class="rounded-2xl bg-slate-50 px-3 py-2 text-sm text-slate-600 dark:bg-slate-800 dark:text-slate-300">
           {{ badge.collection_instructions }}

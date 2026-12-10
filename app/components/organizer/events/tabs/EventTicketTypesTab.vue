@@ -133,7 +133,7 @@ function confirmDelete() {
           size="sm"
           icon="refresh"
           class="!shadow-sm !bg-white !text-slate-800 border border-slate-200/80 hover:!bg-[#e8efff]/80 dark:!bg-slate-900 dark:border-slate-700 dark:!text-slate-100"
-          :disabled="props.loading"
+          :loading="props.loading"
           @click="emit('refresh')"
         >
           Refresh

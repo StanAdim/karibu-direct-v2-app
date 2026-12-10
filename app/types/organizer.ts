@@ -243,6 +243,11 @@ export interface OrganizerAttendeeRow {
   payment_status?: string | null
   price: number
   currency: string
+  badge?: {
+    id: string
+    status: string
+    public_code: string
+  } | null
 }
 
 export interface OrganizerAttendeeStats {

@@ -95,7 +95,7 @@ function trendLabel(n: number | null): string | null {
         color="neutral"
         type="button"
         icon="i-lucide-refresh-cw"
-        :disabled="loading"
+        :loading="loading"
         @click="adminStore.fetchOverview()"
       >
         Refresh

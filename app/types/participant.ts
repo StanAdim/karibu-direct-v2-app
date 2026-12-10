@@ -25,6 +25,14 @@ export interface Participant {
   /** Source registration when row is derived from organizer registration list */
   registration_id?: string
   confirmation_code?: string
+  /** Credential for this participant. Missing until the registration is confirmed. */
+  badge?: RegistrationBadge | null
+}
+
+export interface RegistrationBadge {
+  id: string
+  status: string
+  public_code: string
 }
 
 export type ParticipantStatus = 'registered' | 'confirmed' | 'checked_in' | 'checked_out' | 'cancelled' | 'no_show'
@@ -69,6 +77,7 @@ export interface Registration {
   attendee_name?: string | null
   attendee_email?: string | null
   attendee_phone?: string | null
+  badge?: RegistrationBadge | null
 }
 
 export type OrganizerTicketTypeSource = {
@@ -206,6 +215,7 @@ export function participantFromOrganizerRegistration(
     updated_at: reg.updated_at,
     registration_id: reg.id,
     confirmation_code: reg.confirmation_code,
+    badge: reg.badge ?? null,
   }
 }
 

@@ -309,7 +309,7 @@ onMounted(() => {
         <AppButton
           v-if="wizard.step < 4"
           type="button"
-          :disabled="submitting"
+          :loading="submitting"
           @click="onContinue"
         >
           Continue
@@ -318,7 +318,7 @@ onMounted(() => {
           v-else-if="variant === 'create'"
           type="button"
           color="success"
-          :disabled="submitting"
+          :loading="submitting"
           @click="onSubmitCreate"
         >
           Submit application
@@ -327,7 +327,7 @@ onMounted(() => {
           v-else
           type="button"
           color="success"
-          :disabled="submitting"
+          :loading="submitting"
           @click="onSubmitEdit"
         >
           Save changes

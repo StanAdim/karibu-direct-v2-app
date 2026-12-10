@@ -342,7 +342,7 @@ onUnmounted(() => {
               </div>
               <div class="featured-hero__line mt-4">
                 <NuxtLink
-                  :to="item.registration_url || `/events/${item.slug}`"
+                  :to="item.registration_url || `/explore-events/${item.slug}`"
                   class="featured-hero__cta public-focus-ring inline-flex min-h-10 items-center rounded-xl bg-white px-5 text-sm font-bold text-primary-700 shadow-lg shadow-slate-950/30"
                 >
                   View Event / Register

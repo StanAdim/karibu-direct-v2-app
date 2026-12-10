@@ -74,7 +74,8 @@ onMounted(() => {
       </p>
       <AppButton
         class="mt-5"
-        :disabled="paying || order.status === 'paid'"
+        :disabled="order.status === 'paid'"
+        :loading="paying"
         type="button"
         @click="pay"
       >
