@@ -75,11 +75,12 @@ const priceKindLabel = computed(() => {
             : 'aspect-[16/10]',
         ]"
       >
-        <img
+        <EventImage
           :src="imageUrl"
           :alt="event.title"
-          class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-        >
+          class="absolute inset-0"
+          img-class="transition-transform duration-500 group-hover:scale-[1.04]"
+        />
         <div class="absolute inset-0 bg-gradient-to-t from-slate-950/55 via-transparent to-transparent pointer-events-none" />
         <span class="absolute left-3 top-3 rounded-lg bg-white/95 dark:bg-slate-900/95 px-2.5 py-1 text-[11px] font-black text-slate-900 dark:text-white shadow-sm">
           {{ formatExploreDateBadge(event.start_date) }}

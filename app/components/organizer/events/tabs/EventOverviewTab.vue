@@ -209,16 +209,12 @@ const heroStatusDot: Record<EventStatus, string> = {
     </div>
     <section class="overflow-hidden rounded-xl border border-gray-200/80 bg-surface-container-lowest shadow-sm dark:border-gray-800">
       <div class="relative h-40 sm:h-48">
-        <img
-          v-if="event.cover_image"
-          :src="getEventImage(event)"
+        <EventImage
+          :src="event.cover_image ? getEventImage(event) : null"
           :alt="event.title"
-          class="absolute inset-0 h-full w-full object-cover"
+          icon=""
           loading="lazy"
-        >
-        <div
-          v-else
-          class="absolute inset-0 bg-gradient-to-br from-primary-600 via-primary-500 to-primary-400"
+          class="absolute inset-0"
         />
         <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-black/15" />
         <div class="absolute inset-x-0 bottom-0 flex flex-col gap-3 p-4 sm:flex-row sm:items-end sm:justify-between">

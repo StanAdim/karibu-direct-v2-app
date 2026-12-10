@@ -358,11 +358,11 @@ onMounted(() => {
         class="group rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden hover:shadow-lg hover:border-primary-500/25 transition-all duration-300 flex flex-col lg:flex-row"
       >
         <div class="relative w-full lg:w-64 shrink-0 aspect-square overflow-hidden">
-          <img
+          <EventImage
             :src="getEventImage(ticket)"
             :alt="ticket.event?.title || 'Event'"
-            class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-          >
+            img-class="transition-transform duration-500 group-hover:scale-[1.03]"
+          />
           <div class="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent lg:bg-gradient-to-r lg:from-transparent lg:to-slate-950/20 pointer-events-none" />
           <span
             class="absolute left-3 top-3 rounded-lg px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-white bg-slate-950/75 backdrop-blur-sm border border-white/10"

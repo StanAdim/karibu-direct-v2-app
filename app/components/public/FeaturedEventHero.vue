@@ -51,7 +51,17 @@ const fallbackCover = computed(() =>
   || `${config.public.appBase}/images/defaults/events-1.png`
 )
 
+/** Slides whose cover failed to load; they fall back to the default cover. */
+const failedCoverIds = ref<Set<string>>(new Set())
+
+function onCoverError(item: EventFeaturedHeroItem): void {
+  if (failedCoverIds.value.has(String(item.id))) return
+  failedCoverIds.value = new Set(failedCoverIds.value).add(String(item.id))
+}
+
 function coverFor(item: EventFeaturedHeroItem): string {
+  if (failedCoverIds.value.has(String(item.id)))
+    return fallbackCover.value
   return getEventCoverImageUrl(
     item.cover_image,
     String(config.public.apiBase ?? ''),
@@ -312,6 +322,7 @@ onUnmounted(() => {
                 class="featured-hero__media"
                 decoding="async"
                 :fetchpriority="index === activeIndex ? 'high' : 'low'"
+                @error="onCoverError(item)"
               >
             </div>
             <div

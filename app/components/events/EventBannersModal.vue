@@ -137,11 +137,11 @@ async function onFilePicked(
             :disabled="uploadingWide"
             @click="wideInputRef?.click()"
           >
-            <img
+            <EventImage
               :src="widePreview"
               :alt="`${event.title} wide banner`"
-              class="absolute inset-0 h-full w-full object-cover"
-            >
+              class="absolute inset-0"
+            />
             <div
               v-if="uploadingWide"
               class="absolute inset-0 flex items-center justify-center bg-black/40"
@@ -180,11 +180,11 @@ async function onFilePicked(
             :disabled="uploadingListing"
             @click="listingInputRef?.click()"
           >
-            <img
+            <EventImage
               :src="listingPreview"
               :alt="`${event.title} listing tile`"
-              class="absolute inset-0 h-full w-full object-cover"
-            >
+              class="absolute inset-0"
+            />
             <div
               v-if="uploadingListing"
               class="absolute inset-0 flex items-center justify-center bg-black/40"

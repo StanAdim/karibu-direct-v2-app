@@ -145,21 +145,11 @@ function isSelected(event: Event): boolean {
           <td class="px-4 py-4">
             <div class="flex items-center gap-3">
               <div class="size-10 shrink-0 overflow-hidden rounded bg-gray-100 dark:bg-gray-800">
-                <img
-                  v-if="event.listing_image || event.cover_image"
-                  :src="eventThumb(event)"
+                <EventImage
+                  :src="event.listing_image || event.cover_image ? eventThumb(event) : null"
                   :alt="event.title"
-                  class="h-full w-full object-cover"
-                >
-                <div
-                  v-else
-                  class="flex h-full items-center justify-center"
-                >
-                  <AppLucideIcon
-                    name="i-lucide-calendar"
-                    class="h-5 w-5 text-gray-400"
-                  />
-                </div>
+                  compact
+                />
               </div>
               <div class="min-w-0">
                 <button

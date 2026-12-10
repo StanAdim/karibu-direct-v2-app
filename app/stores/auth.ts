@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import type { LoginCredentials, LoginResponse, RegisterCredentials, RegisterResponse, User, UserRole } from '~/types'
-import { clearLegacyTokenCookies } from '~/utils/jwt'
+import { captureCsrfFromResponse, clearLegacyTokenCookies, clearRememberedCsrfToken } from '~/utils/jwt'
 import { useApi } from '~/composables/useApi'
 import { normalizeFetchError } from '~/utils/normalizeFetchError'
 
@@ -53,6 +53,7 @@ export const useAuthStore = defineStore('auth', () => {
         {},
         { suppressErrorToast: true, skipAuthLogout: true }
       )
+      captureCsrfFromResponse(response)
       const data = (response as { data?: LoginResponse })?.data ?? (response as LoginResponse)
       if (data.user) {
         user.value = data.user
@@ -83,6 +84,7 @@ export const useAuthStore = defineStore('auth', () => {
       }
 
       const loginData = data as LoginResponse
+      captureCsrfFromResponse(response)
       clearLegacyTokenCookies()
       token.value = null
 
@@ -140,6 +142,7 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = null
     token.value = null
     clearLegacyTokenCookies()
+    clearRememberedCsrfToken()
   }
 
   const fetchUser = async (): Promise<User | null> => {
@@ -150,6 +153,7 @@ export const useAuthStore = defineStore('auth', () => {
         suppressErrorToast: true,
         skipAuthLogout: true
       })
+      captureCsrfFromResponse(fetchedUser)
       const userData = (fetchedUser as { data?: User })?.data ?? (fetchedUser as User)
       user.value = userData
       token.value = null

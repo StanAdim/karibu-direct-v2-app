@@ -306,11 +306,11 @@ onNuxtReady(() => {
           >
             <NuxtLink :to="`/attendee/events/${event.id}`" class="flex flex-col flex-1">
               <div class="relative aspect-[16/10] overflow-hidden shrink-0">
-                <img
+                <EventImage
                   :src="event.image"
                   :alt="event.title"
-                  class="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.03]"
-                >
+                  img-class="transition-transform duration-500 hover:scale-[1.03]"
+                />
                 <span class="absolute left-2.5 top-2.5 rounded-md bg-white/95 dark:bg-slate-900/95 px-2 py-0.5 text-[10px] font-black text-slate-800 dark:text-slate-100 shadow-sm">
                   {{ event.date }}
                 </span>

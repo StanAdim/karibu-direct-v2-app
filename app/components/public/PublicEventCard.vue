@@ -46,13 +46,13 @@ function formatPrice(price: string | number): string {
     @keydown.space.prevent="emit('click', id)"
   >
     <div class="relative aspect-square w-full shrink-0 overflow-hidden">
-      <img
+      <EventImage
         :src="image"
         :alt="title"
         loading="lazy"
         decoding="async"
-        class="h-full w-full object-cover transition-transform duration-700 ease-out will-change-transform group-hover/card:scale-[1.08]"
-      >
+        img-class="transition-transform duration-700 ease-out will-change-transform group-hover/card:scale-[1.08]"
+      />
       <div
         class="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/50 via-transparent to-slate-950/10 opacity-80 mix-blend-multiply dark:opacity-70"
         aria-hidden="true"

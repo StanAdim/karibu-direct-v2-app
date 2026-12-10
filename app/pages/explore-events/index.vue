@@ -629,13 +629,13 @@ onMounted(() => {
                 class="public-focus-ring flex h-full flex-col overflow-hidden rounded-[var(--radius-public-card)] border border-slate-200/80 bg-white/95 shadow-[var(--shadow-public-card)] transition hover:-translate-y-1 hover:border-primary-200/80 hover:shadow-[var(--shadow-public-card-hover)] dark:border-slate-800/90 dark:bg-slate-900/95 dark:hover:border-primary-500/25"
               >
                 <div class="relative aspect-[16/10] overflow-hidden">
-                  <img
+                  <EventImage
                     :src="browseImage(event)"
                     :alt="event.title"
                     loading="lazy"
                     decoding="async"
-                    class="h-full w-full object-cover transition duration-700 group-hover/card:scale-[1.04]"
-                  >
+                    img-class="transition duration-700 group-hover/card:scale-[1.04]"
+                  />
                   <span class="absolute bottom-3 left-3 rounded-lg bg-slate-950/75 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-white backdrop-blur-sm">
                     {{ categoryBadge(event) }}
                   </span>

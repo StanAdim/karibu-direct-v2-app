@@ -22,6 +22,7 @@ export interface LoginResponse {
   access_token: string
   refresh_token: string
   expires_at: number
+  csrf_token?: string
 }
 
 export interface RegisterResponse {

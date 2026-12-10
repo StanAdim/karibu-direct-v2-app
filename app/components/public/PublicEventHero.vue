@@ -20,11 +20,12 @@ defineProps<{
 <template>
   <section class="overflow-hidden rounded-[var(--radius-public-hero)] bg-slate-950 shadow-[var(--shadow-public-float)] ring-1 ring-white/10">
     <div class="relative min-h-[280px] aspect-[16/9] lg:aspect-[21/9]">
-      <img
+      <EventImage
         :src="heroImage"
         :alt="title"
-        class="h-full w-full object-cover transition-transform duration-[1.4s] ease-out will-change-transform motion-safe:hover:scale-[1.03]"
-      >
+        class="absolute inset-0"
+        img-class="transition-transform duration-[1.4s] ease-out will-change-transform motion-safe:hover:scale-[1.03]"
+      />
       <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/55 to-primary-900/20" />
       <div class="absolute inset-0 bg-gradient-to-r from-slate-950/50 via-transparent to-transparent" />
 

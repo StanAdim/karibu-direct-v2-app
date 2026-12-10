@@ -35,7 +35,9 @@ export function clearLegacyTokenCookies(): void {
   clearCookie(LEGACY_REFRESH_COOKIE)
 }
 
-export function getCsrfToken(): string | null {
+const CSRF_STORAGE_KEY = 'kc_csrf_token'
+
+function readCsrfCookie(): string | null {
   if (!import.meta.client || typeof document === 'undefined') return null
   const prefix = `${CSRF_COOKIE_NAME}=`
   const raw = document.cookie.split('; ').find(part => part.startsWith(prefix))
@@ -45,6 +47,54 @@ export function getCsrfToken(): string | null {
   }
   catch {
     return raw.slice(prefix.length)
+  }
+}
+
+/** Keep the API CSRF token on the app origin when the cookie is host-only on the API. */
+export function rememberCsrfToken(token: string | null | undefined): void {
+  if (!import.meta.client || !token) return
+  try {
+    localStorage.setItem(CSRF_STORAGE_KEY, token)
+  }
+  catch {
+    /* private mode or blocked storage */
+  }
+}
+
+export function clearRememberedCsrfToken(): void {
+  if (!import.meta.client) return
+  try {
+    localStorage.removeItem(CSRF_STORAGE_KEY)
+  }
+  catch {
+    /* private mode or blocked storage */
+  }
+}
+
+export function captureCsrfFromResponse(body: unknown): void {
+  if (!body || typeof body !== 'object') return
+  const record = body as { data?: unknown; meta?: unknown; csrf_token?: unknown }
+  const data = record.data && typeof record.data === 'object'
+    ? record.data as { csrf_token?: unknown }
+    : null
+  const meta = record.meta && typeof record.meta === 'object'
+    ? record.meta as { csrf_token?: unknown }
+    : null
+  const token = [data?.csrf_token, meta?.csrf_token, record.csrf_token].find(
+    (value): value is string => typeof value === 'string' && value.length > 0
+  )
+  if (token) rememberCsrfToken(token)
+}
+
+export function getCsrfToken(): string | null {
+  const fromCookie = readCsrfCookie()
+  if (fromCookie) return fromCookie
+  if (!import.meta.client) return null
+  try {
+    return localStorage.getItem(CSRF_STORAGE_KEY)
+  }
+  catch {
+    return null
   }
 }
 

@@ -61,21 +61,11 @@ function formatTime(dateString: string): string {
         variant === 'horizontal' ? 'sm:w-48 sm:shrink-0 sm:aspect-square' : 'aspect-square'
       ]"
     >
-      <img
-        v-if="event.listing_image || event.cover_image"
-        :src="listingImage"
+      <EventImage
+        :src="event.listing_image || event.cover_image ? listingImage : null"
         :alt="event.title"
-        class="h-full w-full object-cover"
-      >
-      <div
-        v-else
-        class="flex h-full min-h-32 items-center justify-center bg-gradient-to-br from-primary-500 to-primary-600"
-      >
-        <AppLucideIcon
-          name="i-lucide-calendar"
-          class="h-12 w-12 text-white/50"
-        />
-      </div>
+        class="min-h-32"
+      />
 
       <!-- Status badges -->
       <div class="absolute left-2 top-2 flex flex-wrap gap-1">

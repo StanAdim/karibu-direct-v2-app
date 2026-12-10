@@ -213,22 +213,11 @@ function getEventImage(event: Event): string {
             <td class="px-3 py-2.5 align-middle">
               <div class="flex items-center gap-3">
                 <div class="size-12 shrink-0 overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-800">
-                  <img
-                    v-if="event.listing_image || event.cover_image"
-                    :src="getEventImage(event)"
+                  <EventImage
+                    :src="event.listing_image || event.cover_image ? getEventImage(event) : null"
                     :alt="event.title"
-                    class="h-full w-full object-cover"
-                  >
-                  <div
-                    v-else
-                    class="flex h-full items-center justify-center"
-                  >
-                    <AppLucideIcon
-                      name="i-lucide-image"
-                      :size="20"
-                      class="text-slate-400"
-                    />
-                  </div>
+                    compact
+                  />
                 </div>
                 <div class="min-w-0">
                   <p class="flex items-center gap-2 font-bold text-slate-900 dark:text-white">

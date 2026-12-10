@@ -777,12 +777,10 @@ onUnmounted(() => {
             <div
               class="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-gradient-to-br from-primary-500 via-primary-400 to-indigo-500 shadow-md dark:border-slate-700"
             >
-              <img
-                v-if="eventCoverThumb(event)"
-                :src="eventCoverThumb(event) ?? ''"
+              <EventImage
+                :src="eventCoverThumb(event)"
                 :alt="event.title"
-                class="h-full w-full object-cover"
-              >
+              />
             </div>
             <div class="min-w-0 flex-1">
               <p class="text-xs font-semibold uppercase tracking-[0.2em] text-primary-500">

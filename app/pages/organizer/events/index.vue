@@ -397,11 +397,13 @@ onMounted(loadEvents)
             >
               <td class="px-4 py-3 sm:px-6">
                 <div class="flex items-center gap-3">
-                  <img
-                    :src="getEventImage(event)"
-                    :alt="event.title"
-                    class="size-10 shrink-0 rounded-lg object-cover"
-                  >
+                  <div class="size-10 shrink-0 overflow-hidden rounded-lg">
+                    <EventImage
+                      :src="event.listing_image || event.cover_image ? getEventImage(event) : null"
+                      :alt="event.title"
+                      compact
+                    />
+                  </div>
                   <div class="min-w-0">
                     <button
                       type="button"

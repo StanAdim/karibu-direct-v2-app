@@ -280,10 +280,13 @@ const eventBuckets = computed(() => ({
             >
               <td class="px-4 py-2">
                 <div class="flex items-center gap-3">
-                  <div
-                    class="size-10 shrink-0 rounded-lg bg-slate-100 bg-cover bg-center"
-                    :style="{ backgroundImage: `url('${event.coverUrl}')` }"
-                  />
+                  <div class="size-10 shrink-0 overflow-hidden rounded-lg">
+                    <EventImage
+                      :src="event.coverUrl"
+                      :alt="event.title"
+                      compact
+                    />
+                  </div>
                   <div>
                     <p class="text-sm font-bold text-slate-900 dark:text-white">
                       {{ event.title }}

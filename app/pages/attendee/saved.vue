@@ -179,7 +179,7 @@ onMounted(() => {
       >
         <NuxtLink :to="`/attendee/events/${event.id}`" class="flex flex-col flex-1">
           <div class="relative aspect-square overflow-hidden">
-            <img :src="event.image" :alt="event.title" class="h-full w-full object-cover">
+            <EventImage :src="event.image" :alt="event.title" />
             <span class="absolute left-4 bottom-4 rounded-lg bg-primary-600 px-2.5 py-1 text-xs font-bold text-white uppercase tracking-wide">
               <span v-for="item in event.categories" :key="item?.id">{{ item?.name }}</span>
             </span>

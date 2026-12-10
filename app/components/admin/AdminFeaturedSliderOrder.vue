@@ -181,11 +181,11 @@ defineExpose({ reload: loadFeatured })
           {{ index + 1 }}
         </span>
         <div class="size-12 shrink-0 overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-800">
-          <img
+          <EventImage
             :src="slideImage(item)"
             :alt="item.title"
-            class="h-full w-full object-cover"
-          >
+            compact
+          />
         </div>
         <div class="min-w-0 flex-1">
           <p class="truncate font-bold text-slate-900 dark:text-white">

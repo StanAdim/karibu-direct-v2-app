@@ -677,11 +677,11 @@ async function shareEvent(): Promise<void> {
             class="public-focus-ring public-card-surface group overflow-hidden transition hover:-translate-y-1 hover:border-primary-200 dark:hover:border-primary-500/30"
           >
             <div class="aspect-[16/10] overflow-hidden">
-              <img
+              <EventImage
                 :src="getEventListingImageUrl(item, apiBase)"
                 :alt="item.title"
-                class="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-              >
+                img-class="transition duration-500 group-hover:scale-105"
+              />
             </div>
             <div class="space-y-2 p-4">
               <p class="text-xs font-bold uppercase tracking-wide text-primary-600 dark:text-primary-400">
