@@ -84,6 +84,22 @@ const planOptions = computed(() => [
   ...(store.facets?.plans ?? []).map(p => ({ label: p.name, value: p.id }))
 ])
 
+const organizationTypeOptions = computed(() => {
+  const options = ORG_TYPES.map(t => ({ value: t, label: t }))
+  const current = form.value.organization_type
+  if (current && !ORG_TYPES.includes(current)) {
+    options.push({ value: current, label: current })
+  }
+  return options
+})
+
+const organizationTypeModel = computed({
+  get: () => form.value.organization_type || null,
+  set: (value: string | null) => {
+    form.value.organization_type = value || 'Company'
+  }
+})
+
 watch(() => props.modelValue, async (open) => {
   if (!open) return
   errors.value = {}
@@ -238,20 +254,12 @@ async function submit(): Promise<void> {
         </legend>
         <div class="grid gap-3 sm:grid-cols-2">
           <AppInput v-model="form.organization_name" label="Organisation name" required :error="errors.organization_name" />
-          <div class="flex flex-col gap-1.5">
-            <label class="ml-1 text-sm font-semibold text-slate-700 dark:text-slate-300">Type</label>
-            <select
-              v-model="form.organization_type"
-              class="min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-            >
-              <option v-for="t in ORG_TYPES" :key="t" :value="t">
-                {{ t }}
-              </option>
-              <option v-if="form.organization_type && !ORG_TYPES.includes(form.organization_type)" :value="form.organization_type">
-                {{ form.organization_type }}
-              </option>
-            </select>
-          </div>
+          <AppSingleSelect
+            v-model="organizationTypeModel"
+            label="Type"
+            :options="organizationTypeOptions"
+            :show-selected-chip="false"
+          />
           <AppInput v-model="form.registration_number" label="Registration number" required :error="errors.registration_number" />
           <AppInput v-model="form.tax_number" label="Tax number" />
           <AppInput v-model="form.email" type="email" label="Organisation email" required :error="errors.email" />

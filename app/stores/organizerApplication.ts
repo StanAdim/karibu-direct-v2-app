@@ -41,6 +41,14 @@ export const useOrganizerApplicationStore = defineStore('organizerApplication', 
   const adminItems = ref<OrganizationProfile[]>([])
   const adminPagination = ref<OrganizerApplicationsPaginationMeta | null>(null)
   const adminLoading = ref(false)
+  const adminError = ref<string | null>(null)
+  const adminStatusCounts = ref({
+    total: 0,
+    pending: 0,
+    under_review: 0,
+    approved: 0,
+    rejected: 0
+  })
   const adminDetail = ref<OrganizerApplicationAdminDetail | null>(null)
   const adminDetailLoading = ref(false)
   const reviewSubmitting = ref(false)
@@ -123,28 +131,94 @@ export const useOrganizerApplicationStore = defineStore('organizerApplication', 
     }
   }
 
+  async function fetchAdminListMeta(params: {
+    page?: number
+    size?: number
+    status?: string
+    search?: string
+    created_from?: string
+    created_to?: string
+  }): Promise<OrganizerApplicationsPaginationMeta | null> {
+    const raw = await api.get<ApiEnvelope<OrganizationProfile[]>>('/admin/organizer-applications', {
+      params: {
+        page: params.page ?? 1,
+        size: params.size ?? 1,
+        ...(params.status ? { status: params.status } : {}),
+        ...(params.search?.trim() ? { search: params.search.trim() } : {}),
+        ...(params.created_from ? { created_from: params.created_from } : {}),
+        ...(params.created_to ? { created_to: params.created_to } : {})
+      },
+      suppressErrorToast: true
+    })
+    return parsePagination((raw as ApiEnvelope<unknown>).meta)
+  }
+
   async function fetchAdminList(params: {
     page?: number
     size?: number
     status?: string
     search?: string
+    created_from?: string
+    created_to?: string
   }): Promise<void> {
     adminLoading.value = true
+    adminError.value = null
     try {
       const raw = await api.get<ApiEnvelope<OrganizationProfile[]>>('/admin/organizer-applications', {
         params: {
           page: params.page ?? 1,
           size: params.size ?? 20,
           ...(params.status ? { status: params.status } : {}),
-          ...(params.search?.trim() ? { search: params.search.trim() } : {})
+          ...(params.search?.trim() ? { search: params.search.trim() } : {}),
+          ...(params.created_from ? { created_from: params.created_from } : {}),
+          ...(params.created_to ? { created_to: params.created_to } : {})
         }
       })
       const list = (raw as ApiEnvelope<OrganizationProfile[]>)?.data ?? []
       adminItems.value = Array.isArray(list) ? list : []
       adminPagination.value = parsePagination((raw as ApiEnvelope<unknown>).meta)
     }
+    catch (err: unknown) {
+      adminItems.value = []
+      adminPagination.value = null
+      adminError.value = (err as { message?: string })?.message || 'Could not load organizer applications.'
+      throw err
+    }
     finally {
       adminLoading.value = false
+    }
+  }
+
+  async function fetchAdminStatusCounts(params?: {
+    search?: string
+    created_from?: string
+    created_to?: string
+  }): Promise<void> {
+    const shared = {
+      page: 1,
+      size: 1,
+      search: params?.search,
+      created_from: params?.created_from,
+      created_to: params?.created_to
+    }
+    try {
+      const [all, pending, underReview, approved, rejected] = await Promise.all([
+        fetchAdminListMeta(shared),
+        fetchAdminListMeta({ ...shared, status: 'PENDING' }),
+        fetchAdminListMeta({ ...shared, status: 'UNDER_REVIEW' }),
+        fetchAdminListMeta({ ...shared, status: 'APPROVED' }),
+        fetchAdminListMeta({ ...shared, status: 'REJECTED' })
+      ])
+      adminStatusCounts.value = {
+        total: all?.total ?? 0,
+        pending: pending?.total ?? 0,
+        under_review: underReview?.total ?? 0,
+        approved: approved?.total ?? 0,
+        rejected: rejected?.total ?? 0
+      }
+    }
+    catch {
+      /* keep previous counts; list error surfaces separately */
     }
   }
 
@@ -181,6 +255,12 @@ export const useOrganizerApplicationStore = defineStore('organizerApplication', 
           profile
         }
       }
+      const idx = adminItems.value.findIndex(row => row.id === profileId)
+      if (idx >= 0) {
+        const next = [...adminItems.value]
+        next[idx] = profile
+        adminItems.value = next
+      }
       return profile
     }
     finally {
@@ -207,6 +287,19 @@ export const useOrganizerApplicationStore = defineStore('organizerApplication', 
     }
   }
 
+  async function resolveUserDisplayNames(userIds: string[]): Promise<Record<string, string>> {
+    const unique = [...new Set(userIds.filter(Boolean))]
+    const missing = unique.filter(id => !userNameCache.value[id])
+    if (missing.length) {
+      await Promise.all(missing.map(id => resolveUserDisplayName(id)))
+    }
+    const out: Record<string, string> = {}
+    for (const id of unique) {
+      out[id] = userNameCache.value[id] || id.slice(0, 8)
+    }
+    return out
+  }
+
   function clearAdminDetail(): void {
     adminDetail.value = null
   }
@@ -221,6 +314,8 @@ export const useOrganizerApplicationStore = defineStore('organizerApplication', 
     adminItems,
     adminPagination,
     adminLoading,
+    adminError,
+    adminStatusCounts,
     adminDetail,
     adminDetailLoading,
     reviewSubmitting,
@@ -230,9 +325,11 @@ export const useOrganizerApplicationStore = defineStore('organizerApplication', 
     updateApplication,
     uploadOrganizerFile,
     fetchAdminList,
+    fetchAdminStatusCounts,
     fetchAdminDetail,
     submitAdminReview,
     resolveUserDisplayName,
+    resolveUserDisplayNames,
     clearAdminDetail
   }
 })

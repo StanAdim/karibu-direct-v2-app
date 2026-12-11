@@ -62,6 +62,45 @@ const roles = computed(() => data.value?.roles ?? [])
 const eligibleOwners = computed(() =>
   (data.value?.members ?? []).filter(m => !m.is_owner && m.status === 'active')
 )
+const roleOptions = computed(() =>
+  roles.value.map(r => ({ value: r.value, label: r.label }))
+)
+const ownerOptions = computed(() =>
+  eligibleOwners.value.map(m => ({
+    value: m.user.id,
+    label: `${m.user.full_name} (${m.user.email})`
+  }))
+)
+const previousOwnerRoleOptions = [
+  { value: 'admin', label: 'Admin' },
+  { value: 'event_manager', label: 'Event manager' },
+  { value: 'finance_officer', label: 'Finance officer' },
+  { value: 'auditor', label: 'Auditor' }
+]
+const inviteRoleModel = computed({
+  get: () => inviteRole.value || null,
+  set: (value: string | null) => {
+    inviteRole.value = value ?? ''
+  }
+})
+const roleChoiceModel = computed({
+  get: () => roleChoice.value || null,
+  set: (value: string | null) => {
+    roleChoice.value = value ?? ''
+  }
+})
+const newOwnerModel = computed({
+  get: () => newOwner.value || null,
+  set: (value: string | null) => {
+    newOwner.value = value ?? ''
+  }
+})
+const previousOwnerRoleModel = computed({
+  get: () => previousOwnerRole.value || null,
+  set: (value: string | null) => {
+    previousOwnerRole.value = value || 'admin'
+  }
+})
 
 function start(next: Pending): void {
   pending.value = next
@@ -382,23 +421,20 @@ const canInvite = computed(() => access.canManageUsers.value && !['archived', 'd
       <template v-if="pending">
         <div v-if="pending.kind === 'invite'" class="space-y-3">
           <AppInput v-model="inviteEmail" type="email" label="Email address" required />
-          <div class="flex flex-col gap-1.5">
-            <label class="ml-1 text-sm font-semibold text-slate-700 dark:text-slate-300">Role</label>
-            <select v-model="inviteRole" class="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-              <option v-for="r in roles" :key="r.value" :value="r.value">
-                {{ r.label }}
-              </option>
-            </select>
-          </div>
+          <AppSingleSelect
+            v-model="inviteRoleModel"
+            label="Role"
+            :options="roleOptions"
+            :show-selected-chip="false"
+          />
         </div>
-        <div v-else-if="pending.kind === 'role'" class="flex flex-col gap-1.5">
-          <label class="ml-1 text-sm font-semibold text-slate-700 dark:text-slate-300">New role</label>
-          <select v-model="roleChoice" class="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-            <option v-for="r in roles" :key="r.value" :value="r.value">
-              {{ r.label }}
-            </option>
-          </select>
-        </div>
+        <AppSingleSelect
+          v-else-if="pending.kind === 'role'"
+          v-model="roleChoiceModel"
+          label="New role"
+          :options="roleOptions"
+          :show-selected-chip="false"
+        />
         <AppCheckbox
           v-else-if="pending.kind === 'credentials'"
           v-model="revokeSessions"
@@ -406,34 +442,21 @@ const canInvite = computed(() => access.canManageUsers.value && !['archived', 'd
           description="Active sessions are revoked so the old password stops working immediately."
         />
         <div v-else-if="pending.kind === 'owner'" class="space-y-3">
-          <div class="flex flex-col gap-1.5">
-            <label class="ml-1 text-sm font-semibold text-slate-700 dark:text-slate-300">New owner</label>
-            <select v-model="newOwner" class="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-              <option value="">
-                Select a team member…
-              </option>
-              <option v-for="m in eligibleOwners" :key="m.user.id" :value="m.user.id">
-                {{ m.user.full_name }} ({{ m.user.email }})
-              </option>
-            </select>
-          </div>
-          <div class="flex flex-col gap-1.5">
-            <label class="ml-1 text-sm font-semibold text-slate-700 dark:text-slate-300">Previous owner becomes</label>
-            <select v-model="previousOwnerRole" class="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-              <option value="admin">
-                Admin
-              </option>
-              <option value="event_manager">
-                Event manager
-              </option>
-              <option value="finance_officer">
-                Finance officer
-              </option>
-              <option value="auditor">
-                Auditor
-              </option>
-            </select>
-          </div>
+          <AppSingleSelect
+            v-model="newOwnerModel"
+            label="New owner"
+            placeholder="Select a team member…"
+            :options="ownerOptions"
+            :show-selected-chip="false"
+            searchable
+            search-placeholder="Search team members…"
+          />
+          <AppSingleSelect
+            v-model="previousOwnerRoleModel"
+            label="Previous owner becomes"
+            :options="previousOwnerRoleOptions"
+            :show-selected-chip="false"
+          />
         </div>
       </template>
     </PlatformOrganiserReasonDialog>

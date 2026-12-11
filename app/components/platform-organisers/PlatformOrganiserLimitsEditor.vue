@@ -27,6 +27,12 @@ function setValue(key: string, raw: string): void {
   const n = Math.max(0, Math.floor(Number(raw)))
   model.value = { ...model.value, [key]: Number.isFinite(n) ? n : 0 }
 }
+
+const limitModeOptions = [
+  { value: 'default', label: 'Plan default' },
+  { value: 'custom', label: 'Custom limit' },
+  { value: 'unlimited', label: 'Unlimited' }
+]
 </script>
 
 <template>
@@ -44,22 +50,14 @@ function setValue(key: string, raw: string): void {
           {{ item.unit }}
         </p>
       </div>
-      <select
-        :value="mode(item.key)"
-        class="min-h-9 rounded-lg border border-slate-200 bg-white px-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-        :aria-label="`${item.label} limit mode`"
-        @change="setMode(item.key, ($event.target as HTMLSelectElement).value)"
-      >
-        <option value="default">
-          Plan default
-        </option>
-        <option value="custom">
-          Custom limit
-        </option>
-        <option value="unlimited">
-          Unlimited
-        </option>
-      </select>
+      <AppSingleSelect
+        :model-value="mode(item.key)"
+        hide-label
+        :label="`${item.label} limit mode`"
+        :options="limitModeOptions"
+        :show-selected-chip="false"
+        @update:model-value="(value) => value && setMode(item.key, value)"
+      />
       <input
         v-if="mode(item.key) === 'custom'"
         type="number"

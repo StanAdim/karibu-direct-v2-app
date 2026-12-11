@@ -43,7 +43,9 @@ const footerActionClass = [
 <template>
   <aside
     :class="[
-      'fixed lg:sticky lg:self-start top-0 inset-y-0 lg:inset-auto z-40 flex h-screen w-[272px] shrink-0 flex-col border-r border-primary-500/20 bg-[color-mix(in_srgb,var(--color-primary-100)_85%,white)] dark:bg-[color-mix(in_srgb,var(--color-primary-950)_70%,var(--color-slate-900))] transition-[width,transform] duration-300 lg:translate-x-0',
+      'fixed left-0 top-0 z-50 flex h-full w-[272px] flex-col border-r border-primary-500/20',
+      'bg-[color-mix(in_srgb,var(--color-primary-100)_85%,white)] dark:bg-[color-mix(in_srgb,var(--color-primary-950)_70%,var(--color-slate-900))]',
+      'transition-[width,transform] duration-300 lg:translate-x-0',
       isSidebarOpen ? 'lg:w-[272px]' : 'lg:w-[4.75rem]',
       isMobileOpen ? 'translate-x-0' : '-translate-x-full'
     ]"

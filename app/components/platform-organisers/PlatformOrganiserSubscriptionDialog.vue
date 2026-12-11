@@ -161,6 +161,71 @@ function onDone(): void {
 
 const showPlan = computed(() => ['assign', 'change'].includes(props.kind) || (props.kind === 'trial' && trialAction.value === 'grant'))
 const showLimits = computed(() => ['assign', 'change', 'exception'].includes(props.kind))
+
+const trialActionOptions = [
+  { value: 'grant', label: 'Grant a new trial' },
+  { value: 'extend', label: 'Extend current trial' },
+  { value: 'revoke', label: 'Revoke trial' },
+  { value: 'terminate', label: 'Terminate trial now' }
+]
+const cycleOptions = [
+  { value: 'monthly', label: 'Monthly' },
+  { value: 'annual', label: 'Annual' }
+]
+const statusOptions = [
+  { value: 'active', label: 'Active' },
+  { value: 'trialing', label: 'Trialing' },
+  { value: 'pending', label: 'Pending payment' }
+]
+const unitOptions = [
+  { value: 'days', label: 'Days' },
+  { value: 'months', label: 'Months' }
+]
+const planOptions = computed(() =>
+  props.tab.plans.map(p => ({
+    value: p.id,
+    label: `${p.name} · ${p.currency} ${p.monthly_price}/mo`
+  }))
+)
+
+const trialActionModel = computed({
+  get: () => trialAction.value,
+  set: (value: string | null) => {
+    if (value === 'extend' || value === 'revoke' || value === 'terminate') trialAction.value = value
+    else trialAction.value = 'grant'
+  }
+})
+const planIdModel = computed({
+  get: () => planId.value || null,
+  set: (value: string | null) => {
+    planId.value = value ?? ''
+  }
+})
+const cycleModel = computed({
+  get: () => cycle.value,
+  set: (value: string | null) => {
+    cycle.value = value === 'annual' ? 'annual' : 'monthly'
+  }
+})
+const statusModel = computed({
+  get: () => status.value,
+  set: (value: string | null) => {
+    if (value === 'trialing' || value === 'pending') status.value = value
+    else status.value = 'active'
+  }
+})
+const extendUnitModel = computed({
+  get: () => extendUnit.value,
+  set: (value: string | null) => {
+    extendUnit.value = value === 'days' ? 'days' : 'months'
+  }
+})
+const trialUnitModel = computed({
+  get: () => trialUnit.value,
+  set: (value: string | null) => {
+    trialUnit.value = value === 'months' ? 'months' : 'days'
+  }
+})
 </script>
 
 <template>
@@ -177,62 +242,39 @@ const showLimits = computed(() => ['assign', 'change', 'exception'].includes(pro
     @done="onDone"
   >
     <div class="space-y-3">
-      <div v-if="kind === 'trial'" class="flex flex-col gap-1.5">
-        <label class="ml-1 text-sm font-semibold text-slate-700 dark:text-slate-300">Trial action</label>
-        <select v-model="trialAction" class="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-          <option value="grant">
-            Grant a new trial
-          </option>
-          <option value="extend">
-            Extend current trial
-          </option>
-          <option value="revoke">
-            Revoke trial
-          </option>
-          <option value="terminate">
-            Terminate trial now
-          </option>
-        </select>
-      </div>
+      <AppSingleSelect
+        v-if="kind === 'trial'"
+        v-model="trialActionModel"
+        label="Trial action"
+        :options="trialActionOptions"
+        :show-selected-chip="false"
+      />
 
-      <div v-if="showPlan" class="flex flex-col gap-1.5">
-        <label class="ml-1 text-sm font-semibold text-slate-700 dark:text-slate-300">Plan</label>
-        <select v-model="planId" class="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-          <option v-if="kind !== 'change'" value="">
-            Select a plan…
-          </option>
-          <option v-for="p in tab.plans" :key="p.id" :value="p.id">
-            {{ p.name }} · {{ p.currency }} {{ p.monthly_price }}/mo
-          </option>
-        </select>
-      </div>
+      <AppSingleSelect
+        v-if="showPlan"
+        v-model="planIdModel"
+        label="Plan"
+        :placeholder="kind !== 'change' ? 'Select a plan…' : 'Select a plan'"
+        :options="planOptions"
+        :show-selected-chip="false"
+        searchable
+        search-placeholder="Search plans…"
+      />
 
       <div v-if="kind === 'assign' || kind === 'change'" class="grid gap-3 sm:grid-cols-2">
-        <div class="flex flex-col gap-1.5">
-          <label class="ml-1 text-sm font-semibold text-slate-700 dark:text-slate-300">Billing cycle</label>
-          <select v-model="cycle" class="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-            <option value="monthly">
-              Monthly
-            </option>
-            <option value="annual">
-              Annual
-            </option>
-          </select>
-        </div>
-        <div v-if="kind === 'assign'" class="flex flex-col gap-1.5">
-          <label class="ml-1 text-sm font-semibold text-slate-700 dark:text-slate-300">Starting status</label>
-          <select v-model="status" class="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-            <option value="active">
-              Active
-            </option>
-            <option value="trialing">
-              Trialing
-            </option>
-            <option value="pending">
-              Pending payment
-            </option>
-          </select>
-        </div>
+        <AppSingleSelect
+          v-model="cycleModel"
+          label="Billing cycle"
+          :options="cycleOptions"
+          :show-selected-chip="false"
+        />
+        <AppSingleSelect
+          v-if="kind === 'assign'"
+          v-model="statusModel"
+          label="Starting status"
+          :options="statusOptions"
+          :show-selected-chip="false"
+        />
       </div>
 
       <AppCheckbox
@@ -243,17 +285,12 @@ const showLimits = computed(() => ['assign', 'change', 'exception'].includes(pro
 
       <div v-if="kind === 'extend'" class="grid gap-3 sm:grid-cols-2">
         <AppInput v-model="extendValue" type="number" min="1" label="Extend by" />
-        <div class="flex flex-col gap-1.5">
-          <label class="ml-1 text-sm font-semibold text-slate-700 dark:text-slate-300">Unit</label>
-          <select v-model="extendUnit" class="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-            <option value="days">
-              Days
-            </option>
-            <option value="months">
-              Months
-            </option>
-          </select>
-        </div>
+        <AppSingleSelect
+          v-model="extendUnitModel"
+          label="Unit"
+          :options="unitOptions"
+          :show-selected-chip="false"
+        />
       </div>
       <p v-if="kind === 'extend' && sub" class="text-xs text-slate-500 dark:text-slate-400">
         Currently valid until {{ new Date(sub.current_period_end).toLocaleDateString() }}.
@@ -269,17 +306,13 @@ const showLimits = computed(() => ['assign', 'change', 'exception'].includes(pro
       <template v-if="kind === 'trial' && trialAction !== 'revoke' && trialAction !== 'terminate'">
         <div class="grid gap-3 sm:grid-cols-2">
           <AppInput v-model="trialValue" type="number" min="1" :label="trialAction === 'extend' ? 'Extend by (days)' : 'Duration'" />
-          <div v-if="trialAction === 'grant'" class="flex flex-col gap-1.5">
-            <label class="ml-1 text-sm font-semibold text-slate-700 dark:text-slate-300">Unit</label>
-            <select v-model="trialUnit" class="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-              <option value="days">
-                Days
-              </option>
-              <option value="months">
-                Months
-              </option>
-            </select>
-          </div>
+          <AppSingleSelect
+            v-if="trialAction === 'grant'"
+            v-model="trialUnitModel"
+            label="Unit"
+            :options="unitOptions"
+            :show-selected-chip="false"
+          />
         </div>
         <AppCheckbox
           v-model="overrideEligibility"

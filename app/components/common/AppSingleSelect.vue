@@ -24,6 +24,11 @@ const props = withDefaults(
     searchPlaceholder?: string
     /** Omit the label row for compact toolbars (hero, inline filters). */
     hideLabel?: boolean
+    /**
+     * Control height/padding. Defaults to `sm` when `hideLabel` (filter/toolbar),
+     * otherwise `md` for form fields.
+     */
+    size?: 'sm' | 'md'
   }>(),
   {
     label: 'Select item',
@@ -36,6 +41,20 @@ const props = withDefaults(
     searchPlaceholder: 'Search options...',
     hideLabel: false
   }
+)
+
+/** Filters/toolbars (`hideLabel`) render compact unless size is set explicitly. */
+const resolvedSize = computed(() => props.size ?? (props.hideLabel ? 'sm' : 'md'))
+const isCompact = computed(() => resolvedSize.value === 'sm')
+
+const triggerClass = computed(() =>
+  isCompact.value
+    ? 'min-h-9 rounded-xl px-2.5 py-1.5 text-xs'
+    : 'min-h-11 rounded-xl px-3 py-2 text-sm'
+)
+
+const triggerIconClass = computed(() =>
+  isCompact.value ? 'h-3.5 w-3.5 shrink-0' : 'h-4 w-4 shrink-0'
 )
 
 const open = ref(false)
@@ -167,9 +186,12 @@ function toggleOpen() {
       <button
         ref="triggerRef"
         type="button"
-        class="relative flex w-full min-h-11 items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-sm text-slate-900 transition-colors hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-slate-600"
+        class="relative flex w-full items-center justify-between gap-2 border border-slate-200 bg-white text-left text-slate-900 transition-colors hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-slate-600"
         :disabled="disabled"
-        :class="error ? 'border-red-500 dark:border-red-500' : ''"
+        :class="[
+          triggerClass,
+          error ? 'border-red-500 dark:border-red-500' : ''
+        ]"
         :aria-expanded="open"
         aria-haspopup="listbox"
         @click="toggleOpen"
@@ -181,14 +203,14 @@ function toggleOpen() {
           <AppLucideIcon
             v-if="selectedOption?.icon"
             :name="selectedOption.icon"
-            class="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400"
+            :class="[triggerIconClass, 'text-slate-500 dark:text-slate-400']"
           />
           <span class="truncate">{{ displayText }}</span>
         </span>
         <AppLucideIcon
           name="i-lucide-chevron-down"
-          class="h-4 w-4 shrink-0 text-slate-400 transition-transform"
-          :class="{ 'rotate-180': open }"
+          class="text-slate-400 transition-transform"
+          :class="[triggerIconClass, { 'rotate-180': open }]"
         />
       </button>
 

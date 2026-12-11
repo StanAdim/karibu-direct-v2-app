@@ -453,6 +453,7 @@ const tabs: Array<{ id: Tab, label: string }> = [
           <AppSingleSelect
             v-model="queueModel"
             label="Queue"
+            size="sm"
             placeholder="All queues"
             :options="queueOptions"
             :show-selected-chip="false"
@@ -462,6 +463,7 @@ const tabs: Array<{ id: Tab, label: string }> = [
           <AppSingleSelect
             v-model="typeModel"
             label="Job type"
+            size="sm"
             placeholder="All job types"
             :options="typeOptions"
             :show-selected-chip="false"
@@ -471,6 +473,7 @@ const tabs: Array<{ id: Tab, label: string }> = [
           <AppSingleSelect
             v-model="sortModel"
             label="Sort by"
+            size="sm"
             placeholder="Created"
             :options="sortOptions"
             :show-selected-chip="false"
@@ -488,6 +491,7 @@ const tabs: Array<{ id: Tab, label: string }> = [
           <AppSingleSelect
             v-model="orderModel"
             label="Order"
+            size="sm"
             placeholder="Descending"
             :options="orderOptions"
             :show-selected-chip="false"

@@ -19,6 +19,26 @@ const saving = ref(false)
 const form = ref({ kind: 'note', subject: '', body: '', priority: 'normal', pinned: false })
 const formErrors = ref<{ subject?: string, body?: string }>({})
 
+const noteKindOptions = Object.entries(NOTE_KIND_LABELS).map(([value, label]) => ({ value, label }))
+const priorityOptions = [
+  { value: 'low', label: 'Low' },
+  { value: 'normal', label: 'Normal' },
+  { value: 'high', label: 'High' },
+  { value: 'urgent', label: 'Urgent' }
+]
+const noteKindModel = computed({
+  get: () => form.value.kind || null,
+  set: (value: string | null) => {
+    form.value.kind = value || 'note'
+  }
+})
+const notePriorityModel = computed({
+  get: () => form.value.priority || null,
+  set: (value: string | null) => {
+    form.value.priority = value || 'normal'
+  }
+})
+
 const resolving = ref<OrganiserNote | null>(null)
 const resolution = ref('')
 const busyNote = ref<string | null>(null)
@@ -197,31 +217,18 @@ function startResolve(note: OrganiserNote): void {
           Add a note
         </h2>
         <div class="grid gap-3 sm:grid-cols-2">
-          <div class="flex flex-col gap-1.5">
-            <label class="ml-1 text-sm font-semibold text-slate-700 dark:text-slate-300">Type</label>
-            <select v-model="form.kind" class="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-              <option v-for="(label, key) in NOTE_KIND_LABELS" :key="key" :value="key">
-                {{ label }}
-              </option>
-            </select>
-          </div>
-          <div class="flex flex-col gap-1.5">
-            <label class="ml-1 text-sm font-semibold text-slate-700 dark:text-slate-300">Priority</label>
-            <select v-model="form.priority" class="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-              <option value="low">
-                Low
-              </option>
-              <option value="normal">
-                Normal
-              </option>
-              <option value="high">
-                High
-              </option>
-              <option value="urgent">
-                Urgent
-              </option>
-            </select>
-          </div>
+          <AppSingleSelect
+            v-model="noteKindModel"
+            label="Type"
+            :options="noteKindOptions"
+            :show-selected-chip="false"
+          />
+          <AppSingleSelect
+            v-model="notePriorityModel"
+            label="Priority"
+            :options="priorityOptions"
+            :show-selected-chip="false"
+          />
         </div>
         <AppInput v-model="form.subject" label="Subject" required :error="formErrors.subject" />
         <PlatformOrganiserTextarea v-model="form.body" label="Details" required :rows="5" :error="formErrors.body" />

@@ -9,7 +9,7 @@ import OrganizerHeader from '~/components/organizer/OrganizerHeader.vue'
 const config = useRuntimeConfig()
 const { user, logout } = useAuth()
 const route = useRoute()
-const { isSidebarOpen, toggleSidebar } = useHubSidebar('organizer')
+const { isSidebarOpen, toggleSidebar, contentOffsetClass } = useHubSidebar('organizer')
 const isMobileSidebarOpen = ref(false)
 const searchQuery = ref('')
 const legalDialogKind = ref<'terms' | 'privacy' | null>(null)
@@ -175,7 +175,7 @@ const pageTitle = computed(() => {
 </script>
 
 <template>
-  <div class="flex min-h-screen overflow-x-hidden bg-background-light dark:bg-background-dark">
+  <div class="min-h-screen overflow-x-hidden bg-background-light dark:bg-background-dark">
     <button
       class="lg:hidden fixed top-3 left-3 z-50 p-2 bg-white dark:bg-slate-900 rounded-lg shadow-lg border border-slate-200 dark:border-slate-700"
       type="button"
@@ -210,7 +210,10 @@ const pageTitle = computed(() => {
       @logout="logout"
     />
 
-    <main class="flex-1 flex flex-col min-w-0">
+    <main
+      class="flex min-h-screen min-w-0 flex-col transition-[padding] duration-300"
+      :class="contentOffsetClass"
+    >
       <OrganizerHeader
         :title="pageTitle"
         :alert="showBanner || blocked ? null : billingAlert"

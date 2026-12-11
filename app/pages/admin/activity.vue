@@ -349,6 +349,7 @@ const detailOpen = computed({
         <AppSingleSelect
           v-model="actionFilter"
           label="Action"
+          size="sm"
           placeholder="All actions"
           :options="actionOptions"
           :show-selected-chip="false"
@@ -358,6 +359,7 @@ const detailOpen = computed({
         <AppSingleSelect
           v-model="statusFilter"
           label="Status"
+          size="sm"
           placeholder="All outcomes"
           :options="statusOptions"
           :show-selected-chip="false"
@@ -400,6 +402,7 @@ const detailOpen = computed({
             <AppSingleSelect
               v-model="sizeModel"
               label="Rows"
+              size="sm"
               placeholder="25 / page"
               :options="sizeOptions"
               :show-selected-chip="false"

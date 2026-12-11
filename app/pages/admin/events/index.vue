@@ -397,12 +397,14 @@ const paginationTo = computed(() => {
           <AppSingleSelect
             v-model="selectedStatus"
             label="Status"
+            size="sm"
             :options="statusOptions"
             :show-selected-chip="false"
           />
           <AppSingleSelect
             v-model="selectedCategory"
             label="Category"
+            size="sm"
             :options="categoryFilterOptions"
             :show-selected-chip="false"
           />

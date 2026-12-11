@@ -55,6 +55,41 @@ const REMINDERS = [
   { value: 'subscription_expiry', label: 'Subscription expiry warning' }
 ]
 
+const recipientOptions = [
+  { value: 'owner', label: 'Account owner only' },
+  { value: 'admins', label: 'Owner and admins' },
+  { value: 'all', label: 'Whole team' }
+]
+
+const priorityOptions = [
+  { value: 'low', label: 'Low' },
+  { value: 'normal', label: 'Normal' },
+  { value: 'high', label: 'High' },
+  { value: 'urgent', label: 'Urgent' }
+]
+
+const kindModel = computed({
+  get: () => kind.value,
+  set: (value: string | null) => {
+    if (value === 'verification' || value === 'subscription_expiry') kind.value = value
+    else kind.value = 'onboarding'
+  }
+})
+const recipientsModel = computed({
+  get: () => recipients.value,
+  set: (value: string | null) => {
+    if (value === 'admins' || value === 'all') recipients.value = value
+    else recipients.value = 'owner'
+  }
+})
+const priorityModel = computed({
+  get: () => priority.value,
+  set: (value: string | null) => {
+    if (value === 'low' || value === 'high' || value === 'urgent') priority.value = value
+    else priority.value = 'normal'
+  }
+})
+
 const heading = computed(() => {
   if (props.mode === 'announcement') return `Announcement to ${props.organizationIds?.length ?? 0} organiser${(props.organizationIds?.length ?? 0) === 1 ? '' : 's'}`
   if (props.mode === 'reminder') return 'Send a reminder'
@@ -131,17 +166,13 @@ async function submit(): Promise<void> {
         </p>
       </div>
 
-      <div v-if="mode === 'reminder'" class="flex flex-col gap-1.5">
-        <label class="ml-1 text-sm font-semibold text-slate-700 dark:text-slate-300">Reminder type</label>
-        <select
-          v-model="kind"
-          class="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-        >
-          <option v-for="r in REMINDERS" :key="r.value" :value="r.value">
-            {{ r.label }}
-          </option>
-        </select>
-      </div>
+      <AppSingleSelect
+        v-if="mode === 'reminder'"
+        v-model="kindModel"
+        label="Reminder type"
+        :options="REMINDERS"
+        :show-selected-chip="false"
+      />
       <AppInput v-else v-model="subject" :label="mode === 'announcement' ? 'Title' : 'Subject'" required :error="errors.subject" />
 
       <PlatformOrganiserTextarea
@@ -154,43 +185,18 @@ async function submit(): Promise<void> {
       />
 
       <div v-if="mode !== 'reminder'" class="grid gap-3 sm:grid-cols-2">
-        <div class="flex flex-col gap-1.5">
-          <label class="ml-1 text-sm font-semibold text-slate-700 dark:text-slate-300">Recipients</label>
-          <select
-            v-model="recipients"
-            class="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-          >
-            <option value="owner">
-              Account owner only
-            </option>
-            <option value="admins">
-              Owner and admins
-            </option>
-            <option value="all">
-              Whole team
-            </option>
-          </select>
-        </div>
-        <div class="flex flex-col gap-1.5">
-          <label class="ml-1 text-sm font-semibold text-slate-700 dark:text-slate-300">Priority</label>
-          <select
-            v-model="priority"
-            class="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-          >
-            <option value="low">
-              Low
-            </option>
-            <option value="normal">
-              Normal
-            </option>
-            <option value="high">
-              High
-            </option>
-            <option value="urgent">
-              Urgent
-            </option>
-          </select>
-        </div>
+        <AppSingleSelect
+          v-model="recipientsModel"
+          label="Recipients"
+          :options="recipientOptions"
+          :show-selected-chip="false"
+        />
+        <AppSingleSelect
+          v-model="priorityModel"
+          label="Priority"
+          :options="priorityOptions"
+          :show-selected-chip="false"
+        />
       </div>
       <AppInput v-if="mode !== 'reminder'" v-model="actionUrl" label="Link (optional)" placeholder="/organizer/dashboard" />
 

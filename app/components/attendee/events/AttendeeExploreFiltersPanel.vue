@@ -58,6 +58,7 @@ const priceMaxDisplay = computed(() => filters.value.price_max ?? PRICE_SLIDER_M
     <AppSingleSelect
       v-model="locationSelectModel"
       label="City"
+      size="sm"
       hint="Venue city contains…"
       placeholder="All cities"
       :options="locationSelectOptions"
@@ -70,6 +71,7 @@ const priceMaxDisplay = computed(() => filters.value.price_max ?? PRICE_SLIDER_M
       v-if="showSort"
       v-model="sortSelectModel"
       label="Sort"
+      size="sm"
       placeholder="Relevancy"
       :options="sortSelectOptions"
       :show-selected-chip="false"

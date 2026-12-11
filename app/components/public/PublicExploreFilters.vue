@@ -53,6 +53,7 @@ function choiceClass(active: boolean): string {
     <AppSingleSelect
       v-model="locationModel"
       label="Location"
+      size="sm"
       placeholder="All locations"
       :options="locationOptions"
       :disabled="locationsLoading"

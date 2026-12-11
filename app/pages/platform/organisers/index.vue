@@ -201,6 +201,47 @@ function onActionDone(result: { lifecycle: string }): void {
 function onSaved(): void {
   void refreshAll()
 }
+
+const verifiedOptions = [
+  { value: 'true', label: 'Verified' },
+  { value: 'false', label: 'Not verified' }
+]
+const restrictedOptions = [
+  { value: 'true', label: 'Restricted' },
+  { value: 'false', label: 'Unrestricted' }
+]
+const countryOptions = computed(() =>
+  (store.facets?.countries ?? []).map(c => ({ value: c, label: c }))
+)
+const organizationTypeOptions = computed(() =>
+  (store.facets?.organization_types ?? []).map(t => ({ value: t, label: t }))
+)
+
+/** AppSingleSelect uses null for “any”; the directory API expects empty strings. */
+const verifiedModel = computed({
+  get: () => store.filters.verified || null,
+  set: (value: string | null) => {
+    store.filters.verified = value ?? ''
+  }
+})
+const countryModel = computed({
+  get: () => store.filters.country || null,
+  set: (value: string | null) => {
+    store.filters.country = value ?? ''
+  }
+})
+const organizationTypeModel = computed({
+  get: () => store.filters.organization_type || null,
+  set: (value: string | null) => {
+    store.filters.organization_type = value ?? ''
+  }
+})
+const restrictedModel = computed({
+  get: () => store.filters.restricted || null,
+  set: (value: string | null) => {
+    store.filters.restricted = value ?? ''
+  }
+})
 </script>
 
 <template>
@@ -277,64 +318,50 @@ function onSaved(): void {
           <div class="min-w-[220px] flex-1">
             <AppSearchInput v-model="searchText" placeholder="Search name, registration number, email or owner…" />
           </div>
-          <select
-            v-model="store.filters.verified"
-            class="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-            aria-label="Verification"
-            @change="applyFilters"
-          >
-            <option value="">
-              Any verification
-            </option>
-            <option value="true">
-              Verified
-            </option>
-            <option value="false">
-              Not verified
-            </option>
-          </select>
-          <select
-            v-model="store.filters.country"
-            class="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-            aria-label="Country"
-            @change="applyFilters"
-          >
-            <option value="">
-              All countries
-            </option>
-            <option v-for="c in store.facets?.countries ?? []" :key="c" :value="c">
-              {{ c }}
-            </option>
-          </select>
-          <select
-            v-model="store.filters.organization_type"
-            class="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-            aria-label="Organisation type"
-            @change="applyFilters"
-          >
-            <option value="">
-              All types
-            </option>
-            <option v-for="t in store.facets?.organization_types ?? []" :key="t" :value="t">
-              {{ t }}
-            </option>
-          </select>
-          <select
-            v-model="store.filters.restricted"
-            class="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-            aria-label="Restrictions"
-            @change="applyFilters"
-          >
-            <option value="">
-              Any restriction
-            </option>
-            <option value="true">
-              Restricted
-            </option>
-            <option value="false">
-              Unrestricted
-            </option>
-          </select>
+          <AppSingleSelect
+            v-model="verifiedModel"
+            class="min-w-[11rem]"
+            hide-label
+            label="Verification"
+            placeholder="Any verification"
+            :options="verifiedOptions"
+            :show-selected-chip="false"
+            @update:model-value="applyFilters"
+          />
+          <AppSingleSelect
+            v-model="countryModel"
+            class="min-w-[11rem]"
+            hide-label
+            label="Country"
+            placeholder="All countries"
+            :options="countryOptions"
+            :show-selected-chip="false"
+            searchable
+            search-placeholder="Search countries…"
+            @update:model-value="applyFilters"
+          />
+          <AppSingleSelect
+            v-model="organizationTypeModel"
+            class="min-w-[11rem]"
+            hide-label
+            label="Organisation type"
+            placeholder="All types"
+            :options="organizationTypeOptions"
+            :show-selected-chip="false"
+            searchable
+            search-placeholder="Search types…"
+            @update:model-value="applyFilters"
+          />
+          <AppSingleSelect
+            v-model="restrictedModel"
+            class="min-w-[11rem]"
+            hide-label
+            label="Restrictions"
+            placeholder="Any restriction"
+            :options="restrictedOptions"
+            :show-selected-chip="false"
+            @update:model-value="applyFilters"
+          />
           <AppCheckbox
             v-model="store.filters.include_archived"
             label="Include archived"

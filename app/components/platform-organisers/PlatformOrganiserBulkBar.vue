@@ -43,6 +43,16 @@ const resultsOpen = ref(false)
 const title = ref('')
 const body = ref('')
 
+const actionOptions = computed(() =>
+  options.value.map(o => ({ value: o.key, label: o.label }))
+)
+const choiceModel = computed({
+  get: () => choice.value || null,
+  set: (value: string | null) => {
+    choice.value = value ?? ''
+  }
+})
+
 const current = computed(() => options.value.find(o => o.key === choice.value) ?? null)
 const isReminder = computed(() => choice.value.startsWith('remind:'))
 const isAnnouncement = computed(() => choice.value === 'notify')
@@ -100,18 +110,15 @@ const failures = computed(() => (results.value?.results ?? []).filter(r => !r.ok
     <p class="text-sm font-semibold text-primary-900 dark:text-primary-100">
       {{ selectedIds.length }} selected
     </p>
-    <select
-      v-model="choice"
-      class="min-h-9 rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-      aria-label="Bulk action"
-    >
-      <option value="">
-        Choose an action…
-      </option>
-      <option v-for="o in options" :key="o.key" :value="o.key">
-        {{ o.label }}
-      </option>
-    </select>
+    <AppSingleSelect
+      v-model="choiceModel"
+      class="min-w-[14rem]"
+      hide-label
+      label="Bulk action"
+      placeholder="Choose an action…"
+      :options="actionOptions"
+      :show-selected-chip="false"
+    />
     <AppButton size="sm" :disabled="!choice" @click="start">
       Apply
     </AppButton>

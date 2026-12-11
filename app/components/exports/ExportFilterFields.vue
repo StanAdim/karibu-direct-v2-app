@@ -117,6 +117,7 @@ function setTextList(key: string, raw: string | number) {
         <AppSingleSelect
           :model-value="boolValue(filter.key)"
           :label="filter.label"
+          size="sm"
           :options="BOOLEAN_OPTIONS"
           :show-selected-chip="false"
           @update:model-value="setBool(filter.key, $event)"
@@ -150,6 +151,7 @@ function setTextList(key: string, raw: string | number) {
         <AppSingleSelect
           :model-value="String(modelValue[filter.key] ?? '')"
           :label="filter.label"
+          size="sm"
           :options="selectOptions(filter)"
           :show-selected-chip="false"
           @update:model-value="set(filter.key, $event || undefined)"
@@ -160,6 +162,7 @@ function setTextList(key: string, raw: string | number) {
         <AppSingleSelect
           :model-value="String(modelValue[filter.key] ?? '')"
           :label="filter.label"
+          size="sm"
           :options="[{ label: 'All events', value: '' }, ...eventOptions.map(o => ({ label: o.label, value: o.value }))]"
           searchable
           :show-selected-chip="false"

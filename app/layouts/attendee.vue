@@ -20,7 +20,7 @@ const authStore = useAuthStore()
 const organizerApplicationStore = useOrganizerApplicationStore()
 const route = useRoute()
 const router = useRouter()
-const { isSidebarOpen, toggleSidebar } = useHubSidebar('attendee')
+const { isSidebarOpen, toggleSidebar, contentOffsetClass } = useHubSidebar('attendee')
 const isMobileSidebarOpen = ref(false)
 const searchQuery = ref('')
 
@@ -154,7 +154,7 @@ const showReviewBanner = computed(() =>
 </script>
 
 <template>
-  <div class="flex min-h-screen bg-slate-50 dark:bg-slate-950">
+  <div class="min-h-screen bg-slate-50 dark:bg-slate-950">
     <!-- Mobile menu button -->
     <button
       type="button"
@@ -193,7 +193,10 @@ const showReviewBanner = computed(() =>
     />
 
     <!-- Main content -->
-    <main class="flex-1 min-h-screen flex flex-col min-w-0">
+    <main
+      class="flex min-h-screen min-w-0 flex-col transition-[padding] duration-300"
+      :class="contentOffsetClass"
+    >
       <!-- Header: search + actions -->
       <header class="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 lg:px-5 py-2.5 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
         <div class="relative flex-1 min-w-0 order-2 sm:order-1 pl-12 sm:pl-0 max-w-full sm:max-w-md">

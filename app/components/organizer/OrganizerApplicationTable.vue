@@ -1,42 +1,36 @@
 <script setup lang="ts">
+import { format, formatDistanceToNow } from 'date-fns'
 import type { OrganizationProfile } from '~/types/organizer'
 
 const props = defineProps<{
   rows: OrganizationProfile[]
   loading?: boolean
+  hasActiveFilters?: boolean
   applicantByUserId: Record<string, string>
   reviewerByUserId: Record<string, string>
-  sortKey: 'created_at' | 'organization_name'
-  sortDir: 'asc' | 'desc'
 }>()
 
 const emit = defineEmits<{
-  'update:sortKey': [v: 'created_at' | 'organization_name']
-  'update:sortDir': [v: 'asc' | 'desc']
   rowClick: [row: OrganizationProfile]
+  preview: [row: OrganizationProfile]
+  review: [row: OrganizationProfile]
+  openApplicant: [row: OrganizationProfile]
+  copy: [payload: { value: string; label: string }]
+  clearFilters: []
 }>()
 
-function toggleSort(key: 'created_at' | 'organization_name'): void {
-  if (props.sortKey === key) {
-    emit('update:sortDir', props.sortDir === 'asc' ? 'desc' : 'asc')
-  }
-  else {
-    emit('update:sortKey', key)
-    emit('update:sortDir', key === 'created_at' ? 'desc' : 'asc')
-  }
+const skeletonRows = Array.from({ length: 6 }, (_, i) => i)
+
+function formatWhen(iso: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  return format(d, 'MMM d, yyyy · h:mm a')
 }
 
-function formatDate(iso: string): string {
-  try {
-    return new Date(iso).toLocaleDateString(undefined, {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric'
-    })
-  }
-  catch {
-    return iso
-  }
+function formatRelative(iso: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  return formatDistanceToNow(d, { addSuffix: true })
 }
 
 function applicantLabel(row: OrganizationProfile): string {
@@ -47,147 +41,243 @@ function reviewerLabel(row: OrganizationProfile): string {
   if (!row.reviewed_by) return '—'
   return props.reviewerByUserId[row.reviewed_by] || '…'
 }
+
+function statusIcon(status: OrganizationProfile['status']) {
+  if (status === 'APPROVED') {
+    return { icon: 'i-lucide-check-circle', wrap: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400' }
+  }
+  if (status === 'UNDER_REVIEW') {
+    return { icon: 'i-lucide-search', wrap: 'bg-sky-100 text-sky-600 dark:bg-sky-950/50 dark:text-sky-400' }
+  }
+  if (status === 'PENDING') {
+    return { icon: 'i-lucide-clock', wrap: 'bg-amber-100 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400' }
+  }
+  return { icon: 'i-lucide-x-circle', wrap: 'bg-rose-100 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400' }
+}
+
+function canReview(row: OrganizationProfile): boolean {
+  return row.status !== 'APPROVED'
+}
+
+function rowActions(row: OrganizationProfile) {
+  const actions = [
+    { label: 'Quick preview', icon: 'i-lucide-panel-right', onSelect: () => emit('preview', row) },
+    { label: 'Open full review', icon: 'i-lucide-eye', onSelect: () => emit('rowClick', row) },
+    { label: 'Open applicant', icon: 'i-lucide-user', onSelect: () => emit('openApplicant', row) },
+    { label: 'Copy email', icon: 'i-lucide-mail', onSelect: () => emit('copy', { value: row.email, label: 'Email' }) },
+    { label: 'Copy org ID', icon: 'i-lucide-hash', onSelect: () => emit('copy', { value: row.id, label: 'Organization ID' }) }
+  ]
+  if (canReview(row)) {
+    actions.splice(1, 0, {
+      label: 'Review now',
+      icon: 'i-lucide-clipboard-check',
+      onSelect: () => emit('review', row)
+    })
+  }
+  return actions
+}
 </script>
 
 <template>
-  <div class="space-y-3">
+  <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <!-- Mobile -->
+    <ul class="divide-y divide-slate-100 dark:divide-slate-800 md:hidden">
+      <li
+        v-if="loading && !rows.length"
+        class="space-y-3 px-3 py-4"
+      >
+        <div
+          v-for="n in skeletonRows"
+          :key="n"
+          class="h-16 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800"
+        />
+      </li>
+      <li
+        v-else-if="!rows.length"
+        class="px-3 py-6"
+      >
+        <EmptyState
+          icon="i-lucide-building-2"
+          title="No applications match"
+          :description="hasActiveFilters
+            ? 'Try another status, clear the header search, or refresh the queue.'
+            : 'Organization onboarding requests will appear here as attendees apply.'"
+        >
+          <template
+            v-if="hasActiveFilters"
+            #actions
+          >
+            <AppButton
+              color="neutral"
+              icon="i-lucide-filter-x"
+              @click="emit('clearFilters')"
+            >
+              Clear filters
+            </AppButton>
+          </template>
+        </EmptyState>
+      </li>
+      <li
+        v-for="row in rows"
+        v-else
+        :key="row.id"
+        class="px-3 py-3"
+        @click="emit('preview', row)"
+      >
+        <div class="flex items-start gap-3">
+          <div
+            class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+            :class="statusIcon(row.status).wrap"
+          >
+            <AppLucideIcon
+              :name="statusIcon(row.status).icon"
+              :size="16"
+            />
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="truncate text-sm font-bold text-slate-900 dark:text-white">
+                  {{ row.organization_name }}
+                </p>
+                <p class="truncate text-xs text-slate-500">
+                  {{ applicantLabel(row) }} · {{ row.email }}
+                </p>
+              </div>
+              <OrganizationStatusBadge
+                :status="row.status"
+                size="sm"
+              />
+            </div>
+            <p class="mt-2 text-xs text-slate-500">
+              {{ row.organization_type }}
+              · Submitted {{ formatRelative(row.created_at) }}
+            </p>
+          </div>
+        </div>
+      </li>
+    </ul>
+
     <!-- Desktop -->
-    <div class="hidden md:block overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-      <table class="min-w-full text-sm">
-        <thead class="bg-slate-50 dark:bg-slate-800/80 text-left text-xs font-bold uppercase tracking-wide text-slate-500">
+    <div class="hidden overflow-x-auto md:block">
+      <table class="min-w-[980px] w-full text-left text-sm">
+        <thead class="bg-slate-50/90 text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:bg-slate-800/50">
           <tr>
-            <th class="px-4 py-3">
-              <button
-                type="button"
-                class="inline-flex items-center gap-1 font-bold hover:text-primary-600"
-                @click="toggleSort('organization_name')"
-              >
-                Organization
-                <AppLucideIcon
-                  :name="sortKey === 'organization_name' ? (sortDir === 'asc' ? 'arrow_upward' : 'arrow_downward') : 'unfold_more'"
-                  class="text-base opacity-60"
-                />
-              </button>
+            <th class="px-3 py-2">
+              Organization
             </th>
-            <th class="px-4 py-3">
+            <th class="px-3 py-2">
               Applicant
             </th>
-            <th class="px-4 py-3">
+            <th class="px-3 py-2">
               Status
             </th>
-            <th class="px-4 py-3">
-              <button
-                type="button"
-                class="inline-flex items-center gap-1 font-bold hover:text-primary-600"
-                @click="toggleSort('created_at')"
-              >
-                Submitted
-                <AppLucideIcon
-                  :name="sortKey === 'created_at' ? (sortDir === 'asc' ? 'arrow_upward' : 'arrow_downward') : 'unfold_more'"
-                  class="text-base opacity-60"
-                />
-              </button>
+            <th class="px-3 py-2">
+              Submitted
             </th>
-            <th class="px-4 py-3">
+            <th class="px-3 py-2">
               Reviewed by
             </th>
-            <th class="px-4 py-3 text-right">
-              Action
+            <th class="px-3 py-2 text-right">
+              More
             </th>
           </tr>
         </thead>
         <tbody>
-          <tr v-if="loading">
+          <template v-if="loading && !rows.length">
+            <tr
+              v-for="n in skeletonRows"
+              :key="`sk-${n}`"
+              class="border-t border-slate-100 dark:border-slate-800"
+            >
+              <td
+                colspan="6"
+                class="px-3 py-2.5"
+              >
+                <div class="h-10 animate-pulse rounded-lg bg-slate-100 dark:bg-slate-800" />
+              </td>
+            </tr>
+          </template>
+          <tr v-else-if="!rows.length">
             <td
               colspan="6"
-              class="px-4 py-10 text-center text-slate-500"
+              class="px-3 py-6"
             >
-              <span class="inline-flex items-center gap-2">
-                <span class="size-4 rounded-full border-2 border-primary-500 border-t-transparent animate-spin" />
-                Loading…
-              </span>
+              <EmptyState
+                icon="i-lucide-building-2"
+                title="No applications match"
+                :description="hasActiveFilters
+                  ? 'Try another status, clear the header search, or refresh the queue.'
+                  : 'Organization onboarding requests will appear here as attendees apply.'"
+              >
+                <template
+                  v-if="hasActiveFilters"
+                  #actions
+                >
+                  <AppButton
+                    color="neutral"
+                    icon="i-lucide-filter-x"
+                    @click="emit('clearFilters')"
+                  >
+                    Clear filters
+                  </AppButton>
+                </template>
+              </EmptyState>
             </td>
           </tr>
           <tr
             v-for="row in rows"
             v-else
             :key="row.id"
-            class="border-t border-slate-100 dark:border-slate-800 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 cursor-pointer"
-            @click="emit('rowClick', row)"
+            class="cursor-pointer border-t border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50"
+            @click="emit('preview', row)"
           >
-            <td class="px-4 py-3 font-semibold text-slate-900 dark:text-white">
-              {{ row.organization_name }}
+            <td class="px-3 py-2.5 align-top">
+              <p class="font-bold text-slate-900 dark:text-white">
+                {{ row.organization_name }}
+              </p>
+              <p class="mt-0.5 text-xs text-slate-500">
+                {{ row.organization_type }}
+                <span
+                  v-if="row.registration_number"
+                  class="font-mono"
+                > · {{ row.registration_number }}</span>
+              </p>
             </td>
-            <td class="px-4 py-3 text-slate-600 dark:text-slate-300">
-              {{ applicantLabel(row) }}
+            <td class="px-3 py-2.5 align-top">
+              <p class="font-semibold text-slate-800 dark:text-slate-200">
+                {{ applicantLabel(row) }}
+              </p>
+              <p class="text-xs text-slate-500">
+                {{ row.email }}
+              </p>
             </td>
-            <td class="px-4 py-3">
+            <td class="px-3 py-2.5 align-top">
               <OrganizationStatusBadge
                 :status="row.status"
                 size="sm"
               />
             </td>
-            <td class="px-4 py-3 text-slate-600 dark:text-slate-300 whitespace-nowrap">
-              {{ formatDate(row.created_at) }}
+            <td class="whitespace-nowrap px-3 py-2.5 align-top">
+              <p class="font-semibold text-slate-800 dark:text-slate-100">
+                {{ formatRelative(row.created_at) }}
+              </p>
+              <p class="text-xs text-slate-500">
+                {{ formatWhen(row.created_at) }}
+              </p>
             </td>
-            <td class="px-4 py-3 text-slate-600 dark:text-slate-300">
+            <td class="px-3 py-2.5 align-top text-slate-600 dark:text-slate-300">
               {{ reviewerLabel(row) }}
             </td>
             <td
-              class="px-4 py-3 text-right"
+              class="px-3 py-2.5 text-right align-top"
               @click.stop
             >
-              <TableRowActions
-                :actions="[
-                  { label: 'Open', icon: 'i-lucide-eye', onSelect: () => emit('rowClick', row) }
-                ]"
-              />
-            </td>
-          </tr>
-          <tr v-if="!loading && rows.length === 0">
-            <td
-              colspan="6"
-              class="px-4 py-10 text-center text-slate-500"
-            >
-              No applications match your filters.
+              <TableRowActions :actions="rowActions(row)" />
             </td>
           </tr>
         </tbody>
       </table>
-    </div>
-
-    <!-- Mobile -->
-    <div class="md:hidden space-y-3">
-      <div
-        v-if="loading"
-        class="rounded-2xl border border-slate-200 dark:border-slate-800 p-6 text-center text-slate-500"
-      >
-        Loading…
-      </div>
-      <button
-        v-for="row in rows"
-        v-else
-        :key="row.id"
-        type="button"
-        class="w-full text-left rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm"
-        @click="emit('rowClick', row)"
-      >
-        <div class="flex items-start justify-between gap-2">
-          <p class="font-bold text-slate-900 dark:text-white">
-            {{ row.organization_name }}
-          </p>
-          <OrganizationStatusBadge
-            :status="row.status"
-            size="sm"
-          />
-        </div>
-        <p class="text-xs text-slate-500 mt-2">
-          Applicant: {{ applicantLabel(row) }}
-        </p>
-        <p class="text-xs text-slate-500">
-          Submitted {{ formatDate(row.created_at) }}
-        </p>
-      </button>
     </div>
   </div>
 </template>

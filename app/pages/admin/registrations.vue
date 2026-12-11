@@ -316,6 +316,7 @@ onMounted(() => {
             <AppSingleSelect
               v-model="sizeModel"
               label="Rows"
+              size="sm"
               placeholder="15 / page"
               :options="sizeOptions"
               :show-selected-chip="false"
