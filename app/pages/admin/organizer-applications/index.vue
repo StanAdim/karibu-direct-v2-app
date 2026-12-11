@@ -7,6 +7,13 @@ definePageMeta({
   middleware: 'admin'
 })
 
+const exportContext = {
+  dataset: 'organizations',
+  relatedDatasets: ['organizer_applications', 'team_members', 'tenant_agreements', 'organiser_activity'],
+  title: 'Export organisations',
+  name: `Organisations ${new Date().toISOString().slice(0, 10)}`
+}
+
 const store = useOrganizerApplicationStore()
 const adminStore = useAdminStore()
 const router = useRouter()
@@ -107,6 +114,7 @@ const pagination = computed(() => store.adminPagination)
           Search, filter, and review organization onboarding requests.
         </p>
       </div>
+      <ExportButton :context="exportContext" />
     </div>
 
     <div class="grid gap-4 sm:grid-cols-3">

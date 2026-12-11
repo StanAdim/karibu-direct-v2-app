@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onClickOutside } from '@vueuse/core'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import CurrencySelector from '~/components/common/CurrencySelector.vue'
 
 type MenuItem = {
@@ -40,6 +40,15 @@ const desktopWrap = ref<HTMLElement | null>(null)
 onClickOutside(desktopWrap, () => {
   desktopOpen.value = false
 }, { ignore: ['.app-single-select-panel'] })
+
+const route = useRoute()
+watch(
+  () => route.fullPath,
+  () => {
+    desktopOpen.value = false
+    isMobileModalOpen.value = false
+  }
+)
 
 /** Flatten to only actionable items (no account/label row) for the modal list */
 const modalMenuItems = computed(() => {

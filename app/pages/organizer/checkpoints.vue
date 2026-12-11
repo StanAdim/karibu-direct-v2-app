@@ -6,6 +6,7 @@ import type {
   CheckpointCreateInput,
   CheckpointUpdateInput,
   EventAttendanceStats,
+  ExportLaunchContext,
   TicketScanConfirmation
 } from '~/types'
 import { getCheckpointTypeIcon, getCheckpointTypeLabel } from '~/types'
@@ -44,6 +45,22 @@ const eventId = computed(() => {
   const value = typeof raw === 'string' ? raw : Array.isArray(raw) ? raw[0] : ''
   return value?.trim() || undefined
 })
+
+const exportContext = computed<ExportLaunchContext>(() => ({
+  dataset: 'scan_log',
+  relatedDatasets: [
+    'checkpoints',
+    'attendance_records',
+    'access_violations',
+    'duplicate_scans',
+    'session_attendance',
+    'participant_attendance',
+    'event_attendance'
+  ],
+  title: 'Export checkpoint data',
+  name: event.value ? `Checkpoint scans – ${event.value.title}` : 'Checkpoint scans',
+  eventId: eventId.value ?? null
+}))
 
 const canManage = computed(() => orgAccess.can('org.checkpoint.manage'))
 const canScan = computed(() => orgAccess.can('org.checkin.perform'))
@@ -533,6 +550,7 @@ function rowActions(checkpoint: Checkpoint): TableRowActionItem[] {
         >
           Event hub
         </AppButton>
+        <ExportButton v-if="eventId" :context="exportContext" />
         <AppButton
           v-if="canScan && activeCount > 0"
           color="neutral"

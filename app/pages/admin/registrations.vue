@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useDebounceFn } from '@vueuse/core'
+import type { ExportLaunchContext } from '~/types'
 
 definePageMeta({
   layout: 'admin',
@@ -45,6 +46,15 @@ const lastPage = computed(() => {
   return Math.max(1, Math.ceil(total / size))
 })
 
+const exportContext = computed<ExportLaunchContext>(() => ({
+  dataset: 'registrations',
+  relatedDatasets: ['participants', 'checkins', 'issued_tickets', 'ticket_types', 'badges', 'registrations_daily'],
+  title: 'Export registrations',
+  name: `Registrations ${new Date().toISOString().slice(0, 10)}`,
+  search: adminHeaderSearch.value.trim() || null,
+  filters: { status: status.value ? [status.value] : undefined }
+}))
+
 function statusClass(s: string) {
   if (s === 'confirmed' || s === 'checked_in') return 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
   if (s === 'pending' || s === 'waitlisted') return 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300'
@@ -61,13 +71,16 @@ function formatWhen(iso: string) {
 
 <template>
   <div class="space-y-4 pb-6">
-    <div>
-      <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
-        Registrations
-      </h1>
-      <p class="mt-1 text-sm font-medium text-slate-500 dark:text-slate-400">
-        Every ticket issued on the platform. Search by ticket number, attendee, or event.
-      </p>
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+          Registrations
+        </h1>
+        <p class="mt-1 text-sm font-medium text-slate-500 dark:text-slate-400">
+          Every ticket issued on the platform. Search by ticket number, attendee, or event.
+        </p>
+      </div>
+      <ExportButton :context="exportContext" />
     </div>
 
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

@@ -8,7 +8,8 @@ import type {
   BadgeOfflineEntry,
   BadgeRosterItem,
   BadgeTemplate,
-  BadgeVerifyResult
+  BadgeVerifyResult,
+  JobStarted
 } from '~/types'
 import { unwrapList, unwrapResource } from '~/utils/unwrapApiResource'
 import { normalizePagedMeta, type PagedMeta } from '~/utils/pagination'
@@ -175,6 +176,15 @@ export const useBadgeStore = defineStore('badges', () => {
     URL.revokeObjectURL(url)
   }
 
+  /** Start rendering the print file in the background; follow it with `useJobProgress`. */
+  async function startPrintJob(eventId: string, body: BadgeBulkRequest): Promise<JobStarted> {
+    const raw = await api.post<JobStarted | { data: JobStarted }>(
+      `/badges/events/${eventId}/print/async`,
+      body
+    )
+    return unwrapResource<JobStarted>(raw)
+  }
+
   async function printPdf(eventId: string, body: BadgeBulkRequest) {
     const configRuntime = useRuntimeConfig()
     const response = await fetch(`${configRuntime.public.apiBase}/badges/events/${eventId}/print`, {
@@ -327,6 +337,7 @@ export const useBadgeStore = defineStore('badges', () => {
     fetchMineOne,
     downloadPdf,
     printPdf,
+    startPrintJob,
     verify,
     refreshOfflinePack,
     queueScan,

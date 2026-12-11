@@ -49,11 +49,15 @@ export function useAuth(): UseAuthReturn {
 
   async function register(credentials: RegisterCredentials): Promise<void> {
     try {
-      await authStore.register(credentials)
+      const result = await authStore.register(credentials)
 
+      const sent = result?.meta?.verification_codes_sent ?? []
+      const verifyHint = sent.length
+        ? ` We sent a verification code to your ${sent.map(c => (c === 'email' ? 'email' : 'phone')).join(' and ')}; enter it after you log in.`
+        : ''
       notifications.success({
         title: 'Account created',
-        description: 'Your account has been created successfully. Please log in to continue.'
+        description: `Your account has been created successfully. Please log in to continue.${verifyHint}`
       })
 
       const route = useRoute()

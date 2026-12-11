@@ -15,6 +15,8 @@ export interface User {
   is_active?: boolean
   is_admin?: boolean
   is_verified?: boolean
+  /** OTP verification state; channels are `enabled: false` while the admin has them off. */
+  verification?: import('./verification').VerificationStatus | null
   last_login?: string | null
   created_at: string
   updated_at: string

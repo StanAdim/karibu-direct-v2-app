@@ -234,6 +234,7 @@ const showReviewBanner = computed(() =>
 
       <!-- Page content: consistent padding for all attendee routes -->
       <div class="p-3 sm:p-4 lg:p-5 flex-1 overflow-x-hidden">
+        <VerificationBanner profile-path="/attendee/profile" />
         <div
           v-if="showReviewBanner"
           class="mb-4 rounded-2xl border border-blue-200 dark:border-blue-900/50 bg-blue-50/80 dark:bg-blue-950/25 px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4"

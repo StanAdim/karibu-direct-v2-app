@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { User, UserRole, UserStatus } from '~/types'
+import type { ExportLaunchContext, User, UserRole, UserStatus } from '~/types'
 import { getFullName } from '~/types'
 import AppModal from '~/components/common/AppModal.vue'
 import type { TableRowActionItem } from '~/components/common/TableRowActions.vue'
@@ -135,30 +135,24 @@ const paginationTo = computed(() => {
   return Math.min(page * per_page, total)
 })
 
-function exportCsv() {
-  const headers = ['Name', 'Email', 'Phone', 'Role', 'Status', 'Registered on']
-  const rows = visibleUsers.value.map((u) => {
-    const role = primaryRole(u) ?? ''
-    return [
-      getFullName(u),
-      u.email,
-      u.phone ?? '',
-      role,
-      u.status,
-      new Date(u.created_at).toISOString()
-    ]
-  })
-  const escape = (cell: string) => `"${String(cell).replace(/"/g, '""')}"`
-  const csv = [headers.join(','), ...rows.map(r => r.map(escape).join(','))].join('\n')
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `users-export-${new Date().toISOString().slice(0, 10)}.csv`
-  a.click()
-  URL.revokeObjectURL(url)
-  notifications.success({ title: 'Export started', description: 'Your CSV download should begin shortly.' })
-}
+const adminHeaderSearch = useState<string>('adminHeaderSearch', () => '')
+
+const exportContext = computed<ExportLaunchContext>(() => {
+  const roleId = props.activeRole
+    ? assignableRoles.value.find(r => normalizeUserRoleName(r.name) === props.activeRole)?.id
+    : undefined
+  return {
+    dataset: 'users',
+    relatedDatasets: ['roles', 'permissions', 'role_permissions', 'user_roles', 'organizations', 'team_members', 'activity_logs'],
+    title: 'Export users',
+    name: `Users ${new Date().toISOString().slice(0, 10)}`,
+    search: adminHeaderSearch.value.trim() || null,
+    filters: {
+      status: props.selectedStatus ? [props.selectedStatus] : undefined,
+      role_id: roleId
+    }
+  }
+})
 
 const statusFilterOptions = [
   { value: '', label: 'Status: All' },
@@ -330,32 +324,7 @@ onMounted(() => {
           :show-selected-chip="false"
           @update:model-value="onStatusSelectChange"
         />
-        <button
-          type="button"
-          class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-          @click="exportCsv"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            aria-hidden="true"
-          >
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <polyline points="7 10 12 15 17 10" />
-            <line
-              x1="12"
-              x2="12"
-              y1="15"
-              y2="3"
-            />
-          </svg>
-          Export
-        </button>
+        <ExportButton :context="exportContext" />
       </div>
     </div>
 

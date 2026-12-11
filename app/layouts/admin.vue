@@ -32,6 +32,7 @@ watch(
       || path.startsWith('/admin/activity')
       || path.startsWith('/admin/registrations')
       || path.startsWith('/admin/health')
+      || path.startsWith('/admin/jobs')
       || path.startsWith('/admin/master-data')
       || path.startsWith('/admin/subscriptions')
     if (!keepSearch) {
@@ -62,6 +63,9 @@ const headerSearchPlaceholder = computed(() => {
   if (route.path.startsWith('/admin/organizer-applications')) {
     return 'Search applications, organizations, emails…'
   }
+  if (route.path.startsWith('/platform/organisers')) {
+    return 'Search organisers, registration numbers, owners…'
+  }
   if (route.path.startsWith('/admin/roles')) {
     return 'Search roles...'
   }
@@ -70,6 +74,9 @@ const headerSearchPlaceholder = computed(() => {
   }
   if (route.path.startsWith('/admin/registrations')) {
     return 'Search tickets, attendees, events...'
+  }
+  if (route.path.startsWith('/admin/jobs')) {
+    return 'Search job type, ID, error, or entity...'
   }
   return 'Search users, events, applications...'
 })
@@ -81,6 +88,7 @@ const navigationItems = computed(() => [
   { label: 'Users', icon: 'i-lucide-users', to: '/admin/users', badge: 0 },
   { label: 'Events', icon: 'i-lucide-calendar', to: '/admin/events', badge: adminStore.overview.pending_draft_events },
   { label: 'Organizer Applications', icon: 'i-lucide-building-2', to: '/admin/organizer-applications', badge: adminStore.overview.pending_organizer_applications },
+  { label: 'Organisers', icon: 'i-lucide-building', to: '/platform/organisers', badge: 0 },
   { label: 'Tenant governance', icon: 'i-lucide-scale', to: '/admin/governance', badge: 0 },
   { label: 'Analytics', icon: 'i-lucide-chart-line', to: '/admin/analytics', badge: 0 },
   { label: 'Finances', icon: 'i-lucide-wallet', to: '/admin/finances', badge: adminStore.overview.pending_payments },
@@ -88,10 +96,12 @@ const navigationItems = computed(() => [
   { label: 'Registrations', icon: 'i-lucide-ticket', to: '/admin/registrations', badge: 0 },
   { label: 'Communications', icon: 'i-lucide-megaphone', to: '/admin/communications', badge: 0 },
   { label: 'Audit log', icon: 'i-lucide-history', to: '/admin/activity', badge: 0 },
+  { label: 'Export Centre', icon: 'i-lucide-file-down', to: '/admin/exports', badge: 0 },
   { label: 'Roles', icon: 'i-lucide-shield-check', to: '/admin/roles', badge: 0 },
   { label: 'Master Data', icon: 'i-lucide-database', to: '/admin/master-data', badge: 0 },
   { label: 'Currencies', icon: 'i-lucide-banknote', to: '/admin/currencies', badge: 0 },
   { label: 'Health', icon: 'i-lucide-activity', to: '/admin/health', badge: adminStore.settings?.maintenance_mode ? 1 : 0 },
+  { label: 'Jobs & queues', icon: 'i-lucide-list-checks', to: '/admin/jobs', badge: 0 },
   { label: 'System Settings', icon: 'i-lucide-settings', to: '/admin/settings', badge: 0 }
 ])
 

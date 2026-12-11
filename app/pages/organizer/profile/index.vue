@@ -220,7 +220,10 @@ onUnmounted(() => {
               />
             </div>
             <div>
-              <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Email address</label>
+              <div class="mb-1 flex flex-wrap items-center justify-between gap-2">
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300">Email address</label>
+                <VerificationFieldStatus channel="email" />
+              </div>
               <input
                 :value="profileStore.profile.email"
                 type="email"
@@ -231,7 +234,10 @@ onUnmounted(() => {
               >
             </div>
             <div>
-              <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Phone number</label>
+              <div class="mb-1 flex flex-wrap items-center justify-between gap-2">
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300">Phone number</label>
+                <VerificationFieldStatus channel="phone" />
+              </div>
               <input
                 v-model="profileStore.profile.phone_number"
                 type="tel"

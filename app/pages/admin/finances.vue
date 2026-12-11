@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useDebounceFn } from '@vueuse/core'
 import { format } from 'date-fns'
-import type { AdminTxStatus, AdminTxType } from '~/types'
+import type { AdminTxStatus, AdminTxType, ExportLaunchContext } from '~/types'
 
 definePageMeta({
   layout: 'admin',
@@ -145,28 +145,40 @@ function visiblePages(current: number, last: number): (number | 'ellipsis')[] {
 
 const pagesToShow = computed(() => visiblePages(page.value, lastPage.value))
 
-function exportCsv() {
-  const rows = finances.value?.transactions ?? []
-  const headers = ['Transaction ID', 'Entity', 'Date', 'Type', 'Amount', 'Status']
-  const csvRows = rows.map(t => [
-    t.id,
-    t.entity,
-    t.date,
-    t.type,
-    String(t.amount),
-    t.status
-  ])
-  const esc = (c: string) => `"${c.replace(/"/g, '""')}"`
-  const csv = [headers.join(','), ...csvRows.map(r => r.map(esc).join(','))].join('\n')
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `financial-export-${format(new Date(), 'yyyy-MM-dd')}.csv`
-  a.click()
-  URL.revokeObjectURL(url)
-  notifications.success({ title: 'Export ready', description: 'CSV of the current page started downloading.' })
+const PAYMENT_STATUS_FOR_EXPORT: Record<string, string> = {
+  completed: 'success',
+  pending: 'pending',
+  failed: 'failed'
 }
+
+const exportContext = computed<ExportLaunchContext>(() => {
+  const to = new Date()
+  const from = new Date()
+  from.setDate(to.getDate() - Number(rangePreset.value))
+  return {
+    dataset: 'payments',
+    relatedDatasets: [
+      'orders',
+      'ticket_sales',
+      'payment_reconciliation',
+      'outstanding_payments',
+      'revenue_daily',
+      'registrations_daily',
+      'event_performance',
+      'subscriptions',
+      'subscription_audit',
+      'event_credits',
+      'organiser_activity'
+    ],
+    title: 'Export financial data',
+    name: `Financial report ${format(to, 'yyyy-MM-dd')}`,
+    search: adminHeaderSearch.value.trim() || null,
+    dateRange: { from: format(from, 'yyyy-MM-dd'), to: format(to, 'yyyy-MM-dd') },
+    filters: {
+      status: filterStatus.value === 'all' ? undefined : [PAYMENT_STATUS_FOR_EXPORT[filterStatus.value]]
+    }
+  }
+})
 
 const showingFrom = computed(() => {
   const total = finances.value?.total ?? 0
@@ -197,13 +209,7 @@ const showingTo = computed(() => Math.min(page.value * perPage, finances.value?.
           :options="rangeOptions"
           :show-selected-chip="false"
         />
-        <button
-          type="button"
-          class="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white shadow-md transition hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
-          @click="exportCsv"
-        >
-          Export CSV
-        </button>
+        <ExportButton :context="exportContext" color="primary" />
       </div>
     </div>
 

@@ -29,6 +29,7 @@ export interface RegisterResponse {
   user: User
   token: string
   message: string
+  meta?: { verification_codes_sent?: string[] }
 }
 
 export interface AuthState {

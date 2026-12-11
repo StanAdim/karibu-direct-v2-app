@@ -88,6 +88,14 @@ onUnmounted(() => {
   window.removeEventListener('resize', onWindowChange)
   window.removeEventListener('keydown', onKeydown)
 })
+
+const route = useRoute()
+watch(
+  () => route.fullPath,
+  () => {
+    if (open.value) close()
+  }
+)
 </script>
 
 <template>

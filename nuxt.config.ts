@@ -88,6 +88,7 @@ export default defineNuxtConfig({
     '/events/**': { redirect: '/explore-events/**' },
     '/admin': { redirect: '/admin/dashboard' },
     '/admin/**': { ssr: false },
+    '/platform/**': { ssr: false },
     '/organizer/**': { ssr: false },
     '/attendee/**': { ssr: false }
   },
@@ -107,7 +108,8 @@ export default defineNuxtConfig({
     }
   },
 
+  // Native View Transitions fight Vue page/layout transitions (nextSibling crashes).
   experimental: {
-    viewTransition: true
+    viewTransition: false
   }
 })

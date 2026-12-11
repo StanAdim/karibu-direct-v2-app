@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Event, EventStatus, EventCreateInput, EventUpdateInput } from '~/types'
+import type { Event, EventStatus, EventCreateInput, EventUpdateInput, ExportLaunchContext } from '~/types'
 import { getEventListingImageUrl } from '~/utils/eventImage'
 import EventCreateModal from '~/components/events/EventCreateModal.vue'
 import EventEditModal from '~/components/events/EventEditModal.vue'
@@ -18,6 +18,14 @@ const router = useRouter()
 
 const searchQuery = ref('')
 const selectedStatus = ref<EventStatus | ''>('')
+const exportContext = computed<ExportLaunchContext>(() => ({
+  dataset: 'events',
+  relatedDatasets: ['ticket_types', 'sessions', 'tracks', 'speakers', 'event_performance', 'registrations', 'payments', 'checkpoints', 'event_attendance'],
+  title: 'Export events',
+  name: `Events ${new Date().toISOString().slice(0, 10)}`,
+  search: searchQuery.value.trim() || null,
+  filters: { status: selectedStatus.value ? [selectedStatus.value] : undefined }
+}))
 const deleteLoading = ref(false)
 const eventToDelete = ref<Event | null>(null)
 
@@ -288,6 +296,7 @@ onMounted(loadEvents)
         >
           Filter
         </AppButton>
+        <ExportButton :context="exportContext" size="md" />
         <AppButton
           icon="add"
           @click="handleCreateEvent"

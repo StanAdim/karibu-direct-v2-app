@@ -18,6 +18,7 @@ const OPERATIONAL_NAV_IDS = new Set([
   'communications',
   'payouts',
   'payments',
+  'exports',
   'team'
 ])
 

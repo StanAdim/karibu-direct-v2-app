@@ -9,6 +9,13 @@ definePageMeta({
   orgPermission: 'org.communications.manage'
 })
 
+const exportContext = {
+  dataset: 'delivery_report',
+  relatedDatasets: ['notifications', 'announcements', 'failed_messages', 'communication_engagement'],
+  title: 'Export communications',
+  name: `Communications ${new Date().toISOString().slice(0, 10)}`
+}
+
 const route = useRoute()
 const center = useNotificationCenterStore()
 const eventsStore = useEventsStore()
@@ -269,14 +276,17 @@ watch(templateId, () => {
           Announcements, reminders, and delivery history for your events.
         </p>
       </div>
-      <button
-        v-if="!loading && !pageError"
-        type="button"
-        class="rounded-xl bg-primary-500 px-4 py-2 text-sm font-bold text-white"
-        @click="composerOpen = true"
-      >
-        New announcement
-      </button>
+      <div class="flex flex-wrap items-center gap-2">
+        <ExportButton v-if="!loading && !pageError" :context="exportContext" />
+        <button
+          v-if="!loading && !pageError"
+          type="button"
+          class="rounded-xl bg-primary-500 px-4 py-2 text-sm font-bold text-white"
+          @click="composerOpen = true"
+        >
+          New announcement
+        </button>
+      </div>
     </div>
 
     <p

@@ -1,22 +1,24 @@
 <script setup lang="ts">
 import { formatDistanceToNow } from 'date-fns'
-import type { EmailTemplateSetting, EventCategory } from '~/types'
+import { VERIFICATION_DEFAULTS } from '~/types'
+import type { EmailTemplateSetting, EventCategory, VerificationSettings } from '~/types'
 
 definePageMeta({
   layout: 'admin',
   middleware: 'admin'
 })
 
-type SectionId = 'general' | 'fees' | 'trials' | 'categories' | 'email'
+type SectionId = 'general' | 'fees' | 'trials' | 'verification' | 'categories' | 'email'
 /** Sections that are saved together with the "Save changes" bar. Categories save instantly. */
 type FormSection = Exclude<SectionId, 'categories'>
 type FieldErrors = Record<string, string>
 
-const SECTION_IDS: SectionId[] = ['general', 'fees', 'trials', 'categories', 'email']
+const SECTION_IDS: SectionId[] = ['general', 'fees', 'trials', 'verification', 'categories', 'email']
 const SECTION_LABELS: Record<SectionId, string> = {
   general: 'General Settings',
   fees: 'Fee Structure',
   trials: 'Free trials',
+  verification: 'Verification',
   categories: 'Event Categories',
   email: 'Email Templates'
 }
@@ -24,6 +26,7 @@ const SECTION_ICONS: Record<SectionId, string> = {
   general: 'i-lucide-settings',
   fees: 'i-lucide-ticket-percent',
   trials: 'i-lucide-gift',
+  verification: 'i-lucide-shield-check',
   categories: 'i-lucide-tags',
   email: 'i-lucide-mail'
 }
@@ -79,7 +82,8 @@ const settings = reactive({
     notify_days_before: '14, 7, 3',
     expire_policy: 'expire' as 'expire' | 'downgrade_to_default',
     fallback_plan_slug: 'starter'
-  }
+  },
+  verification: { ...VERIFICATION_DEFAULTS, protected_actions: [...VERIFICATION_DEFAULTS.protected_actions] } as VerificationSettings
 })
 
 const emailTemplates = ref<EmailTemplateSetting[]>([])
@@ -108,12 +112,13 @@ function parseDays(raw: string): { days: number[]; invalid: boolean } {
 
 /* ----- change tracking ------------------------------------------------ */
 
-const baseline = ref<Record<FormSection, string>>({ general: '', fees: '', trials: '', email: '' })
+const baseline = ref<Record<FormSection, string>>({ general: '', fees: '', trials: '', verification: '', email: '' })
 
 const currentSnapshot = computed<Record<FormSection, string>>(() => ({
   general: JSON.stringify(settings.general),
   fees: JSON.stringify(settings.fees),
   trials: JSON.stringify(settings.trial),
+  verification: JSON.stringify(settings.verification),
   email: JSON.stringify(emailTemplates.value)
 }))
 
@@ -121,6 +126,7 @@ const dirty = computed<Record<FormSection, boolean>>(() => ({
   general: currentSnapshot.value.general !== baseline.value.general,
   fees: currentSnapshot.value.fees !== baseline.value.fees,
   trials: currentSnapshot.value.trials !== baseline.value.trials,
+  verification: currentSnapshot.value.verification !== baseline.value.verification,
   email: currentSnapshot.value.email !== baseline.value.email
 }))
 
@@ -143,6 +149,7 @@ const errors = computed(() => {
   const general: FieldErrors = {}
   const fees: FieldErrors = {}
   const trials: FieldErrors = {}
+  const verification: FieldErrors = {}
   const email: FieldErrors = {}
 
   const name = settings.general.platformName.trim()
@@ -172,19 +179,32 @@ const errors = computed(() => {
     trials.fallback_plan_slug = 'Choose the package to move organisers to.'
   }
 
+  const v = settings.verification
+  const intRule = (value: number, min: number, max: number, label: string) =>
+    Number.isInteger(value) && value >= min && value <= max ? '' : `${label} must be a whole number between ${min} and ${max}.`
+  const expiryErr = intRule(v.otp_expiry_minutes, 1, 60, 'Code expiry')
+  if (expiryErr) verification.otp_expiry_minutes = expiryErr
+  const cooldownErr = intRule(v.resend_cooldown_seconds, 10, 3600, 'Resend interval')
+  if (cooldownErr) verification.resend_cooldown_seconds = cooldownErr
+  const attemptsErr = intRule(v.max_attempts, 3, 10, 'Max attempts')
+  if (attemptsErr) verification.max_attempts = attemptsErr
+  const sendsErr = intRule(v.max_sends_per_hour, 1, 20, 'Max codes per hour')
+  if (sendsErr) verification.max_sends_per_hour = sendsErr
+
   for (const tpl of emailTemplates.value) {
     if (!tpl.subject.trim()) email[tpl.id] = 'Subject is required.'
     else if (tpl.subject.length > 300) email[tpl.id] = 'Subject must be 300 characters or fewer.'
     else if (tpl.body.length > 20000) email[tpl.id] = 'Body must be 20,000 characters or fewer.'
   }
 
-  return { general, fees, trials, email }
+  return { general, fees, trials, verification, email }
 })
 
 const sectionErrorCount = computed<Record<FormSection, number>>(() => ({
   general: Object.keys(errors.value.general).length,
   fees: Object.keys(errors.value.fees).length,
   trials: Object.keys(errors.value.trials).length,
+  verification: Object.keys(errors.value.verification).length,
   email: Object.keys(errors.value.email).length
 }))
 
@@ -213,6 +233,14 @@ function applyRemote() {
     settings.trial.notify_days_before = (trial.notify_days_before || []).join(', ')
     settings.trial.expire_policy = trial.expire_policy
     settings.trial.fallback_plan_slug = trial.fallback_plan_slug
+  }
+  const verification = s.verification
+  if (verification) {
+    settings.verification = {
+      ...VERIFICATION_DEFAULTS,
+      ...verification,
+      protected_actions: [...(verification.protected_actions ?? VERIFICATION_DEFAULTS.protected_actions)]
+    }
   }
   emailTemplates.value = s.email_templates.map(t => ({ ...t }))
   savedTemplates.value = s.email_templates.map(t => ({ ...t }))
@@ -326,6 +354,7 @@ async function saveSettings() {
       fee_percent: Number(settings.fees.percent) || 0,
       fee_flat: Number(settings.fees.flat) || 0,
       email_templates: emailTemplates.value,
+      verification: { ...settings.verification },
       subscriptions: {
         // Preserve commercial terms (managed on /admin/subscriptions); omitting them would reset to defaults.
         ...adminStore.settings?.subscriptions,
@@ -997,6 +1026,19 @@ const dirtySummary = computed(() => dirtySections.value.map(k => SECTION_LABELS[
               </template>
             </div>
           </fieldset>
+        </section>
+
+        <!-- Verification -->
+        <section
+          v-show="activeSection === 'verification'"
+          id="settings-verification"
+          role="tabpanel"
+          :class="cardClass"
+        >
+          <AdminVerificationPanel
+            v-model="settings.verification"
+            :errors="errors.verification"
+          />
         </section>
 
         <!-- Categories -->

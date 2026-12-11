@@ -7,6 +7,13 @@ definePageMeta({
   middleware: 'admin'
 })
 
+const exportContext = {
+  dataset: 'tenant_access_grants',
+  relatedDatasets: ['tenant_governance_audit', 'tenant_agreements'],
+  title: 'Export governance records',
+  name: `Tenant governance ${new Date().toISOString().slice(0, 10)}`
+}
+
 const api = useApi()
 const notifications = useNotifications()
 const tenants = ref<TenantDirectoryRow[]>([])
@@ -88,15 +95,18 @@ onMounted(() => {
 
 <template>
   <div class="space-y-6">
-    <div>
-      <h1 class="text-2xl font-bold text-slate-900 dark:text-white">
-        Tenant governance
-      </h1>
-      <p class="mt-1 max-w-3xl text-sm text-slate-600 dark:text-slate-400">
-        Platform-wide operations stay available. Opening one tenant’s analytics, exports, or private files
-        needs a grant that names the organisation, the person, the purpose, and an expiry.
-        Accepting the tenant agreement is the organisation owner’s act, not an admin override.
-      </p>
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-bold text-slate-900 dark:text-white">
+          Tenant governance
+        </h1>
+        <p class="mt-1 max-w-3xl text-sm text-slate-600 dark:text-slate-400">
+          Platform-wide operations stay available. Opening one tenant’s analytics, exports, or private files
+          needs a grant that names the organisation, the person, the purpose, and an expiry.
+          Accepting the tenant agreement is the organisation owner’s act, not an admin override.
+        </p>
+      </div>
+      <ExportButton :context="exportContext" />
     </div>
 
     <section class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">

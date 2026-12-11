@@ -190,6 +190,7 @@ export interface PlatformSettings {
   fee_flat: number
   email_templates: EmailTemplateSetting[]
   subscriptions?: SubscriptionMonetizationSettings
+  verification?: import('./verification').VerificationSettings
   updated_at?: string | null
   updated_by?: string | null
   updated_by_name?: string | null

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { watchDebounced } from '@vueuse/core'
-import type { Session, SessionType } from '~/types'
+import type { ExportLaunchContext, Session, SessionType } from '~/types'
 
 definePageMeta({
   layout: 'organizer',
@@ -19,6 +19,16 @@ const deleteLoading = ref(false)
 const sessionToDelete = ref<Session | null>(null)
 
 const eventId = computed(() => route.query.event_id as string | undefined)
+
+const exportContext = computed<ExportLaunchContext>(() => ({
+  dataset: 'sessions',
+  relatedDatasets: ['tracks', 'speakers', 'session_signups', 'session_feedback', 'session_attendance'],
+  title: 'Export schedule',
+  name: `Schedule ${new Date().toISOString().slice(0, 10)}`,
+  eventId: eventId.value ?? null,
+  search: searchQuery.value.trim() || null,
+  filters: { session_type: selectedType.value ? [selectedType.value] : undefined }
+}))
 
 const { options: sessionTypeOptions } = useReferenceCatalog('session_type')
 const typeOptions = computed(() => [
@@ -95,6 +105,7 @@ onMounted(loadSessions)
       description="Manage event sessions and schedule"
     >
       <template #actions>
+        <ExportButton :context="exportContext" />
         <UButton
           :to="eventId ? `/organizer/sessions/create?event_id=${eventId}` : '/organizer/sessions/create'"
         >

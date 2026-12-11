@@ -201,6 +201,7 @@ onMounted(() => {
             </h3>
           </div>
           <div class="p-6 space-y-5">
+            <ContactVerificationCard class="pb-5 border-b border-slate-100 dark:border-slate-800" />
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p class="font-medium text-slate-900 dark:text-white">

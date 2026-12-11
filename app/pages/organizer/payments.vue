@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { useDebounceFn } from '@vueuse/core'
 import { format } from 'date-fns'
-import { downloadCsv } from '~/utils/csvExport'
-import type { OrganizerTxStatus, OrganizerTxType } from '~/types'
+import type { ExportLaunchContext, OrganizerTxStatus, OrganizerTxType } from '~/types'
 
 definePageMeta({
   layout: 'organizer',
@@ -134,15 +133,30 @@ function copyText(value: string, label: string): void {
   )
 }
 
-function exportCsv() {
-  const rows = finances.value?.transactions ?? []
-  downloadCsv(
-    `payments-${format(new Date(), 'yyyy-MM-dd')}.csv`,
-    ['Reference', 'Event', 'Customer', 'Type', 'Date', 'Amount', 'Status', 'Method'],
-    rows.map(t => [t.id, t.event_title || t.entity, t.customer, t.type, t.date, t.amount, t.status, t.method || ''])
-  )
-  notifications.success('CSV of the current page started downloading.')
+const PAYMENT_STATUS_FOR_EXPORT: Record<string, string> = {
+  completed: 'success',
+  pending: 'pending',
+  failed: 'failed'
 }
+
+const exportContext = computed<ExportLaunchContext>(() => {
+  const to = new Date()
+  const from = new Date()
+  from.setDate(to.getDate() - Number(rangePreset.value))
+  return {
+    dataset: 'payments',
+    relatedDatasets: ['orders', 'ticket_sales', 'payment_reconciliation', 'outstanding_payments', 'revenue_daily'],
+    title: 'Export payments',
+    name: `Payments ${format(to, 'yyyy-MM-dd')}`,
+    search: searchQuery.value || null,
+    dateRange: { from: format(from, 'yyyy-MM-dd'), to: format(to, 'yyyy-MM-dd') },
+    filters: {
+      event_id: selectedEvent.value === 'all' ? undefined : selectedEvent.value,
+      status: filterStatus.value === 'all' ? undefined : [PAYMENT_STATUS_FOR_EXPORT[filterStatus.value]]
+    },
+    eventOptions: (finances.value?.events || []).map(e => ({ label: e.title, value: e.id }))
+  }
+})
 
 function nextSettlementLabel(): string {
   const dates = finances.value?.next_settlement_dates || []
@@ -287,14 +301,7 @@ function nextSettlementLabel(): string {
               Incoming sales and outgoing refunds.
             </p>
           </div>
-          <AppButton
-            color="neutral"
-            size="sm"
-            icon="file_download"
-            @click="exportCsv"
-          >
-            Export
-          </AppButton>
+          <ExportButton :context="exportContext" />
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <AppSearchInput

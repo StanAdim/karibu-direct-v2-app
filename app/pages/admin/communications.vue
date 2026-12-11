@@ -6,6 +6,13 @@ definePageMeta({
   middleware: ['admin']
 })
 
+const exportContext = {
+  dataset: 'delivery_report',
+  relatedDatasets: ['notifications', 'announcements', 'failed_messages', 'communication_engagement'],
+  title: 'Export communications',
+  name: `Communications ${new Date().toISOString().slice(0, 10)}`
+}
+
 const center = useNotificationCenterStore()
 const toast = useNotifications()
 const title = ref('')
@@ -65,13 +72,16 @@ async function send() {
 
 <template>
   <section class="space-y-4">
-    <div>
-      <h1 class="text-2xl font-bold text-slate-900 dark:text-white">
-        Platform communications
-      </h1>
-      <p class="mt-1 text-sm text-slate-500">
-        Broadcast to the whole platform or to specific accounts.
-      </p>
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-bold text-slate-900 dark:text-white">
+          Platform communications
+        </h1>
+        <p class="mt-1 text-sm text-slate-500">
+          Broadcast to the whole platform or to specific accounts.
+        </p>
+      </div>
+      <ExportButton :context="exportContext" />
     </div>
     <p
       v-if="loading"

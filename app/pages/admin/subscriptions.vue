@@ -6,6 +6,13 @@ definePageMeta({
   middleware: 'admin'
 })
 
+const exportContext = computed(() => ({
+  dataset: tab.value === 'organizers' ? 'subscriptions' : 'subscription_plans',
+  relatedDatasets: ['subscription_plans', 'subscriptions', 'subscription_audit', 'event_credits', 'payments', 'orders'],
+  title: 'Export subscriptions and billing',
+  name: `Subscriptions ${new Date().toISOString().slice(0, 10)}`
+}))
+
 const store = useSubscriptionStore()
 // Amounts are shown in the viewer's display currency; editing forms stay in each item's own currency.
 const { formatMoney } = useDisplayMoney()
@@ -424,6 +431,7 @@ function toggleFeature(key: string) {
         </p>
       </div>
       <div class="flex gap-2">
+        <ExportButton :context="exportContext" />
         <AppButton
           v-if="tab === 'plans'"
           type="button"

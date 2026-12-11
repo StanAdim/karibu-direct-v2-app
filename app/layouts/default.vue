@@ -62,6 +62,7 @@ const navItems = [
     </header>
 
     <main class="mx-auto max-w-7xl px-4 py-6 sm:px-4 lg:px-6">
+      <VerificationBanner profile-path="/attendee/profile" />
       <slot />
     </main>
 

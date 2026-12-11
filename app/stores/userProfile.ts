@@ -148,6 +148,8 @@ export const useUserProfileStore = defineStore('userProfile', () => {
       const data = unwrapResource<ProfileBundlePayload>(raw)
       applyBundle(data)
       mergeAuthFromProfile(data)
+      // Editing the phone number clears its verified state on the server; pick that up.
+      void useVerificationStore().refresh()
       toast.success({
         title:
           options?.toastTitle ?? 'Profile updated successfully',

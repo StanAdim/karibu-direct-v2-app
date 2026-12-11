@@ -8,6 +8,13 @@ definePageMeta({
   middleware: 'admin'
 })
 
+const exportContext = {
+  dataset: 'roles',
+  relatedDatasets: ['permissions', 'role_permissions', 'user_roles'],
+  title: 'Export roles and permissions',
+  name: `Roles and permissions ${new Date().toISOString().slice(0, 10)}`
+}
+
 const api = useApi()
 const notifications = useNotifications()
 const adminHeaderSearch = useState<string>('adminHeaderSearch', () => '')
@@ -384,14 +391,17 @@ onMounted(() => {
           Define access levels and assign permissions with checkboxes.
         </p>
       </div>
-      <button
-        type="button"
-        class="inline-flex items-center gap-2 rounded-xl bg-primary-500 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-primary-500/25 transition hover:bg-primary-600 active:scale-95"
-        @click="openCreateRole"
-      >
-        <AppLucideIcon name="add_circle" class="text-lg" />
-        Create New Role
-      </button>
+      <div class="flex flex-wrap items-center gap-2">
+        <ExportButton :context="exportContext" />
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 rounded-xl bg-primary-500 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-primary-500/25 transition hover:bg-primary-600 active:scale-95"
+          @click="openCreateRole"
+        >
+          <AppLucideIcon name="add_circle" class="text-lg" />
+          Create New Role
+        </button>
+      </div>
     </div>
 
     <section class="grid grid-cols-1 gap-4 sm:grid-cols-3">

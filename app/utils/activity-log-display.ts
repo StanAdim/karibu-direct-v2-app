@@ -130,6 +130,11 @@ const ACTIVITY_ACTION_ICONS: Record<string, { icon: string; wrap: string }> = {
   CHECKPOINT_SCAN_RECORDED: { icon: 'i-lucide-scan-line', wrap: SKY },
   ATTENDANCE_QR_CHECKIN_RECORDED: { icon: 'i-lucide-qr-code', wrap: SKY },
   ADMIN_ACTION: { icon: 'i-lucide-shield', wrap: ROSE },
+  VERIFICATION_SUCCEEDED: { icon: 'i-lucide-shield-check', wrap: EMERALD },
+  VERIFICATION_LOCKED: { icon: 'i-lucide-lock', wrap: ROSE },
+  VERIFICATION_STATUS_CHANGED: { icon: 'i-lucide-shield-check', wrap: AMBER },
+  VERIFICATION_CONTACT_CHANGED: { icon: 'i-lucide-mail', wrap: SKY },
+  VERIFICATION_ACTION_BLOCKED: { icon: 'i-lucide-alert-triangle', wrap: AMBER },
   ROLE_ASSIGN: { icon: 'i-lucide-user-cog', wrap: ROSE },
   USER_SUSPEND: { icon: 'i-lucide-user-slash', wrap: ROSE },
   HTTP_REQUEST: { icon: 'i-lucide-globe', wrap: SLATE }

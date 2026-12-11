@@ -1,4 +1,4 @@
-import type { ApiRequestOptions, HttpMethod } from '~/types'
+import type { ApiRequestOptions, HttpMethod, VerificationChannel } from '~/types'
 import { cookieAuthHeaders } from '~/utils/jwt'
 import { normalizeFetchError } from '~/utils/normalizeFetchError'
 
@@ -105,6 +105,16 @@ export function useApi(): UseApiReturn {
             continue
           }
           authStore.logout()
+        }
+
+        if (statusCode === 403 && import.meta.client) {
+          const body = (error as {
+            data?: { error_code?: string, details?: { missing?: VerificationChannel[], action?: string } }
+          }).data
+          if (body?.error_code === 'VERIFICATION_REQUIRED') {
+            // The server refused the action: guide the user straight into verification.
+            void useVerificationStore().handleRequired(body.details?.missing ?? [], body.details?.action)
+          }
         }
 
         const retryable = statusCode >= 500 || statusCode === 408 || statusCode === 429

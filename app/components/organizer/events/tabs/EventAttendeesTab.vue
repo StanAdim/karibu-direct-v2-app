@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { refDebounced } from '@vueuse/core'
-import type { Participant, TicketScanConfirmation } from '~/types'
+import type { ExportLaunchContext, Participant, TicketScanConfirmation } from '~/types'
 import { getParticipantFullName, getStatusLabel } from '~/types'
 import AppButton from '~/components/ui/AppButton.vue'
 import AppAvatar from '~/components/common/AppAvatar.vue'
@@ -365,63 +365,18 @@ async function copyEmail(email: string) {
   }
 }
 
-function exportCsv() {
-  const rows = filteredParticipants.value
-  const headers = [
-    'Name',
-    'Email',
-    'Phone',
-    'Ticket Type',
-    'Ticket Number',
-    'Registration Id',
-    'Confirmation Code',
-    'Payment Status',
-    'Participant Status',
-    'Badge',
-    'Check-in Status',
-    'Registration Date',
-    'Ticket Qty'
-  ]
-  const lines = [
-    headers.join(','),
-    ...rows.map((p) => {
-      const pay = paymentDisplay(p)
-      const cells = [
-        `"${getParticipantFullName(p).replace(/"/g, '""')}"`,
-        `"${p.email.replace(/"/g, '""')}"`,
-        `"${(p.phone || '').replace(/"/g, '""')}"`,
-        `"${p.ticket.ticket_type.name.replace(/"/g, '""')}"`,
-        `"${p.ticket.ticket_number.replace(/"/g, '""')}"`,
-        `"${(p.registration_id || '').replace(/"/g, '""')}"`,
-        `"${(p.confirmation_code || '').replace(/"/g, '""')}"`,
-        `"${pay.label}"`,
-        `"${getStatusLabel(p.status)}"`,
-        `"${badgeStatusLabel(p)}"`,
-        `"${isCheckedIn(p) ? 'Checked in' : 'Not checked in'}"`,
-        `"${formatWhen(p.registered_at)}"`,
-        `"1"`
-      ]
-      return cells.join(',')
-    })
-  ]
-  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `attendees-${props.eventId}-${new Date().toISOString().slice(0, 10)}.csv`
-  a.click()
-  URL.revokeObjectURL(url)
-  notifications.success('CSV exported')
-}
-
-function formatWhen(iso: string): string {
-  try {
-    return new Date(iso).toLocaleString()
+const exportContext = computed<ExportLaunchContext>(() => ({
+  dataset: 'participants',
+  relatedDatasets: ['registrations', 'checkins', 'badges', 'participant_attendance', 'session_attendance'],
+  title: props.eventTitle ? `Export attendees – ${props.eventTitle}` : 'Export attendees',
+  name: props.eventTitle ? `Attendees – ${props.eventTitle}` : undefined,
+  eventId: props.eventId,
+  search: debouncedSearch.value.trim() || null,
+  filters: {
+    ticket_type_id: selectedTicketTypeId.value === 'all' ? undefined : selectedTicketTypeId.value,
+    checked_in: selectedCheckIn.value === 'all' ? undefined : selectedCheckIn.value === 'checked_in'
   }
-  catch {
-    return iso
-  }
-}
+}))
 
 function formatDateShort(iso: string): string {
   try {
@@ -580,13 +535,13 @@ function orderReference(p: Participant): string {
       >
         Print badges
       </AppButton>
-      <AppButton
-        icon="download"
-        class="shrink-0 self-start !rounded-full !px-6 !py-2.5 !text-sm !font-bold !shadow-xl !shadow-primary-500/20"
-        @click="exportCsv"
-      >
-        Export CSV
-      </AppButton>
+      <ExportButton
+        :context="exportContext"
+        label="Export"
+        size="md"
+        color="primary"
+        class="shrink-0 self-start"
+      />
     </div>
 
     <!-- Filters -->

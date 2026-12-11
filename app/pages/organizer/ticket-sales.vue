@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useDebounceFn } from '@vueuse/core'
 import { format } from 'date-fns'
-import { downloadCsv } from '~/utils/csvExport'
+import type { ExportLaunchContext } from '~/types'
 
 definePageMeta({
   layout: 'organizer',
@@ -121,25 +121,24 @@ function copyText(value: string, label: string): void {
   )
 }
 
-function exportCsv() {
-  const rows = finances.value?.transactions ?? []
-  downloadCsv(
-    `ticket-sales-${format(new Date(), 'yyyy-MM-dd')}.csv`,
-    ['Reference', 'Event', 'Customer', 'Email', 'Ticket type', 'Method', 'Date', 'Amount', 'Status'],
-    rows.map(t => [
-      t.id,
-      t.event_title || t.entity,
-      t.customer,
-      t.customer_email || '',
-      t.ticket_type || '',
-      t.method || '',
-      t.date,
-      t.amount,
-      t.status
-    ])
-  )
-  notifications.success('CSV of the current page started downloading.')
-}
+const exportContext = computed<ExportLaunchContext>(() => {
+  const to = new Date()
+  const from = new Date()
+  from.setDate(to.getDate() - Number(rangePreset.value))
+  return {
+    dataset: 'ticket_sales',
+    relatedDatasets: ['orders', 'payments', 'revenue_daily', 'registrations_daily', 'outstanding_payments'],
+    title: 'Export ticket sales',
+    name: `Ticket sales ${format(to, 'yyyy-MM-dd')}`,
+    search: searchQuery.value || null,
+    dateRange: { from: format(from, 'yyyy-MM-dd'), to: format(to, 'yyyy-MM-dd') },
+    filters: {
+      event_id: selectedEvent.value === 'all' ? undefined : selectedEvent.value,
+      ticket_type_id: selectedTicketType.value === 'all' ? undefined : selectedTicketType.value
+    },
+    eventOptions: (finances.value?.events || []).map(e => ({ label: e.title, value: e.id }))
+  }
+})
 
 function ticketBadgeClass(name: string): string {
   const n = name.toLowerCase()
@@ -166,13 +165,7 @@ function ticketBadgeClass(name: string): string {
         >
           Refresh
         </AppButton>
-        <AppButton
-          size="sm"
-          icon="file_download"
-          @click="exportCsv"
-        >
-          Export CSV
-        </AppButton>
+        <ExportButton :context="exportContext" color="primary" />
       </template>
     </OrganizerWorkspaceHeader>
 

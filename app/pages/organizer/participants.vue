@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { useDebounceFn } from '@vueuse/core'
 import { format } from 'date-fns'
-import type { OrganizerAttendeeRow, Participant, Registration } from '~/types'
-import { getParticipantFullName, getStatusLabel, participantFromOrganizerRegistration } from '~/types'
-import { downloadCsv } from '~/utils/csvExport'
+import type { ExportLaunchContext, OrganizerAttendeeRow, Participant, Registration } from '~/types'
+import { getParticipantFullName, participantFromOrganizerRegistration } from '~/types'
 
 definePageMeta({
   layout: 'organizer',
@@ -230,24 +229,20 @@ function openDetail(p: Participant) {
   detailOpen.value = true
 }
 
-function exportCsv() {
-  downloadCsv(
-    `attendees-${format(new Date(), 'yyyy-MM-dd')}.csv`,
-    ['Name', 'Email', 'Phone', 'Event', 'Ticket', 'Ticket number', 'Payment', 'Status', 'Registered'],
-    participants.value.map(p => [
-      getParticipantFullName(p),
-      p.email,
-      p.phone || '',
-      p.event_title || '',
-      p.ticket.ticket_type.name,
-      p.ticket.ticket_number,
-      paymentDisplay(p).label,
-      getStatusLabel(p.status),
-      p.registered_at
-    ])
-  )
-  notifications.success('CSV of the current page started downloading.')
-}
+const exportContext = computed<ExportLaunchContext>(() => ({
+  dataset: 'participants',
+  relatedDatasets: ['registrations', 'checkins', 'badges', 'participant_attendance'],
+  title: 'Export participants',
+  name: `Participants ${format(new Date(), 'yyyy-MM-dd')}`,
+  search: searchQuery.value || null,
+  filters: {
+    event_id: selectedEvent.value === 'all' ? undefined : selectedEvent.value,
+    status: selectedStatus.value === 'all' ? undefined : [selectedStatus.value],
+    ticket_type_id: selectedTicket.value === 'all' ? undefined : selectedTicket.value,
+    checked_in: selectedCheckIn.value === 'all' ? undefined : selectedCheckIn.value === 'checked_in'
+  },
+  eventOptions: (payload.value?.events || []).map(e => ({ label: e.title, value: e.id }))
+}))
 </script>
 
 <template>
@@ -274,14 +269,7 @@ function exportCsv() {
         >
           Refresh
         </AppButton>
-        <AppButton
-          color="neutral"
-          size="sm"
-          icon="download"
-          @click="exportCsv"
-        >
-          Export CSV
-        </AppButton>
+        <ExportButton :context="exportContext" label="Export" />
         <AppButton
           size="sm"
           icon="event"

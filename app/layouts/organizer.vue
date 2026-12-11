@@ -78,6 +78,9 @@ const navigationItems = computed<OrganizerNavItem[]>(() => {
     items.push({ id: 'payouts', label: 'Payouts', icon: 'i-lucide-wallet', to: '/organizer/payouts' })
     items.push({ id: 'payments', label: 'Payments', icon: 'i-lucide-credit-card', to: '/organizer/payments' })
   }
+  if (can('org.export.view')) {
+    items.push({ id: 'exports', label: 'Exports', icon: 'i-lucide-file-down', to: '/organizer/exports' })
+  }
   if (can('org.billing.view')) {
     items.push({
       id: 'billing',
@@ -226,6 +229,7 @@ const pageTitle = computed(() => {
       </OrganizerHeader>
 
       <div class="p-4 lg:p-6 space-y-4 flex-1">
+        <VerificationBanner profile-path="/organizer/profile" />
         <SubscriptionInactivePanel v-if="blocked" />
         <template v-else>
           <NuxtLink

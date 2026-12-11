@@ -10,6 +10,13 @@ definePageMeta({
   orgPermission: 'org.team.manage'
 })
 
+const exportContext = {
+  dataset: 'team_members',
+  relatedDatasets: ['team_invitations'],
+  title: 'Export team',
+  name: `Team ${new Date().toISOString().slice(0, 10)}`
+}
+
 const store = useOrganizationTeamStore()
 const eventsStore = useEventsStore()
 const notifications = useNotifications()
@@ -502,9 +509,12 @@ async function cancelInvite(invite: TeamInvitation) {
           {{ seatLabel }}
         </p>
       </div>
-      <AppButton type="button" @click="openInvite">
-        Invite member
-      </AppButton>
+      <div class="flex flex-wrap items-center gap-2">
+        <ExportButton :context="exportContext" />
+        <AppButton type="button" @click="openInvite">
+          Invite member
+        </AppButton>
+      </div>
     </div>
 
     <section

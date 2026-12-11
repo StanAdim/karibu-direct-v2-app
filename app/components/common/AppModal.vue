@@ -50,6 +50,16 @@ const maxWidthClass = computed(() => {
 const alignmentClass = computed(() => {
   return props.align === 'top' ? 'items-start pt-10' : 'items-center'
 })
+
+// Close before route/layout swaps so Teleport leave hooks don't run against a
+// DOM tree that page/layout transitions have already torn down (nextSibling crash).
+const route = useRoute()
+watch(
+  () => route.fullPath,
+  () => {
+    if (isOpen.value) isOpen.value = false
+  }
+)
 </script>
 
 <template>

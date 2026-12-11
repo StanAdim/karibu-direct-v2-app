@@ -100,6 +100,14 @@ onUnmounted(() => {
   window.removeEventListener('keydown', onKeydown)
 })
 
+const route = useRoute()
+watch(
+  () => route.fullPath,
+  () => {
+    if (open.value) close()
+  }
+)
+
 const selectedOption = computed(() => {
   const selected = model.value
   if (selected == null) return null

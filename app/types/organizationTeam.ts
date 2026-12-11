@@ -35,6 +35,11 @@ export type OrgPermission =
   | 'org.badge.revoke'
   | 'org.badge.verify'
   | 'org.communications.manage'
+  | 'org.export.view'
+  | 'org.export.create'
+  | 'org.export.download'
+  | 'org.export.delete'
+  | 'org.export.manage'
 
 export interface AuthOrganization {
   organization_id: string

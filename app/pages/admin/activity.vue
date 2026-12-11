@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useDebounceFn, useIntervalFn } from '@vueuse/core'
-import type { ActivityLog } from '~/types'
+import type { ActivityLog, ExportLaunchContext } from '~/types'
 import { extractPaginatedRows, normalizePagedMeta } from '~/utils/pagination'
 import {
   activityActionLabel,
@@ -99,6 +99,27 @@ const displayedItems = computed(() => {
 const uniqueActorsOnPage = computed(() => {
   const ids = new Set(displayedItems.value.map(r => String(r.user_id || '')).filter(Boolean))
   return ids.size
+})
+
+const exportContext = computed<ExportLaunchContext>(() => {
+  const header = headerInterpreted.value
+  const userId = userIdFilter.value.trim() || header.userId
+  return {
+    dataset: 'activity_logs',
+    relatedDatasets: ['export_audit', 'tenant_governance_audit', 'subscription_audit', 'verification_events'],
+    title: 'Export audit log',
+    name: `Audit log ${new Date().toISOString().slice(0, 10)}`,
+    search: header.text || null,
+    dateRange: {
+      from: createdFrom.value ? createdFrom.value.slice(0, 10) : null,
+      to: createdTo.value ? createdTo.value.slice(0, 10) : null
+    },
+    filters: {
+      action: actionFilter.value || header.action,
+      status: statusFilter.value ? [statusFilter.value] : undefined,
+      user_id: userId && isUuid(userId) ? userId : undefined
+    }
+  }
 })
 
 function toIsoParam(local: string): string | undefined {
@@ -283,6 +304,7 @@ const detailOpen = computed({
         >
           Refresh
         </AppButton>
+        <ExportButton :context="exportContext" />
       </div>
     </div>
 

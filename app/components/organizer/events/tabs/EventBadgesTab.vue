@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppButton from '~/components/ui/AppButton.vue'
+import JobProgress from '~/components/common/JobProgress.vue'
 
 const props = defineProps<{
   eventId: string
@@ -22,6 +23,15 @@ const historyOpen = ref(false)
 const historyRows = ref<Awaited<ReturnType<typeof badges.history>>>([])
 const busyAction = ref<'generate' | 'issue' | 'print' | 'revoke' | null>(null)
 const busy = computed(() => busyAction.value !== null)
+
+// Printing runs as a background job so large events never block or time out a request.
+const printJob = useJobProgress({
+  onFinished: (finished) => {
+    if (finished.status === 'completed') notifications.success('Badge file is ready')
+    else if (finished.status === 'failed') notifications.error('Badge printing failed')
+    void badges.fetchRoster(props.eventId, rosterParams()).catch(() => {})
+  }
+})
 
 async function load() {
   await badges.fetchConfig(props.eventId)
@@ -79,9 +89,16 @@ async function run(action: 'generate' | 'issue' | 'print') {
     const body = scope()
     if (action === 'generate') await badges.generate(props.eventId, body)
     if (action === 'issue') await badges.issue(props.eventId, body)
-    if (action === 'print') await badges.printPdf(props.eventId, body)
-    notifications.success(action === 'print' ? 'Print file opened' : 'Badges updated')
+    if (action === 'print') {
+      const started = await badges.startPrintJob(props.eventId, body)
+      printJob.track(started.job_id)
+      notifications.success(
+        started.already_running ? 'This print job is already running' : 'Preparing the badge file…'
+      )
+      return
+    }
     await badges.fetchRoster(props.eventId, rosterParams())
+    notifications.success('Badges updated')
   }
   catch {
     notifications.error('That badge action could not be completed')
@@ -151,6 +168,19 @@ function statusLabel(value: string | null) {
           <AppButton v-if="canRevoke" color="neutral" :disabled="busy || !selected.length" :loading="busyAction === 'revoke'" @click="revokeSelected">Revoke</AppButton>
         </div>
       </div>
+      <JobProgress
+        v-if="printJob.jobId.value"
+        title="Badge print file"
+        :status="printJob.status.value"
+        :percent="printJob.percent.value"
+        :error="printJob.error.value"
+        :can-download="printJob.canDownload.value"
+        :downloading="printJob.downloading.value"
+        download-label="Download PDF"
+        @download="printJob.download('badges.pdf')"
+        @cancel="printJob.cancel()"
+        @dismiss="printJob.reset()"
+      />
       <div class="flex flex-wrap gap-2">
         <input v-model="query" type="search" placeholder="Search name, email, or badge code" class="min-w-56 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950">
         <select v-model="categoryId" class="rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950">

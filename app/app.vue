@@ -16,5 +16,6 @@ onMounted(async () => {
       <NuxtPage />
     </NuxtLayout>
     <UToaster />
+    <VerificationModal />
   </div>
 </template>

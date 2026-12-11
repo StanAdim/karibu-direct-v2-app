@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Event, EventStatus } from '~/types'
+import type { Event, EventStatus, ExportLaunchContext } from '~/types'
 import AppButton from '~/components/ui/AppButton.vue'
 
 definePageMeta({
@@ -17,6 +17,14 @@ const searchQuery = ref('')
 const selectedStatus = ref<EventStatus | ''>('')
 const selectedCategory = ref('')
 const filterOpen = ref(false)
+const exportContext = computed<ExportLaunchContext>(() => ({
+  dataset: 'events',
+  relatedDatasets: ['ticket_types', 'sessions', 'tracks', 'speakers', 'event_performance', 'event_attendance', 'registrations', 'payments', 'checkpoints'],
+  title: 'Export events',
+  name: `Events ${new Date().toISOString().slice(0, 10)}`,
+  search: searchQuery.value.trim() || null,
+  filters: { status: selectedStatus.value ? [selectedStatus.value] : undefined }
+}))
 const sliderOpen = ref(false)
 const syncLoading = ref(false)
 const rejectLoading = ref(false)
@@ -330,6 +338,7 @@ const paginationTo = computed(() => {
         >
           Filter
         </AppButton>
+        <ExportButton :context="exportContext" />
         <AppButton
           type="button"
           :loading="syncLoading"

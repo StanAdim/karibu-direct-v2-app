@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { AnalyticsAudience } from '~/types'
+import type { AnalyticsAudience, ExportLaunchContext } from '~/types'
 
 const props = defineProps<{
   audience: AnalyticsAudience
@@ -82,6 +82,26 @@ async function onExport(format: 'csv' | 'xlsx') {
     notifications.error({ title: 'Export failed', description: 'Could not download the report.' })
   }
 }
+
+function isoDay(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
+const exportContext = computed<ExportLaunchContext>(() => {
+  const to = new Date()
+  const from = new Date()
+  from.setDate(to.getDate() - Number(query.days || 30))
+  const related = ['revenue_daily', 'registrations_daily', 'event_attendance', 'payment_reconciliation', 'outstanding_payments']
+  if (props.audience === 'admin') related.push('platform_usage', 'organiser_activity')
+  return {
+    dataset: 'event_performance',
+    relatedDatasets: related,
+    title: 'Export analytics report',
+    name: `${props.heading} ${isoDay(to)}`,
+    eventId: query.event_id ?? null,
+    dateRange: { from: isoDay(from), to: isoDay(to) }
+  }
+})
 
 function printReport() {
   window.print()
@@ -240,6 +260,7 @@ const participationOptions = computed(() => [
         >
           Excel
         </button>
+        <ExportButton :context="exportContext" label="Full report" size="md" />
         <button
           type="button"
           class="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white shadow-md dark:bg-white dark:text-slate-900"

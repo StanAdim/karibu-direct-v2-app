@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import type {
   AttendanceRecord,
   EventAttendanceStats,
+  JobStarted,
   NormalizedAppError,
   QrCheckInPayload,
   SessionAttendanceStats
@@ -226,6 +227,12 @@ export const useAttendanceStore = defineStore('attendance', () => {
     }
   }
 
+  /** Queue the CSV attendance report; follow it with `useJobProgress`. */
+  async function startEventReport(eventId: string): Promise<JobStarted> {
+    const raw = await api.post<JobStarted | { data: JobStarted }>(`/attendance/event/${eventId}/report`)
+    return unwrapResource<JobStarted>(raw)
+  }
+
   function clearScope(): void {
     stopAllPolling()
     eventAttendance.value = []
@@ -259,6 +266,7 @@ export const useAttendanceStore = defineStore('attendance', () => {
     stopSessionPolling,
     stopAllPolling,
     invalidateSessionStats,
-    clearScope
+    clearScope,
+    startEventReport
   }
 })

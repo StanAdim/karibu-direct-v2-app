@@ -21,6 +21,8 @@ A production-ready, scalable Event Management Platform built with Nuxt 4, Vue 3,
 - Platform-wide event management
 - Analytics and reporting
 - System settings configuration
+- Export Centre (`/admin/exports`) and contextual exports on users, events, registrations, finances and the audit log
+- Organiser management centre (`/platform/organisers`): directory, performance dashboard, lifecycle workflows, subscriptions, support and audit per organiser
 
 ### Organizer Dashboard
 - Event creation and management
@@ -28,6 +30,7 @@ A production-ready, scalable Event Management Platform built with Nuxt 4, Vue 3,
 - Checkpoint/QR code management
 - Participant management
 - Attendance tracking and analytics
+- Export Centre (`/organizer/exports`) and contextual exports on participants, payments, ticket sales, schedules and checkpoints
 
 ### Attendee Dashboard
 - Event discovery and browsing

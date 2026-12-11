@@ -44,6 +44,7 @@ const groups = computed(() => {
         '/admin/users',
         '/admin/events',
         '/admin/organizer-applications',
+        '/platform/organisers',
         '/admin/governance',
         '/admin/registrations'
       ])
@@ -55,7 +56,8 @@ const groups = computed(() => {
         '/admin/analytics',
         '/admin/finances',
         '/admin/subscriptions',
-        '/admin/activity'
+        '/admin/activity',
+        '/admin/exports'
       ])
     },
     {
@@ -66,6 +68,7 @@ const groups = computed(() => {
         '/admin/master-data',
         '/admin/currencies',
         '/admin/health',
+        '/admin/jobs',
         '/admin/settings'
       ])
     }

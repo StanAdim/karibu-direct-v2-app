@@ -6,6 +6,8 @@ export interface AccountProfileSlice {
   last_name: string
   email: string
   phone_number: string
+  email_verified?: boolean
+  phone_verified?: boolean
   avatar_url?: string
   region_id?: number | null
   district_id?: number | null
