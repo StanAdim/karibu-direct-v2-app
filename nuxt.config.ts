@@ -78,7 +78,9 @@ export default defineNuxtConfig({
       ]
     },
     pageTransition: { name: 'page', mode: 'out-in' },
-    layoutTransition: { name: 'layout', mode: 'out-in' }
+    // Layout out-in + Teleport overlays (modals, menus) crashes Vue with
+    // null parentNode/nextSibling during unmount. Page transitions are enough.
+    layoutTransition: false
   },
 
   routeRules: {

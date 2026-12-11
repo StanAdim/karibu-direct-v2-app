@@ -40,8 +40,54 @@ const confirmation = ref<Confirmation | null>(null)
 const overview = computed(() => store.overview)
 const counts = computed(() => overview.value?.totals ?? {})
 
-const queueOptions = computed(() => overview.value?.queues.map(queue => queue.name) ?? [])
-const typeOptions = computed(() => store.definitions.map(definition => definition.name))
+const queueOptions = computed(() =>
+  (overview.value?.queues ?? []).map(queue => ({
+    value: queue.name,
+    label: queue.name
+  }))
+)
+const typeOptions = computed(() =>
+  store.definitions.map(definition => ({
+    value: definition.name,
+    label: definition.name
+  }))
+)
+const sortOptions = [
+  { value: 'created_at', label: 'Created' },
+  { value: 'completed_at', label: 'Finished' },
+  { value: 'duration_ms', label: 'Duration' },
+  { value: 'priority', label: 'Priority' }
+]
+const orderOptions = [
+  { value: 'desc', label: 'Descending' },
+  { value: 'asc', label: 'Ascending' }
+]
+
+/** AppSingleSelect uses null for “all”; the jobs API expects empty strings. */
+const queueModel = computed({
+  get: () => filters.queue || null,
+  set: (value: string | null) => {
+    filters.queue = value ?? ''
+  }
+})
+const typeModel = computed({
+  get: () => filters.job_type || null,
+  set: (value: string | null) => {
+    filters.job_type = value ?? ''
+  }
+})
+const sortModel = computed({
+  get: () => filters.sort,
+  set: (value: string | null) => {
+    filters.sort = (value as JobListFilters['sort']) || 'created_at'
+  }
+})
+const orderModel = computed({
+  get: () => filters.order,
+  set: (value: string | null) => {
+    filters.order = value === 'asc' ? 'asc' : 'desc'
+  }
+})
 
 const range = computed(() => {
   const total = store.pagination.total
@@ -402,82 +448,85 @@ const tabs: Array<{ id: Tab, label: string }> = [
 
     <!-- Jobs -->
     <section v-if="tab === 'jobs'" class="space-y-3">
-      <div class="flex flex-wrap items-center gap-2">
-        <input
-          v-model="filters.search"
-          type="search"
-          placeholder="Search type, ID, error or entity"
-          class="min-w-56 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
-        >
-        <select v-model="filters.queue" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900">
-          <option value="">
-            All queues
-          </option>
-          <option v-for="queue in queueOptions" :key="queue" :value="queue">
-            {{ queue }}
-          </option>
-        </select>
-        <select v-model="filters.job_type" class="max-w-60 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900">
-          <option value="">
-            All job types
-          </option>
-          <option v-for="name in typeOptions" :key="name" :value="name">
-            {{ name }}
-          </option>
-        </select>
-        <input v-model="filters.created_from" type="datetime-local" aria-label="Created from" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900">
-        <input v-model="filters.created_to" type="datetime-local" aria-label="Created to" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900">
-        <select v-model="filters.sort" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900">
-          <option value="created_at">
-            Newest
-          </option>
-          <option value="completed_at">
-            Finished
-          </option>
-          <option value="duration_ms">
-            Duration
-          </option>
-          <option value="priority">
-            Priority
-          </option>
-        </select>
-        <AppButton
-          color="neutral"
-          size="sm"
-          :icon="filters.order === 'desc' ? 'i-lucide-arrow-down' : 'i-lucide-arrow-up'"
-          @click="filters.order = filters.order === 'desc' ? 'asc' : 'desc'"
-        >
-          {{ filters.order === 'desc' ? 'Desc' : 'Asc' }}
-        </AppButton>
-      </div>
+      <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5">
+        <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <AppSingleSelect
+            v-model="queueModel"
+            label="Queue"
+            placeholder="All queues"
+            :options="queueOptions"
+            :show-selected-chip="false"
+            searchable
+            search-placeholder="Search queues…"
+          />
+          <AppSingleSelect
+            v-model="typeModel"
+            label="Job type"
+            placeholder="All job types"
+            :options="typeOptions"
+            :show-selected-chip="false"
+            searchable
+            search-placeholder="Search job types…"
+          />
+          <AppSingleSelect
+            v-model="sortModel"
+            label="Sort by"
+            placeholder="Created"
+            :options="sortOptions"
+            :show-selected-chip="false"
+          />
+          <AppDateTimePicker
+            v-model="filters.created_from"
+            label="Created from"
+            placeholder="Any time"
+          />
+          <AppDateTimePicker
+            v-model="filters.created_to"
+            label="Created to"
+            placeholder="Any time"
+          />
+          <AppSingleSelect
+            v-model="orderModel"
+            label="Order"
+            placeholder="Descending"
+            :options="orderOptions"
+            :show-selected-chip="false"
+          />
+        </div>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <button
-          v-for="status in JOB_STATUSES"
-          :key="status"
-          type="button"
-          class="rounded-full border px-2.5 py-1 text-xs font-semibold capitalize transition"
-          :class="filters.status.includes(status)
-            ? 'border-primary-400 bg-primary-50 text-primary-700 dark:bg-primary-950/40 dark:text-primary-300'
-            : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300'"
-          @click="toggleStatus(status)"
-        >
-          {{ status }}
-        </button>
-        <button v-if="hasFilters" type="button" class="text-xs font-semibold text-primary-600 hover:underline" @click="clearFilters">
-          Clear filters
-        </button>
-        <AppButton
-          v-if="canRetry"
-          class="ml-auto"
-          size="sm"
-          color="neutral"
-          icon="i-lucide-rotate-ccw"
-          :disabled="!(counts.failed ?? 0)"
-          @click="confirmation = { kind: 'retry-failed' }"
-        >
-          Retry failed
-        </AppButton>
+        <div class="mt-4 flex flex-wrap items-center gap-2">
+          <button
+            v-for="status in JOB_STATUSES"
+            :key="status"
+            type="button"
+            class="rounded-full border px-2.5 py-1 text-xs font-semibold capitalize transition"
+            :class="filters.status.includes(status)
+              ? 'border-primary-400 bg-primary-50 text-primary-700 dark:bg-primary-950/40 dark:text-primary-300'
+              : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300'"
+            @click="toggleStatus(status)"
+          >
+            {{ status }}
+          </button>
+          <button
+            v-if="hasFilters"
+            type="button"
+            class="text-xs font-semibold text-primary-600 hover:underline"
+            @click="clearFilters"
+          >
+            Clear filters
+          </button>
+          <AppButton
+            v-if="canRetry"
+            class="ml-auto"
+            size="sm"
+            color="neutral"
+            icon="i-lucide-rotate-ccw"
+            :disabled="!(counts.failed ?? 0)"
+            @click="confirmation = { kind: 'retry-failed' }"
+          >
+            Retry failed
+          </AppButton>
+        </div>
       </div>
 
       <div class="overflow-x-auto rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">

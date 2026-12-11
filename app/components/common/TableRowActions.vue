@@ -83,6 +83,10 @@ onMounted(() => {
   window.addEventListener('keydown', onKeydown)
 })
 
+onBeforeUnmount(() => {
+  open.value = false
+})
+
 onUnmounted(() => {
   window.removeEventListener('scroll', onWindowChange, true)
   window.removeEventListener('resize', onWindowChange)
@@ -118,9 +122,11 @@ watch(
       >…</span>
     </button>
 
-    <Teleport to="body">
+    <Teleport
+      v-if="open"
+      to="body"
+    >
       <div
-        v-if="open"
         ref="panelRef"
         class="max-h-[min(24rem,calc(100vh-16px))] overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-xl dark:border-slate-700 dark:bg-slate-900"
         role="menu"

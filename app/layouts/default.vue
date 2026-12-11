@@ -39,7 +39,8 @@ const navItems = [
           </nav>
         </div>
 
-        <div class="flex items-center gap-3">
+        <div class="flex min-w-0 items-center gap-3">
+          <VerificationBanner profile-path="/attendee/profile" />
           <NotificationBell />
           <UserAccountMenu
             :items="[
@@ -62,7 +63,6 @@ const navItems = [
     </header>
 
     <main class="mx-auto max-w-7xl px-4 py-6 sm:px-4 lg:px-6">
-      <VerificationBanner profile-path="/attendee/profile" />
       <slot />
     </main>
 

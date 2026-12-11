@@ -38,6 +38,7 @@ const unreadCount = computed(() => pendingRequests.value.length)
     </div>
 
     <div class="flex items-center gap-3 shrink-0 min-w-0">
+      <slot name="alerts" />
       <NuxtLink
         v-if="props.alert"
         :to="props.alertTo || '/organizer/billing'"

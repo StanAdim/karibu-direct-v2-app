@@ -15,15 +15,46 @@ const emit = defineEmits<{
   close: []
 }>()
 
+/** Skip leave animation when tearing down for route/layout changes (avoids parentNode crashes). */
+const instant = ref(false)
+/** Keep Teleport mounted until leave finishes (or instantly when `instant`). */
+const present = ref(props.modelValue)
+
 const isOpen = computed({
   get: () => props.modelValue,
   set: (value: boolean) => {
     emit('update:modelValue', value)
-    if (!value) {
-      emit('close')
-    }
+    if (!value) emit('close')
   }
 })
+
+watch(
+  () => props.modelValue,
+  (open) => {
+    if (open) {
+      instant.value = false
+      present.value = true
+    }
+    else if (instant.value) {
+      present.value = false
+    }
+  }
+)
+
+function closeInstant() {
+  if (!props.modelValue && !present.value) return
+  instant.value = true
+  if (props.modelValue) {
+    emit('update:modelValue', false)
+    emit('close')
+  }
+  present.value = false
+}
+
+function onAfterLeave() {
+  if (!props.modelValue) present.value = false
+  instant.value = false
+}
 
 const maxWidthClass = computed(() => {
   switch (props.maxWidth) {
@@ -51,31 +82,38 @@ const alignmentClass = computed(() => {
   return props.align === 'top' ? 'items-start pt-10' : 'items-center'
 })
 
-// Close before route/layout swaps so Teleport leave hooks don't run against a
-// DOM tree that page/layout transitions have already torn down (nextSibling crash).
 const route = useRoute()
 watch(
   () => route.fullPath,
   () => {
-    if (isOpen.value) isOpen.value = false
+    closeInstant()
   }
 )
+
+onBeforeUnmount(() => {
+  closeInstant()
+})
 </script>
 
 <template>
-  <Teleport to="body">
-    <Transition name="fade">
+  <Teleport
+    v-if="present"
+    to="body"
+  >
+    <Transition
+      :name="instant ? undefined : 'fade'"
+      appear
+      @after-leave="onAfterLeave"
+    >
       <div
         v-if="isOpen"
         class="fixed inset-0 z-50 flex justify-center px-4 sm:px-4 lg:px-6"
       >
-        <!-- Backdrop -->
         <div
           class="absolute inset-0 bg-black/40 backdrop-blur-sm"
           @click="isOpen = false"
         />
 
-        <!-- Modal wrapper -->
         <div
           :class="[
             'relative z-10 flex min-h-screen w-full',
@@ -94,14 +132,17 @@ watch(
             >
               <button
                 type="button"
-              class="absolute right-3 top-3 inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-slate-500 shadow-sm ring-1 ring-slate-200/80 transition hover:bg-slate-50 hover:text-slate-700 dark:bg-slate-800/90 dark:text-slate-300 dark:ring-slate-700 dark:hover:bg-slate-700"
+                class="absolute right-3 top-3 inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-slate-500 shadow-sm ring-1 ring-slate-200/80 transition hover:bg-slate-50 hover:text-slate-700 dark:bg-slate-800/90 dark:text-slate-300 dark:ring-slate-700 dark:hover:bg-slate-700"
                 aria-label="Close"
                 @click="isOpen = false"
               >
-                <AppLucideIcon name="close" class="text-base" />
+                <AppLucideIcon
+                  name="close"
+                  class="text-base"
+                />
               </button>
 
-            <div class="p-4 sm:p-5 lg:p-6">
+              <div class="p-4 sm:p-5 lg:p-6">
                 <slot />
               </div>
             </div>
@@ -111,4 +152,3 @@ watch(
     </Transition>
   </Teleport>
 </template>
-

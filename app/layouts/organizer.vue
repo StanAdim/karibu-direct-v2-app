@@ -217,6 +217,9 @@ const pageTitle = computed(() => {
         alert-to="/organizer/billing"
         v-model:search="searchQuery"
       >
+        <template #alerts>
+          <VerificationBanner profile-path="/organizer/profile" />
+        </template>
         <template #actions>
           <UserAccountMenu
             :items="userMenuItems"
@@ -229,7 +232,6 @@ const pageTitle = computed(() => {
       </OrganizerHeader>
 
       <div class="p-4 lg:p-6 space-y-4 flex-1">
-        <VerificationBanner profile-path="/organizer/profile" />
         <SubscriptionInactivePanel v-if="blocked" />
         <template v-else>
           <NuxtLink

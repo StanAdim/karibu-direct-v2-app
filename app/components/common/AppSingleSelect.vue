@@ -94,6 +94,10 @@ onMounted(() => {
   window.addEventListener('keydown', onKeydown)
 })
 
+onBeforeUnmount(() => {
+  open.value = false
+})
+
 onUnmounted(() => {
   window.removeEventListener('scroll', onWindowChange, true)
   window.removeEventListener('resize', onWindowChange)
@@ -188,17 +192,11 @@ function toggleOpen() {
         />
       </button>
 
-      <Teleport to="body">
-        <Transition
-          enter-active-class="transition duration-150 ease-out"
-          enter-from-class="opacity-0 -translate-y-1"
-          enter-to-class="opacity-100 translate-y-0"
-          leave-active-class="transition duration-100 ease-in"
-          leave-from-class="opacity-100 translate-y-0"
-          leave-to-class="opacity-0 -translate-y-1"
-        >
+      <Teleport
+        v-if="open"
+        to="body"
+      >
           <div
-            v-if="open"
             ref="panelRef"
             class="app-single-select-panel max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-xl dark:border-slate-700 dark:bg-slate-800"
             role="listbox"
@@ -252,7 +250,6 @@ function toggleOpen() {
             />
           </button>
           </div>
-        </Transition>
       </Teleport>
     </div>
 
