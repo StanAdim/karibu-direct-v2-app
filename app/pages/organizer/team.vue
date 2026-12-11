@@ -548,12 +548,11 @@ async function cancelInvite(invite: TeamInvitation) {
     </section>
 
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <input
+      <AppSearchInput
         v-model="search"
-        type="search"
+        class="sm:max-w-sm"
         placeholder="Search by name, email, or role"
-        class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 sm:max-w-sm"
-      >
+      />
       <div class="flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
         <button
           v-for="option in memberFilters"

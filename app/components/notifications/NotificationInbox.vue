@@ -383,21 +383,13 @@ const inputClass = 'w-full rounded-xl border-0 bg-white px-3 py-2 text-sm text-s
     >
       <!-- Filters -->
       <div class="flex flex-col gap-2 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800 md:flex-row md:items-center">
-        <div class="relative flex-1">
-          <AppLucideIcon
-            name="i-lucide-search"
-            :size="14"
-            class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-          />
-          <input
-            v-model="query"
-            type="search"
-            aria-label="Search notifications"
-            placeholder="Search notifications"
-            class="w-full rounded-xl border-0 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-900 outline-none ring-1 ring-transparent transition placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-primary-500/40 dark:bg-slate-800 dark:text-white dark:focus:bg-slate-800"
-            @keydown.enter.prevent="load()"
-          >
-        </div>
+        <AppSearchInput
+          v-model="query"
+          class="flex-1"
+          aria-label="Search notifications"
+          placeholder="Search notifications"
+          @keydown.enter.prevent="load()"
+        />
         <AppSingleSelect
           v-model="categoryModel"
           class="md:min-w-[12rem]"

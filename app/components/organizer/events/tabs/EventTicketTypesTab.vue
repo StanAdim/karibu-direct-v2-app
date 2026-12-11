@@ -151,16 +151,11 @@ function confirmDelete() {
 
     <!-- Toolbar -->
     <section class="grid gap-4 lg:grid-cols-[1fr,auto] lg:items-center">
-      <div class="relative max-w-xl">
-        <AppLucideIcon name="search" class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xl text-slate-400" />
-        <input
-          v-model="searchQuery"
-          type="search"
-          placeholder="Search ticket types, currency, or price..."
-          class="w-full rounded-full border-0 bg-[#e8efff]/90 py-2.5 pl-12 pr-4 text-sm text-slate-900 shadow-inner outline-none ring-1 ring-slate-200/60 placeholder:text-slate-500/70 focus:ring-2 focus:ring-primary-500/20 dark:bg-slate-800/90 dark:text-white dark:ring-slate-700 dark:placeholder:text-slate-500"
-          autocomplete="off"
-        >
-      </div>
+      <AppSearchInput
+        v-model="searchQuery"
+        class="max-w-xl"
+        placeholder="Search ticket types, currency, or price..."
+      />
 
       <div class="flex flex-wrap items-center gap-3 text-xs">
         <button

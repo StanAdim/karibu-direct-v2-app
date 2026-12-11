@@ -56,6 +56,7 @@ const hits = computed(() => adminStore.searchHits)
   >
     <AppSearchInput
       v-model="adminHeaderSearch"
+      size="md"
       :placeholder="props.placeholder || 'Search platform data...'"
     />
     <div

@@ -182,14 +182,18 @@ function statusLabel(value: string | null) {
         @dismiss="printJob.reset()"
       />
       <div class="flex flex-wrap gap-2">
-        <input v-model="query" type="search" placeholder="Search name, email, or badge code" class="min-w-56 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950">
-        <select v-model="categoryId" class="rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950">
+        <AppSearchInput
+          v-model="query"
+          class="min-w-56 flex-1"
+          placeholder="Search name, email, or badge code"
+        />
+        <select v-model="categoryId" class="min-h-9 rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950">
           <option value="">All categories</option>
           <option v-for="category in badges.config?.categories || []" :key="category.id" :value="category.id">
             {{ category.name }}
           </option>
         </select>
-        <select v-model="status" class="rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950">
+        <select v-model="status" class="min-h-9 rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950">
           <option value="">All badge statuses</option>
           <option value="none">Not created</option>
           <option value="generated">Generated</option>

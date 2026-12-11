@@ -120,16 +120,11 @@ onMounted(loadSessions)
     <!-- Filters -->
     <UCard class="mb-6">
       <div class="flex flex-wrap items-center gap-4">
-        <div class="flex-1 min-w-64">
-          <UInput
-            v-model="searchQuery"
-            placeholder="Search sessions..."
-          >
-            <template #leading>
-              <AppLucideIcon name="i-lucide-search" class="size-4" :size="16" />
-            </template>
-          </UInput>
-        </div>
+        <AppSearchInput
+          v-model="searchQuery"
+          class="min-w-64 flex-1"
+          placeholder="Search sessions..."
+        />
 
         <AppSingleSelect
           v-model="typeFilterModel"

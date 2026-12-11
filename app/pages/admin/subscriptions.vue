@@ -623,11 +623,11 @@ function toggleFeature(key: string) {
 
     <div v-if="tab === 'organizers'" class="space-y-4">
       <div class="flex flex-col gap-3 sm:flex-row">
-        <input
+        <AppSearchInput
           v-model="orgSearch"
-          class="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-900"
+          class="flex-1"
           placeholder="Search organiser email or name"
-        >
+        />
         <AppSingleSelect
           v-model="orgStatus"
           class="min-w-[12rem] sm:w-56"
