@@ -107,11 +107,13 @@ export function useApi(): UseApiReturn {
           authStore.logout()
         }
 
+        let verificationRequired = false
         if (statusCode === 403 && import.meta.client) {
           const body = (error as {
             data?: { error_code?: string, details?: { missing?: VerificationChannel[], action?: string } }
           }).data
           if (body?.error_code === 'VERIFICATION_REQUIRED') {
+            verificationRequired = true
             // The server refused the action: guide the user straight into verification.
             void useVerificationStore().handleRequired(body.details?.missing ?? [], body.details?.action)
           }
@@ -123,7 +125,8 @@ export function useApi(): UseApiReturn {
           continue
         }
 
-        if (!options.suppressErrorToast) {
+        // Modal already explains verification; skip the generic error toast.
+        if (!options.suppressErrorToast && !verificationRequired) {
           if (statusCode === 409) {
             notifications.warning({
               title: 'Warning',

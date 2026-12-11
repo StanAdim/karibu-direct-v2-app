@@ -6,12 +6,14 @@ export function useOrganizerApplication() {
   const store = useOrganizerApplicationStore()
   const authStore = useAuthStore()
   let pollTimer: ReturnType<typeof setInterval> | null = null
+  const isPolling = ref(false)
 
   function stopPolling(): void {
     if (pollTimer) {
       clearInterval(pollTimer)
       pollTimer = null
     }
+    isPolling.value = false
   }
 
   function shouldPollStatus(status: ApplicationStatus | undefined): boolean {
@@ -24,6 +26,7 @@ export function useOrganizerApplication() {
   function startApplicationStatusPolling(): void {
     if (!import.meta.client) return
     stopPolling()
+    isPolling.value = true
     pollTimer = setInterval(async () => {
       try {
         const prev = store.application?.status
@@ -53,6 +56,7 @@ export function useOrganizerApplication() {
 
   return {
     store,
+    isPolling,
     startApplicationStatusPolling,
     stopPolling,
     shouldPollStatus

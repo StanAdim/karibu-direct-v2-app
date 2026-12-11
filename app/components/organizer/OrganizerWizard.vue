@@ -177,6 +177,9 @@ async function onSubmitCreate(): Promise<void> {
     await navigateTo('/attendee/organizer/application')
   }
   catch (e: unknown) {
+    const code = (e as { data?: { error_code?: string } })?.data?.error_code
+    // Verification modal is already open via useApi; avoid a second toast.
+    if (code === 'VERIFICATION_REQUIRED') return
     const msg = e instanceof Error ? e.message : 'Submission failed'
     notifications.error({ title: 'Could not submit', description: msg })
   }

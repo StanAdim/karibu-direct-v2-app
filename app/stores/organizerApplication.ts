@@ -92,6 +92,7 @@ export const useOrganizerApplicationStore = defineStore('organizerApplication', 
       const raw = await api.post<ApiEnvelope<OrganizationProfile>>('/organizer-applications', body)
       const data = unwrapResource<OrganizationProfile>(raw)
       application.value = data
+      applicationLogs.value = []
       mineLoaded.value = true
       return data
     }
