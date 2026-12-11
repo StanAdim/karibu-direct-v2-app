@@ -106,7 +106,7 @@ onMounted(() => void profileStore.fetchProfile())
                   Event Reminders
                 </p>
                 <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                  Get notified about upcoming events you're attending.
+                  Optional reminders for events you're attending. Booking, payment, and security emails stay on.
                 </p>
               </div>
               <button
@@ -135,7 +135,7 @@ onMounted(() => void profileStore.fetchProfile())
                   Marketing &amp; Promotions
                 </p>
                 <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                  Receive offers and newsletters about new events.
+                  Optional offers and newsletters. Transactional emails are never controlled by this toggle.
                 </p>
               </div>
               <button

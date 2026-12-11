@@ -105,6 +105,7 @@ export interface DeliveryAnalytics {
 }
 
 export const NOTIFICATION_CATEGORIES = [
+  'account',
   'registration',
   'approval',
   'payment',
@@ -114,21 +115,55 @@ export const NOTIFICATION_CATEGORIES = [
   'checkpoint',
   'attendance',
   'cancellation',
+  'subscription',
   'announcement',
   'marketing'
 ] as const
 
 export const NOTIFICATION_TRIGGERS = [
+  { value: 'account.welcome', label: 'Account welcome' },
+  { value: 'account.password_changed', label: 'Password changed' },
   { value: 'registration.confirmed', label: 'Registration confirmed' },
+  { value: 'registration.cancelled', label: 'Registration cancelled' },
   { value: 'approval.granted', label: 'Approval granted' },
   { value: 'approval.rejected', label: 'Approval rejected' },
+  { value: 'approval.received', label: 'Application received' },
+  { value: 'approval.info_requested', label: 'More information requested' },
   { value: 'payment.received', label: 'Payment received' },
   { value: 'payment.failed', label: 'Payment failed' },
+  { value: 'payment.pending', label: 'Payment pending' },
+  { value: 'order.expired', label: 'Reservation expired' },
   { value: 'ticket.issued', label: 'Ticket issued' },
   { value: 'schedule.changed', label: 'Schedule changed' },
   { value: 'session.reminder', label: 'Session reminder' },
   { value: 'checkpoint.updated', label: 'Checkpoint update' },
   { value: 'attendance.recorded', label: 'Attendance recorded' },
   { value: 'event.cancelled', label: 'Event cancelled' },
-  { value: 'event.announcement', label: 'Announcement' }
+  { value: 'event.announcement', label: 'Announcement' },
+  { value: 'subscription.activated', label: 'Subscription activated' },
+  { value: 'subscription.expiring', label: 'Subscription expiring' },
+  { value: 'subscription.expired', label: 'Subscription expired' },
+  { value: 'subscription.trial', label: 'Trial update' },
+  { value: 'subscription.payment_issue', label: 'Subscription payment issue' },
+  { value: 'subscription.suspended', label: 'Subscription suspended' },
+  { value: 'subscription.usage', label: 'Subscription usage alert' }
 ] as const
+
+export interface FailedDelivery {
+  id: string
+  notification_id: string
+  channel: string
+  status: string
+  provider: string | null
+  attempt_count: number
+  max_attempts: number
+  last_error: string | null
+  next_retry_at: string | null
+  updated_at: string | null
+  notification: {
+    id: string
+    email: string | null
+    title: string
+    category: string
+  } | null
+}

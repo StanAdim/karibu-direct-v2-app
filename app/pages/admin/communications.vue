@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { DeliveryAnalytics } from '~/types/notification'
+import type { DeliveryAnalytics, FailedDelivery } from '~/types/notification'
 
 definePageMeta({
   layout: 'admin',
@@ -22,12 +22,20 @@ const sending = ref(false)
 const loading = ref(true)
 const error = ref('')
 const analytics = ref<DeliveryAnalytics | null>(null)
+const failed = ref<FailedDelivery[]>([])
+const failedTotal = ref(0)
 
 async function load() {
   loading.value = true
   error.value = ''
   try {
-    analytics.value = await center.fetchAnalytics()
+    const [stats, failures] = await Promise.all([
+      center.fetchAnalytics(),
+      center.fetchFailedDeliveries({ page: 1, size: 20 })
+    ])
+    analytics.value = stats
+    failed.value = failures.items
+    failedTotal.value = failures.total
   }
   catch (cause) {
     error.value = cause instanceof Error ? cause.message : 'Could not load communication analytics'
@@ -202,6 +210,71 @@ async function send() {
             </td>
             <td class="px-4 py-2">
               {{ stat.count }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+      <div class="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 dark:border-slate-800">
+        <div>
+          <h2 class="text-sm font-semibold text-slate-900 dark:text-white">
+            Failed deliveries
+          </h2>
+          <p class="text-xs text-slate-500">
+            {{ failedTotal }} message{{ failedTotal === 1 ? '' : 's' }} needing attention
+          </p>
+        </div>
+      </div>
+      <p
+        v-if="!failed.length"
+        class="px-4 py-6 text-sm text-slate-500"
+      >
+        No failed deliveries right now.
+      </p>
+      <table
+        v-else
+        class="w-full text-left text-sm"
+      >
+        <thead class="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-800">
+          <tr>
+            <th class="px-4 py-2">
+              Recipient
+            </th>
+            <th class="px-4 py-2">
+              Message
+            </th>
+            <th class="px-4 py-2">
+              Channel
+            </th>
+            <th class="px-4 py-2">
+              Error
+            </th>
+            <th class="px-4 py-2">
+              Attempts
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            v-for="row in failed"
+            :key="row.id"
+            class="border-t border-slate-100 dark:border-slate-800"
+          >
+            <td class="px-4 py-2">
+              {{ row.notification?.email || row.notification?.id || '—' }}
+            </td>
+            <td class="px-4 py-2">
+              {{ row.notification?.title || '—' }}
+            </td>
+            <td class="px-4 py-2">
+              {{ row.channel }}
+            </td>
+            <td class="max-w-xs truncate px-4 py-2 text-rose-600">
+              {{ row.last_error || 'Unknown' }}
+            </td>
+            <td class="px-4 py-2">
+              {{ row.attempt_count }}/{{ row.max_attempts }}
             </td>
           </tr>
         </tbody>

@@ -4,6 +4,7 @@ import type {
   AnnouncementRecord,
   AudiencePreview,
   DeliveryAnalytics,
+  FailedDelivery,
   InboxNotification,
   MessageTemplate,
   NotificationPreferences,
@@ -245,6 +246,16 @@ export const useNotificationCenterStore = defineStore('notificationCenter', () =
     return response.data
   }
 
+  async function fetchFailedDeliveries(params?: { page?: number, size?: number, channel?: string }) {
+    const response = await api.get<ListResponse<FailedDelivery[]>>('/admin/communications/failed-deliveries', {
+      params
+    })
+    return {
+      items: response.data || [],
+      total: response.meta?.pagination?.total ?? 0
+    }
+  }
+
   return {
     items,
     unread,
@@ -278,6 +289,7 @@ export const useNotificationCenterStore = defineStore('notificationCenter', () =
     saveRule,
     cancelAnnouncement,
     broadcast,
-    fetchAnalytics
+    fetchAnalytics,
+    fetchFailedDeliveries
   }
 })
