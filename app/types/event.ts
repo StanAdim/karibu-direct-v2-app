@@ -127,6 +127,8 @@ export interface EventSettings {
   show_attendee_count: boolean
   enable_check_in: boolean
   enable_notifications: boolean
+  /** Shown to attendees after they request a booking (mobile money number, bank details, ...). */
+  payment_instructions?: string | null
   custom_fields?: EventCustomField[]
 }
 

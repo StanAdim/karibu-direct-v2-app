@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppButton from '~/components/ui/AppButton.vue'
 import BookingConfirmation from '~/components/attendee/events/BookingConfirmation.vue'
+import ManualBookingRequest from '~/components/attendee/events/ManualBookingRequest.vue'
 import {
   paymentPhaseFromOrder,
   useCheckout,
@@ -21,14 +22,18 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{
   paid: [tickets: Ticket[]]
   close: []
+  /** The order reached a dead end (expired, cancelled, declined); nothing is left to resume. */
+  ended: []
 }>()
 
 const notifications = useNotifications()
-const { order, loading, error, fetchOrder, initiatePayment, completeStubPayment } = useCheckout()
+const { order, loading, error, fetchOrder, initiatePayment, completeStubPayment, reportPayment, cancelRequest } = useCheckout()
 const registrationStore = useRegistrationStore()
 const eventsStore = useEventsStore()
 
 const paying = ref(false)
+const reporting = ref(false)
+const withdrawing = ref(false)
 const verifyingTickets = ref(false)
 const pollTimer = ref<ReturnType<typeof setInterval> | null>(null)
 const paymentIdempotency = ref<string | null>(null)
@@ -37,6 +42,8 @@ const paidNotified = ref(false)
 const expiresAt = computed(() => (order.value?.expires_at ? new Date(order.value.expires_at) : null))
 const secondsLeft = ref<number | null>(null)
 const phase = computed(() => paymentPhaseFromOrder(order.value))
+/** Manual mode: the organiser confirms tickets after the attendee pays them directly. */
+const isManual = computed(() => order.value?.payment_mode === 'manual')
 
 const eventTitle = computed(() => {
   const ev = eventsStore.currentEvent
@@ -99,15 +106,18 @@ async function verifyIssuedTickets(): Promise<boolean> {
   }
 }
 
+let lastRefreshAt = 0
+
 async function refresh() {
+  lastRefreshAt = Date.now()
   const previousStatus = order.value?.status
   await fetchOrder(props.orderId)
   tickTimer()
   if (order.value?.event_id && eventsStore.currentEvent?.id !== order.value.event_id) {
     void eventsStore.fetchEvent(order.value.event_id)
   }
-  if (order.value?.status === 'paid' && previousStatus !== 'paid') {
-    notifications.success('Payment confirmed. Issuing tickets…')
+  if (order.value?.status === 'paid' && previousStatus !== 'paid' && previousStatus !== undefined) {
+    notifications.success(isManual.value ? 'The organiser confirmed your booking.' : 'Payment confirmed. Issuing tickets…')
   }
   if (order.value?.status === 'paid') {
     await verifyIssuedTickets()
@@ -144,6 +154,36 @@ async function onPay() {
   }
 }
 
+async function onReport(payload: { reference: string, method?: string, note?: string }) {
+  reporting.value = true
+  try {
+    await reportPayment(props.orderId, payload)
+    notifications.success('The organiser has been told you paid.')
+  }
+  catch (e: unknown) {
+    notifications.error(normalizeFetchError(e).message || 'Could not send your payment details')
+    await fetchOrder(props.orderId)
+  }
+  finally {
+    reporting.value = false
+  }
+}
+
+async function onWithdraw() {
+  withdrawing.value = true
+  try {
+    await cancelRequest(props.orderId)
+    notifications.info('Booking request withdrawn. Your seats were released.')
+  }
+  catch (e: unknown) {
+    notifications.error(normalizeFetchError(e).message || 'Could not withdraw this request')
+    await fetchOrder(props.orderId)
+  }
+  finally {
+    withdrawing.value = false
+  }
+}
+
 async function onRetry() {
   paymentIdempotency.value = globalThis.crypto?.randomUUID?.() ?? `pay_${Date.now()}`
   await onPay()
@@ -156,10 +196,12 @@ function startPolling() {
       stopPolling()
       return
     }
-    if (phase.value === 'expired' || phase.value === 'cancelled') {
+    if (phase.value === 'expired' || phase.value === 'cancelled' || phase.value === 'declined') {
       stopPolling()
       return
     }
+    // Manual requests wait on a person, so poll gently.
+    if (isManual.value && Date.now() - lastRefreshAt < 15_000) return
     void refresh()
   }, 4000)
 }
@@ -176,6 +218,10 @@ watch(() => props.orderId, () => {
   paidNotified.value = false
   void refresh()
 }, { immediate: true })
+
+watch(phase, (next) => {
+  if (next === 'expired' || next === 'cancelled' || next === 'declined') emit('ended')
+})
 
 const countdownIv = ref<ReturnType<typeof setInterval> | null>(null)
 onMounted(() => {
@@ -211,12 +257,14 @@ const statusLabel = computed(() => {
 
 <template>
   <div :class="embedded ? '' : 'max-w-lg mx-auto py-8 px-4'">
-    <h2 class="text-2xl font-bold text-slate-900 dark:text-white mb-2">
-      Checkout
-    </h2>
-    <p class="text-sm text-slate-600 dark:text-slate-400 mb-6">
-      Complete payment to confirm your seats. Inventory is held until the timer ends. Ticket status comes from the server, not this page.
-    </p>
+    <template v-if="!isManual">
+      <h2 class="text-2xl font-bold text-slate-900 dark:text-white mb-2">
+        Checkout
+      </h2>
+      <p class="text-sm text-slate-600 dark:text-slate-400 mb-6">
+        Complete payment to confirm your seats. Inventory is held until the timer ends. Ticket status comes from the server, not this page.
+      </p>
+    </template>
 
     <div v-if="loading && !order" class="py-12 flex justify-center">
       <LoadingState text="Loading order…" />
@@ -229,6 +277,18 @@ const statusLabel = computed(() => {
         </AppButton>
       </div>
     </div>
+    <ManualBookingRequest
+      v-else-if="order && isManual"
+      :order="order"
+      :confirmed-tickets="confirmedTickets"
+      :verifying-tickets="verifyingTickets"
+      :embedded="embedded"
+      :reporting="reporting"
+      :withdrawing="withdrawing"
+      @report="onReport"
+      @withdraw="onWithdraw"
+      @close="emit('close')"
+    />
     <div v-else-if="order" class="space-y-6">
       <BookingConfirmation
         v-if="phase === 'success' && confirmedTickets.length"

@@ -33,7 +33,9 @@ export default defineNuxtConfig({
       appName: process.env.NUXT_APP_NAME || 'KaribCon',
       appDescription,
       /** Default country string for organizer applications (API requires `country`). */
-      organizerDefaultCountry: process.env.NUXT_PUBLIC_ORGANIZER_DEFAULT_COUNTRY || 'Tanzania'
+      organizerDefaultCountry: process.env.NUXT_PUBLIC_ORGANIZER_DEFAULT_COUNTRY || 'Tanzania',
+      /** `manual`: attendees send booking requests and pay the organiser directly. Must match the API `PAYMENT_MODE`. */
+      paymentMode: process.env.NUXT_PUBLIC_PAYMENT_MODE || 'manual'
     }
   },
 

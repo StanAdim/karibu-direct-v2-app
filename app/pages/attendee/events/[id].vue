@@ -55,6 +55,8 @@ const checkoutOpen = ref(false)
 const checkoutSettled = ref(false)
 const confirmedTickets = ref<Ticket[]>([])
 const confirmationKind = ref<'free' | 'paid' | null>(null)
+/** Manual mode: paid tickets are requested, paid for offline, and confirmed by the organiser. */
+const manualPayments = computed(() => config.public.paymentMode !== 'provider')
 
 const activeTab = ref<'about' | 'lineup' | 'reviews'>('about')
 const quantities = reactive<Record<string, number>>({})
@@ -120,8 +122,8 @@ const ctaLabel = computed(() => {
     return 'Sign in to continue'
   }
   if (totalTickets.value === 0) return 'Select tickets'
-  if (paidSubtotal.value > 0 && mixedCart.value) return 'Register & checkout'
-  if (paidSubtotal.value > 0) return 'Proceed to checkout'
+  if (paidSubtotal.value > 0 && mixedCart.value) return manualPayments.value ? 'Register & request booking' : 'Register & checkout'
+  if (paidSubtotal.value > 0) return manualPayments.value ? 'Request booking' : 'Proceed to checkout'
   return 'Register free'
 })
 
@@ -452,10 +454,14 @@ async function handleBook() {
       pendingOrderId.value = result.orderId
       persistNow()
       if (result.freeRegistered > 0) {
-        notifications.success('Free tickets confirmed. Continue to payment for the rest.')
+        notifications.success(manualPayments.value
+          ? 'Free tickets confirmed. Your booking request for the paid seats is below.'
+          : 'Free tickets confirmed. Continue to payment for the rest.')
       }
       else {
-        notifications.success('Reservation created — complete payment to confirm.')
+        notifications.success(manualPayments.value
+          ? 'Booking request sent. Pay the organiser to receive your ticket.'
+          : 'Reservation created — complete payment to confirm.')
       }
       checkoutOpen.value = true
     }
@@ -487,10 +493,24 @@ function openCheckout() {
   checkoutOpen.value = true
 }
 
+function freshIdempotencyKey(): string {
+  return globalThis.crypto?.randomUUID?.() ?? `book_${Date.now()}`
+}
+
 function onCheckoutPaid(tickets: Ticket[]) {
   confirmedTickets.value = tickets
   confirmationKind.value = 'paid'
   checkoutSettled.value = true
+  // The next booking on this page must not resolve to the order that was just completed.
+  idempotencyKey.value = freshIdempotencyKey()
+  const ev = event.value
+  if (ev)
+    clearBookingSession(ev.id)
+}
+
+function onCheckoutEnded() {
+  checkoutSettled.value = true
+  idempotencyKey.value = freshIdempotencyKey()
   const ev = event.value
   if (ev)
     clearBookingSession(ev.id)
@@ -698,7 +718,9 @@ async function toggleSavedEv() {
               v-if="confirmationKind && confirmedTickets.length"
               :tickets="confirmedTickets"
               :title="confirmationKind === 'free' ? 'Registration confirmed' : 'Tickets confirmed'"
-              subtitle="Issued after the server verified your registration. Paid seats still require a successful payment."
+              :subtitle="confirmationKind === 'free'
+                ? 'Issued after your registration was confirmed.'
+                : 'Issued after the organiser confirmed your payment.'"
             />
 
             <div
@@ -706,10 +728,10 @@ async function toggleSavedEv() {
               class="rounded-xl border border-primary-500/30 bg-primary-500/10 px-3 py-3 text-sm space-y-2"
             >
               <p class="font-semibold text-slate-900 dark:text-white">
-                You have a reservation in progress.
+                {{ manualPayments ? 'You have a booking request in progress.' : 'You have a reservation in progress.' }}
               </p>
               <AppButton color="primary" size="sm" @click="openCheckout">
-                Resume checkout
+                {{ manualPayments ? 'View booking request' : 'Resume checkout' }}
               </AppButton>
             </div>
 
@@ -731,7 +753,7 @@ async function toggleSavedEv() {
               v-if="mixedCart"
               class="rounded-xl bg-amber-50 dark:bg-amber-950/25 border border-amber-200/80 dark:border-amber-900/40 px-3 py-2 text-xs text-amber-900 dark:text-amber-100"
             >
-              Your cart mixes free and paid tickets. Free registrations are confirmed first, then you&apos;ll continue to checkout for paid seats.
+              Your cart mixes free and paid tickets. Free registrations are confirmed first, then {{ manualPayments ? 'you\u2019ll send a booking request for the paid seats' : 'you\u2019ll continue to checkout for paid seats' }}.
             </div>
 
             <div class="space-y-3">
@@ -784,7 +806,9 @@ async function toggleSavedEv() {
                 </button>
               </div>
               <p class="text-[11px] text-center text-slate-400 leading-snug">
-                Paid flows reserve seats for a limited time at checkout. Complete payment before the timer expires.
+                {{ manualPayments
+                  ? 'Paid tickets are requested, not charged online. Pay the organiser directly and your ticket is issued once they confirm.'
+                  : 'Paid flows reserve seats for a limited time at checkout. Complete payment before the timer expires.' }}
               </p>
             </div>
           </div>
@@ -831,6 +855,7 @@ async function toggleSavedEv() {
           embedded
           :order-id="pendingOrderId"
           @paid="onCheckoutPaid"
+          @ended="onCheckoutEnded"
           @close="checkoutOpen = false"
         />
       </AppModal>

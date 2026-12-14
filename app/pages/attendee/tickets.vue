@@ -6,6 +6,7 @@ import { isTicketValid } from '~/types'
 import AppModal from '~/components/common/AppModal.vue'
 import AppButton from '~/components/ui/AppButton.vue'
 import BadgePreview from '~/components/badges/BadgePreview.vue'
+import MyBookingRequests from '~/components/attendee/events/MyBookingRequests.vue'
 import { getEventListingImageUrl } from '~/utils/eventImage'
 
 definePageMeta({
@@ -25,6 +26,7 @@ const badgeModalOpen = ref(false)
 const badgeLoading = ref(false)
 const activeBadge = ref<BadgeDetail | null>(null)
 
+const requestsPanel = ref<InstanceType<typeof MyBookingRequests> | null>(null)
 const registrationStore = useRegistrationStore()
 const badges = useBadgeStore()
 const notifications = useNotifications()
@@ -34,6 +36,7 @@ const tickets = computed(() => registrationStore.userTickets)
 const loadingTickets = computed(() => registrationStore.loadingUserRegistrations)
 
 async function loadTickets(): Promise<void> {
+  void requestsPanel.value?.load()
   try {
     await registrationStore.fetchUserRegistrations()
   }
@@ -242,6 +245,8 @@ onMounted(() => {
         Refresh
       </AppButton>
     </div>
+
+    <MyBookingRequests ref="requestsPanel" @confirmed="loadTickets" />
 
     <div class="grid gap-3 sm:grid-cols-3">
       <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
@@ -460,7 +465,7 @@ onMounted(() => {
             Need another ticket?
           </h3>
           <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Explore live and upcoming events and complete checkout — tickets sync here automatically.
+            Explore live and upcoming events and book — confirmed tickets sync here automatically.
           </p>
         </div>
         <AppButton to="/attendee/events" icon="arrow_forward" icon-position="right" color="primary" class="shrink-0">

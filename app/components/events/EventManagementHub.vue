@@ -34,6 +34,7 @@ import EventSessionsTab from '~/components/organizer/events/tabs/EventSessionsTa
 import EventCheckpointsTab from '~/components/organizer/events/tabs/EventCheckpointsTab.vue'
 import EventAttendeesTab from '~/components/organizer/events/tabs/EventAttendeesTab.vue'
 import EventTicketTypesTab from '~/components/organizer/events/tabs/EventTicketTypesTab.vue'
+import EventPaymentInstructionsCard from '~/components/organizer/events/tabs/EventPaymentInstructionsCard.vue'
 import EventAnalyticsTab from '~/components/organizer/events/tabs/EventAnalyticsTab.vue'
 import type { TicketTypeUpsertInput } from '~/stores/ticket_types'
 import { getEventListingImageUrl } from '~/utils/eventImage'
@@ -1054,18 +1055,26 @@ onUnmounted(() => {
               @session-checkin="openSessionCheckIn"
               @sessions-changed="loadEventShell"
             />
-            <EventTicketTypesTab
+            <div
               v-else-if="activeTab === 'ticket_types'"
-              :event-id="event.id"
-              :ticket-types="ticketTypes"
-              :loading="ticketTypesStore.loadingList"
-              :can-edit="canEditArea('ticket_types')"
-              @add="openAddTicketType"
-              @edit="openEditTicketType"
-              @clone="onTicketTypeClone"
-              @delete="onTicketTypeDelete"
-              @refresh="ticketTypesStore.fetchEventTicketTypes(event.id)"
-            />
+              class="space-y-4"
+            >
+              <EventPaymentInstructionsCard
+                :event="event"
+                :can-edit="canEditArea('details')"
+              />
+              <EventTicketTypesTab
+                :event-id="event.id"
+                :ticket-types="ticketTypes"
+                :loading="ticketTypesStore.loadingList"
+                :can-edit="canEditArea('ticket_types')"
+                @add="openAddTicketType"
+                @edit="openEditTicketType"
+                @clone="onTicketTypeClone"
+                @delete="onTicketTypeDelete"
+                @refresh="ticketTypesStore.fetchEventTicketTypes(event.id)"
+              />
+            </div>
             <EventCheckpointsTab
               v-else-if="activeTab === 'checkpoints'"
               :event-id="event.id"

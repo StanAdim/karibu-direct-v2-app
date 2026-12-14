@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import type { EventSettings } from '~/types'
 import EventOverviewSection from '~/components/organizer/events/overview/EventOverviewSection.vue'
 
-defineProps<{
+const props = defineProps<{
   settings: EventSettings
 }>()
+
+const hasPaymentInstructions = computed(() => Boolean(props.settings.payment_instructions?.trim()))
 
 const rows = [
   { key: 'require_approval' as const, label: 'Require approval' },
@@ -39,6 +42,22 @@ const rows = [
             aria-hidden="true"
           />
           {{ settings[row.key] ? 'On' : 'Off' }}
+        </span>
+      </li>
+      <li class="flex items-center justify-between gap-3 rounded-lg bg-gray-50/80 px-2.5 py-2 dark:bg-gray-950/40">
+        <span class="text-sm text-on-surface">Payment instructions</span>
+        <span
+          class="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide"
+          :class="hasPaymentInstructions
+            ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200'
+            : 'bg-amber-500/15 text-amber-800 dark:text-amber-200'"
+        >
+          <span
+            class="h-1.5 w-1.5 rounded-full"
+            :class="hasPaymentInstructions ? 'bg-emerald-500' : 'bg-amber-500'"
+            aria-hidden="true"
+          />
+          {{ hasPaymentInstructions ? 'Set' : 'Missing' }}
         </span>
       </li>
     </ul>

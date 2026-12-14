@@ -66,6 +66,7 @@ const navigationItems = computed<OrganizerNavItem[]>(() => {
     items.push({ id: 'tickets', label: 'Tickets', icon: 'i-lucide-ticket', to: '/organizer/ticket-sales' })
   }
   if (can('org.registration.view')) {
+    items.push({ id: 'booking-requests', label: 'Booking requests', icon: 'i-lucide-inbox', to: '/organizer/booking-requests' })
     items.push({ id: 'attendees', label: 'Attendees', icon: 'i-lucide-users', to: '/organizer/participants' })
   }
   if (can('org.analytics.view')) {

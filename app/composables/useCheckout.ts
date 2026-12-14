@@ -6,6 +6,7 @@ import { unwrapResource } from '~/utils/unwrapApiResource'
 export interface CheckoutOrderItem {
   id: string
   ticket_type_id: string
+  ticket_type_name?: string | null
   quantity: number
   unit_price: number
   total: number
@@ -19,9 +20,41 @@ export interface CheckoutPayment {
   paid_at: string | null
 }
 
+/** Payment the attendee reported making directly to the organiser. */
+export interface ManualPaymentReport {
+  reference: string
+  method: string | null
+  note: string | null
+  reported_at: string
+}
+
+export interface ManualBookingDecision {
+  outcome: 'confirmed' | 'declined'
+  by_name?: string | null
+  at: string
+  note?: string | null
+  payment_reference?: string | null
+}
+
+/** Present while tickets are confirmed by the organiser instead of an online provider. */
+export interface ManualBookingDetails {
+  reference: string
+  requested_at: string | null
+  payment_instructions: string | null
+  organizer: { name: string; email: string | null; phone: string | null } | null
+  payment_report: ManualPaymentReport | null
+  decision: ManualBookingDecision | null
+}
+
 export interface CheckoutOrderPayload {
   id: string
   event_id: string | null
+  event_title?: string | null
+  /** `manual` = booking request confirmed by the organiser; `provider` = online checkout. */
+  payment_mode?: 'manual' | 'provider'
+  reference?: string
+  manual?: ManualBookingDetails | null
+  created_at?: string | null
   status: string
   subtotal: number
   fees: number
@@ -54,11 +87,16 @@ export function latestPayment(order: CheckoutOrderPayload | null): CheckoutPayme
   return payments[payments.length - 1] ?? null
 }
 
+export type PaymentPhase =
+  | 'loading' | 'pending' | 'processing' | 'success' | 'failed' | 'expired' | 'cancelled' | 'unknown'
+  | 'requested' | 'declined'
+
 /** UI phase derived only from backend order + payment rows. */
-export function paymentPhaseFromOrder(order: CheckoutOrderPayload | null):
-  'loading' | 'pending' | 'processing' | 'success' | 'failed' | 'expired' | 'cancelled' | 'unknown' {
+export function paymentPhaseFromOrder(order: CheckoutOrderPayload | null): PaymentPhase {
   if (!order) return 'loading'
   if (order.status === 'paid') return 'success'
+  if (order.status === 'requested') return 'requested'
+  if (order.status === 'declined') return 'declined'
   if (order.status === 'expired') return 'expired'
   if (order.status === 'cancelled') return 'cancelled'
   if (order.status === 'failed') return 'failed'
@@ -108,6 +146,23 @@ export function useCheckout() {
     return data
   }
 
+  async function reportPayment(
+    orderId: string,
+    input: { reference: string; method?: string; note?: string },
+  ): Promise<CheckoutOrderPayload> {
+    const raw = await api.post<unknown>(`/orders/${orderId}/payment-report`, input)
+    const data = unwrapResource<CheckoutOrderPayload>(raw)
+    order.value = data
+    return data
+  }
+
+  async function cancelRequest(orderId: string): Promise<CheckoutOrderPayload> {
+    const raw = await api.post<unknown>(`/orders/${orderId}/cancel`, {})
+    const data = unwrapResource<CheckoutOrderPayload>(raw)
+    order.value = data
+    return data
+  }
+
   async function completeStubPayment(orderId: string): Promise<{ order_id: string; status: string }> {
     const raw = await api.post<unknown>(`/payments/${orderId}/complete-stub`, {})
     const data = unwrapResource<{ order_id: string; status: string }>(raw)
@@ -124,5 +179,7 @@ export function useCheckout() {
     fetchOrder,
     initiatePayment,
     completeStubPayment,
+    reportPayment,
+    cancelRequest,
   }
 }
