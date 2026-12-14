@@ -338,7 +338,7 @@ async function submitDecline() {
     </div>
 
     <div v-if="loading && rows.length === 0" class="space-y-3">
-      <div v-for="n in 3" :key="n" class="h-36 animate-pulse rounded-2xl border border-slate-200 bg-slate-100 dark:border-slate-800 dark:bg-slate-900" />
+      <div v-for="n in 3" :key="n" class="h-16 animate-pulse rounded-2xl border border-slate-200 bg-slate-100 dark:border-slate-800 dark:bg-slate-900" />
     </div>
 
     <EmptyState
@@ -350,156 +350,214 @@ async function submitDecline() {
         : 'Matching requests will appear here.'"
     />
 
-    <ul v-else class="space-y-4">
-      <li
-        v-for="o in rows"
-        :id="`request-${o.id}`"
-        :key="o.id"
-        :class="[
-          'rounded-2xl border bg-white p-5 shadow-sm dark:bg-slate-900',
-          highlightId === o.id ? 'border-primary-500 ring-2 ring-primary-500/20' : 'border-slate-200 dark:border-slate-800'
-        ]"
-      >
-        <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div class="min-w-0 space-y-3">
-            <div class="flex flex-wrap items-center gap-2">
-              <p class="truncate text-base font-bold text-slate-900 dark:text-white">
-                {{ o.buyer?.name || 'Attendee' }}
-              </p>
-              <span :class="['rounded-full px-2.5 py-0.5 text-[11px] font-bold', statusPill(o).cls]">
-                {{ statusPill(o).label }}
-              </span>
-              <button
-                type="button"
-                class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[11px] font-bold text-slate-700 hover:border-primary-500/50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                :aria-label="`Copy booking reference ${o.reference}`"
-                @click="copy(o.reference || '', 'Reference')"
+    <div
+      v-else
+      class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"
+    >
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-left text-sm">
+          <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:bg-slate-800/80 dark:text-slate-400">
+            <tr>
+              <th class="px-4 py-3">
+                Booking
+              </th>
+              <th class="px-4 py-3">
+                Attendee
+              </th>
+              <th class="px-4 py-3">
+                Event &amp; tickets
+              </th>
+              <th class="px-4 py-3">
+                Status
+              </th>
+              <th class="px-4 py-3 text-right">
+                Amount
+              </th>
+              <th class="px-4 py-3 text-right">
+                Action
+              </th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            <template v-for="o in rows" :key="o.id">
+              <tr
+                :id="`request-${o.id}`"
+                :class="[
+                  'align-top',
+                  highlightId === o.id ? 'bg-primary-500/5 ring-2 ring-inset ring-primary-500/30' : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/40'
+                ]"
               >
-                {{ o.reference }}
-                <AppLucideIcon name="i-lucide-copy" class="size-3 text-slate-400" />
-              </button>
-            </div>
+                <td class="px-4 py-3">
+                  <button
+                    type="button"
+                    class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[11px] font-bold text-slate-700 hover:border-primary-500/50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                    :aria-label="`Copy booking reference ${o.reference}`"
+                    @click="copy(o.reference || '', 'Reference')"
+                  >
+                    {{ o.reference }}
+                    <AppLucideIcon name="i-lucide-copy" class="size-3 text-slate-400" />
+                  </button>
+                  <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    {{ ago(o.created_at) }}
+                  </p>
+                </td>
 
-            <div class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-600 dark:text-slate-400">
-              <span v-if="o.buyer?.email" class="inline-flex items-center gap-1">
-                <AppLucideIcon name="i-lucide-mail" class="size-3.5" />
-                <a :href="`mailto:${o.buyer.email}`" class="hover:text-primary-600">{{ o.buyer.email }}</a>
-              </span>
-              <span v-if="o.buyer?.phone" class="inline-flex items-center gap-1">
-                <AppLucideIcon name="i-lucide-phone" class="size-3.5" />
-                <a :href="`tel:${o.buyer.phone}`" class="hover:text-primary-600">{{ o.buyer.phone }}</a>
-              </span>
-            </div>
+                <td class="px-4 py-3">
+                  <p class="font-semibold text-slate-900 dark:text-white">
+                    {{ o.buyer?.name || 'Attendee' }}
+                  </p>
+                  <a
+                    v-if="o.buyer?.email"
+                    :href="`mailto:${o.buyer.email}`"
+                    class="block truncate text-xs text-slate-600 hover:text-primary-600 dark:text-slate-400"
+                  >{{ o.buyer.email }}</a>
+                  <a
+                    v-if="o.buyer?.phone"
+                    :href="`tel:${o.buyer.phone}`"
+                    class="block text-xs text-slate-600 hover:text-primary-600 dark:text-slate-400"
+                  >{{ o.buyer.phone }}</a>
+                </td>
 
-            <div class="text-sm">
-              <p class="font-semibold text-slate-900 dark:text-white">
-                {{ o.event_title }}
-              </p>
-              <p class="text-slate-600 dark:text-slate-400">
-                {{ lineSummary(o) }} · requested {{ ago(o.created_at) }}
-              </p>
-            </div>
+                <td class="px-4 py-3">
+                  <p class="font-semibold text-slate-900 dark:text-white">
+                    {{ o.event_title }}
+                  </p>
+                  <p class="text-xs text-slate-600 dark:text-slate-400">
+                    {{ lineSummary(o) }}
+                  </p>
+                </td>
 
-            <!-- Payment status for the organiser -->
-            <div
-              v-if="o.status === 'requested'"
-              :class="[
-                'rounded-xl border px-3 py-2.5 text-sm',
-                o.manual?.payment_report
-                  ? 'border-sky-200 bg-sky-50 text-sky-900 dark:border-sky-900/50 dark:bg-sky-950/30 dark:text-sky-100'
-                  : 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-100'
-              ]"
-            >
-              <template v-if="o.manual?.payment_report">
-                <p class="font-semibold">
-                  Attendee says they paid · {{ when(o.manual.payment_report.reported_at) }}
-                </p>
-                <p class="mt-0.5">
-                  Reference <span class="font-mono font-semibold">{{ o.manual.payment_report.reference }}</span>
-                  <template v-if="o.manual.payment_report.method"> via {{ o.manual.payment_report.method }}</template>
-                </p>
-                <p v-if="o.manual.payment_report.note" class="mt-0.5 opacity-80">
-                  “{{ o.manual.payment_report.note }}”
-                </p>
-              </template>
-              <template v-else>
-                <p class="font-semibold">
-                  No payment reported yet
-                </p>
-                <p class="mt-0.5 opacity-80">
-                  Seats are held until {{ when(o.expires_at) }}. Check your account for a payment quoting {{ o.reference }}.
-                </p>
-              </template>
-            </div>
+                <td class="px-4 py-3">
+                  <span :class="['inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-bold', statusPill(o).cls]">
+                    {{ statusPill(o).label }}
+                  </span>
+                  <p v-if="o.status === 'requested'" class="mt-1 max-w-[14rem] text-xs text-slate-500 dark:text-slate-400">
+                    <template v-if="o.manual?.payment_report">
+                      Ref <span class="font-mono font-semibold">{{ o.manual.payment_report.reference }}</span>
+                    </template>
+                    <template v-else>
+                      Held until {{ when(o.expires_at) }}
+                    </template>
+                  </p>
+                  <p v-else-if="o.manual?.decision" class="mt-1 max-w-[14rem] text-xs text-slate-500 dark:text-slate-400">
+                    <template v-if="o.manual.decision.by_name">by {{ o.manual.decision.by_name }} · </template>{{ when(o.manual.decision.at) }}
+                  </p>
+                </td>
 
-            <div
-              v-else-if="o.manual?.decision"
-              class="text-sm text-slate-600 dark:text-slate-400"
-            >
-              {{ o.manual.decision.outcome === 'confirmed' ? 'Confirmed' : 'Declined' }}
-              <template v-if="o.manual.decision.by_name"> by {{ o.manual.decision.by_name }}</template>
-              · {{ when(o.manual.decision.at) }}
-              <template v-if="o.manual.decision.payment_reference">
-                · ref <span class="font-mono">{{ o.manual.decision.payment_reference }}</span>
-              </template>
-              <p v-if="o.manual.decision.note" class="mt-0.5 italic">
-                “{{ o.manual.decision.note }}”
-              </p>
-            </div>
+                <td class="whitespace-nowrap px-4 py-3 text-right font-bold tabular-nums text-slate-900 dark:text-white">
+                  {{ formatMoney(o.total, o.currency) }}
+                </td>
 
-            <button
-              type="button"
-              class="text-xs font-semibold text-primary-600 hover:underline dark:text-primary-400"
-              :aria-expanded="expanded.has(o.id)"
-              @click="toggle(o.id)"
-            >
-              {{ expanded.has(o.id) ? 'Hide' : 'Show' }} ticket holders ({{ seats(o) }})
-            </button>
-            <ul v-if="expanded.has(o.id)" class="space-y-1 rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-800/50">
-              <li v-for="(a, i) in o.attendees" :key="i" class="flex flex-wrap justify-between gap-x-3">
-                <span class="font-medium text-slate-800 dark:text-slate-100">{{ a.attendee_name }}</span>
-                <span class="text-slate-500 dark:text-slate-400">
-                  {{ a.ticket_type_name }} · {{ a.attendee_email }}<template v-if="a.attendee_phone"> · {{ a.attendee_phone }}</template>
-                </span>
-              </li>
-            </ul>
-          </div>
+                <td class="px-4 py-3">
+                  <div class="flex flex-wrap items-center justify-end gap-2">
+                    <AppButton
+                      color="neutral"
+                      size="sm"
+                      :aria-expanded="expanded.has(o.id)"
+                      @click="toggle(o.id)"
+                    >
+                      {{ expanded.has(o.id) ? 'Hide details' : 'Details' }}
+                    </AppButton>
+                    <template v-if="o.status === 'requested'">
+                      <AppButton
+                        color="neutral"
+                        size="sm"
+                        :disabled="!canManage"
+                        @click="openDecline(o)"
+                      >
+                        Decline
+                      </AppButton>
+                      <AppButton
+                        color="success"
+                        size="sm"
+                        icon="i-lucide-check"
+                        :disabled="!canManage"
+                        @click="openConfirm(o)"
+                      >
+                        Confirm
+                      </AppButton>
+                    </template>
+                  </div>
+                  <p v-if="o.status === 'requested' && !canManage" class="mt-1 text-right text-[11px] text-slate-400">
+                    Your role can view requests but not confirm them.
+                  </p>
+                </td>
+              </tr>
 
-          <div class="flex shrink-0 flex-col gap-3 lg:items-end">
-            <div class="lg:text-right">
-              <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                Amount due
-              </p>
-              <p class="text-xl font-black tabular-nums text-slate-900 dark:text-white">
-                {{ formatMoney(o.total, o.currency) }}
-              </p>
-            </div>
-            <div v-if="o.status === 'requested'" class="flex gap-2">
-              <AppButton
-                color="neutral"
-                size="sm"
-                :disabled="!canManage"
-                @click="openDecline(o)"
-              >
-                Decline
-              </AppButton>
-              <AppButton
-                color="success"
-                size="sm"
-                icon="i-lucide-check"
-                :disabled="!canManage"
-                @click="openConfirm(o)"
-              >
-                Confirm payment
-              </AppButton>
-            </div>
-            <p v-if="o.status === 'requested' && !canManage" class="max-w-[14rem] text-[11px] text-slate-400 lg:text-right">
-              Your role can view requests but not confirm them.
-            </p>
-          </div>
-        </div>
-      </li>
-    </ul>
+              <tr v-if="expanded.has(o.id)" class="bg-slate-50/60 dark:bg-slate-800/30">
+                <td colspan="6" class="px-4 py-4">
+                  <div class="grid gap-4 lg:grid-cols-2">
+                    <div class="space-y-2 text-sm">
+                      <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                        Payment
+                      </p>
+                      <div
+                        v-if="o.status === 'requested'"
+                        :class="[
+                          'rounded-xl border px-3 py-2.5',
+                          o.manual?.payment_report
+                            ? 'border-sky-200 bg-sky-50 text-sky-900 dark:border-sky-900/50 dark:bg-sky-950/30 dark:text-sky-100'
+                            : 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-100'
+                        ]"
+                      >
+                        <template v-if="o.manual?.payment_report">
+                          <p class="font-semibold">
+                            Attendee says they paid · {{ when(o.manual.payment_report.reported_at) }}
+                          </p>
+                          <p class="mt-0.5">
+                            Reference <span class="font-mono font-semibold">{{ o.manual.payment_report.reference }}</span>
+                            <template v-if="o.manual.payment_report.method"> via {{ o.manual.payment_report.method }}</template>
+                          </p>
+                          <p v-if="o.manual.payment_report.note" class="mt-0.5 opacity-80">
+                            “{{ o.manual.payment_report.note }}”
+                          </p>
+                        </template>
+                        <template v-else>
+                          <p class="font-semibold">
+                            No payment reported yet
+                          </p>
+                          <p class="mt-0.5 opacity-80">
+                            Seats are held until {{ when(o.expires_at) }}. Check your account for a payment quoting {{ o.reference }}.
+                          </p>
+                        </template>
+                      </div>
+                      <div v-else-if="o.manual?.decision" class="text-slate-600 dark:text-slate-400">
+                        {{ o.manual.decision.outcome === 'confirmed' ? 'Confirmed' : 'Declined' }}
+                        <template v-if="o.manual.decision.by_name"> by {{ o.manual.decision.by_name }}</template>
+                        · {{ when(o.manual.decision.at) }}
+                        <template v-if="o.manual.decision.payment_reference">
+                          · ref <span class="font-mono">{{ o.manual.decision.payment_reference }}</span>
+                        </template>
+                        <p v-if="o.manual.decision.note" class="mt-0.5 italic">
+                          “{{ o.manual.decision.note }}”
+                        </p>
+                      </div>
+                      <p v-else class="text-slate-500 dark:text-slate-400">
+                        No payment details recorded.
+                      </p>
+                    </div>
+
+                    <div class="space-y-2 text-sm">
+                      <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                        Ticket holders ({{ seats(o) }})
+                      </p>
+                      <ul class="space-y-1 rounded-xl bg-white p-3 dark:bg-slate-900/60">
+                        <li v-for="(a, i) in o.attendees" :key="i" class="flex flex-wrap justify-between gap-x-3">
+                          <span class="font-medium text-slate-800 dark:text-slate-100">{{ a.attendee_name }}</span>
+                          <span class="text-slate-500 dark:text-slate-400">
+                            {{ a.ticket_type_name }} · {{ a.attendee_email }}<template v-if="a.attendee_phone"> · {{ a.attendee_phone }}</template>
+                          </span>
+                        </li>
+                      </ul>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+    </div>
 
     <div v-if="lastPage > 1" class="flex items-center justify-between text-sm text-slate-600 dark:text-slate-400">
       <span>Page {{ page }} of {{ lastPage }} · {{ total }} requests</span>

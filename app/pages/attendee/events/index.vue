@@ -98,20 +98,25 @@ onMounted(() => {
       class="sticky top-0 z-20 -mx-3 px-3 sm:-mx-4 sm:px-4 lg:mx-0 lg:px-0 py-2 bg-slate-50/90 dark:bg-slate-950/90 backdrop-blur-md border-b border-slate-200/70 dark:border-slate-800 lg:border-0 lg:bg-transparent lg:backdrop-blur-none lg:static lg:p-0"
     >
       <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm p-3 sm:p-4 space-y-3">
-        <div class="flex gap-2">
+        <div class="flex items-center gap-2">
           <div class="relative flex-1 min-w-0">
-            <AppLucideIcon name="search" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            <AppLucideIcon name="search" class="absolute left-2.5 top-1/2 -translate-y-1/2 text-sm text-slate-400 pointer-events-none" />
             <input
               v-model="filters.search"
               type="search"
               placeholder="Search events, organizers, cities…"
-              class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border-0 py-2.5 pl-10 pr-3 text-sm placeholder:text-slate-400 focus:ring-2 focus:ring-primary-500/25 outline-none"
+              class="w-full h-9 rounded-xl bg-slate-100 dark:bg-slate-800 border-0 py-1.5 pl-9 pr-2.5 text-xs placeholder:text-slate-400 focus:ring-2 focus:ring-primary-500/25 outline-none"
               aria-label="Search events"
             >
           </div>
+          <AttendeeExploreFiltersPanel
+            v-model:filters="filters"
+            part="selects"
+            class="hidden lg:flex"
+          />
           <button
             type="button"
-            class="lg:hidden shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200"
+            class="lg:hidden shrink-0 h-9 inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200"
             :class="hasRefinements ? 'border-primary-500 bg-primary-500/10 text-primary-700 dark:text-primary-300' : ''"
             aria-label="Open filters"
             @click="filtersOpen = true"
@@ -207,26 +212,7 @@ onMounted(() => {
       </div>
     </div>
 
-    <div class="flex flex-col lg:flex-row gap-5 lg:gap-6">
-      <aside class="hidden lg:block lg:w-72 shrink-0 lg:sticky lg:top-24 lg:self-start">
-        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm p-4">
-          <div class="flex items-center justify-between mb-4">
-            <h2 class="text-sm font-bold text-slate-900 dark:text-white">
-              Filters
-            </h2>
-            <button
-              v-if="hasRefinements"
-              type="button"
-              class="text-xs font-semibold text-primary-600 dark:text-primary-400 hover:underline"
-              @click="clearAllFilters"
-            >
-              Reset
-            </button>
-          </div>
-          <AttendeeExploreFiltersPanel v-model:filters="filters" />
-        </div>
-      </aside>
-
+    <div>
       <main class="flex-1 min-w-0 space-y-4" :aria-busy="eventsStore.loading">
         <div class="flex flex-col sm:flex-row sm:items-center gap-3">
           <p class="text-sm text-slate-600 dark:text-slate-400 flex-1 min-w-0">

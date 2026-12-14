@@ -10,8 +10,8 @@ definePageMeta({
 const notifications = useNotifications()
 const { formatMoney } = useDisplayMoney()
 const store = useOrganizerFinanceStore()
-const { methods, primary, addMethod, setPrimary, removeMethod } = useOrganizerPayoutMethods()
-const methodModalOpen = ref(false)
+const { primary } = useOrganizerPayoutMethods()
+const methodsPanel = ref<{ openAdd: () => void } | null>(null)
 const requesting = ref(false)
 
 const finances = computed(() => store.finances)
@@ -35,8 +35,8 @@ function formatDay(iso: string): string {
 
 async function requestPayout() {
   if (!primary.value) {
-    methodModalOpen.value = true
     notifications.info('Add a payout method first.')
+    methodsPanel.value?.openAdd()
     return
   }
   if (!(summary.value?.available_balance)) {
@@ -173,89 +173,9 @@ async function requestPayout() {
         </div>
       </article>
 
-      <aside class="space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 class="text-sm font-bold text-slate-900 dark:text-white">
-            Destinations
-          </h2>
-          <button
-            type="button"
-            class="text-xs font-semibold text-primary-600 hover:underline"
-            @click="methodModalOpen = true"
-          >
-            Add
-          </button>
-        </div>
-
-        <article
-          v-for="method in methods"
-          :key="method.id"
-          class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
-        >
-          <div class="flex items-start justify-between gap-3">
-            <div class="flex items-start gap-3">
-              <div
-                class="flex h-9 w-9 items-center justify-center rounded-xl"
-                :class="method.type === 'wallet' ? 'bg-emerald-500/10 text-emerald-600' : 'bg-sky-500/10 text-sky-600'"
-              >
-                <AppLucideIcon :name="method.type === 'wallet' ? 'account_balance_wallet' : 'credit_card'" />
-              </div>
-              <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                  {{ method.type === 'wallet' ? 'Mobile wallet' : 'Bank account' }}
-                </p>
-                <p class="text-sm font-semibold text-slate-900 dark:text-white">
-                  {{ method.name }}
-                </p>
-                <p class="text-[11px] text-slate-500">
-                  {{ method.description }}
-                </p>
-              </div>
-            </div>
-            <span
-              v-if="method.isPrimary"
-              class="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
-            >
-              Primary
-            </span>
-          </div>
-          <div class="mt-3 flex gap-2">
-            <AppButton
-              v-if="!method.isPrimary"
-              color="neutral"
-              size="sm"
-              @click="setPrimary(method.id)"
-            >
-              Make primary
-            </AppButton>
-            <AppButton
-              color="danger"
-              size="sm"
-              @click="removeMethod(method.id)"
-            >
-              Remove
-            </AppButton>
-          </div>
-        </article>
-
-        <button
-          v-if="!methods.length"
-          type="button"
-          class="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-sm font-semibold text-slate-600 hover:border-primary-400 hover:bg-primary-50/60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-          @click="methodModalOpen = true"
-        >
-          <AppLucideIcon
-            name="add"
-            class="text-sm"
-          />
-          Add payout method
-        </button>
+      <aside>
+        <OrganizerPayoutMethodsPanel ref="methodsPanel" />
       </aside>
     </section>
-
-    <OrganizerPayoutMethodModal
-      v-model="methodModalOpen"
-      @save="addMethod($event)"
-    />
   </div>
 </template>

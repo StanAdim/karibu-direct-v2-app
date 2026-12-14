@@ -43,8 +43,11 @@ const lastPage = computed(() => {
 watch(
   () => [query.days, query.event_id, query.registration_status, query.participation_type, query.group_by],
   () => {
+    // Resetting the page already reloads the table through the page watcher.
+    const pageWillReload = page.value !== 1
     page.value = 1
-    void refresh()
+    if (pageWillReload) void dash.loadSnapshot()
+    else void refresh()
   }
 )
 
@@ -55,6 +58,32 @@ watch(page, () => {
 onMounted(() => {
   void refresh()
 })
+
+const currencyStore = useCurrencyStore()
+const singleEvent = computed(() => Boolean(props.lockedEventId || query.event_id))
+const hasNoData = computed(() => {
+  const snap = snapshot.value
+  if (!snap) return false
+  const total = (key: string) => snap.kpis.find(k => k.key === key)?.value ?? 0
+  return total('events_total') === 0 && total('registrations') === 0
+})
+const updatedAt = computed(() => {
+  const raw = snapshot.value?.generated_at
+  if (!raw) return ''
+  const date = new Date(raw)
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleString()
+})
+const comparisonNote = computed(() => {
+  const comparison = snapshot.value?.comparison
+  if (!comparison?.previous_from) return ''
+  return `Trend arrows compare with the previous ${query.days ?? 90} days.`
+})
+
+function formatMoney(value: number): string {
+  return currencyStore.formatDisplayAmount(value, snapshot.value?.currency || 'TZS')
+}
+
+const exporting = ref(false)
 
 const overviewKeys = computed(() => {
   const keys = ['events_total', 'events_upcoming', 'events_ongoing', 'events_completed']
@@ -74,12 +103,17 @@ const financeKeys = computed(() => {
 })
 
 async function onExport(format: 'csv' | 'xlsx') {
+  if (exporting.value) return
+  exporting.value = true
   try {
     await downloadExport(format)
     notifications.success({ title: 'Export started', description: `Downloading ${format.toUpperCase()} report.` })
   }
   catch {
     notifications.error({ title: 'Export failed', description: 'Could not download the report.' })
+  }
+  finally {
+    exporting.value = false
   }
 }
 
@@ -248,14 +282,24 @@ const participationOptions = computed(() => [
         />
         <button
           type="button"
-          class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-800 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+          class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-800 shadow-sm disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+          :disabled="loading"
+          @click="refresh()"
+        >
+          {{ loading ? 'Refreshing…' : 'Refresh' }}
+        </button>
+        <button
+          type="button"
+          class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-800 shadow-sm disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+          :disabled="exporting"
           @click="onExport('csv')"
         >
           CSV
         </button>
         <button
           type="button"
-          class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-800 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+          class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-800 shadow-sm disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+          :disabled="exporting"
           @click="onExport('xlsx')"
         >
           Excel
@@ -279,6 +323,14 @@ const participationOptions = computed(() => [
         : 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200'"
     >
       <p>{{ error }}</p>
+      <button
+        v-if="!upgradeHref"
+        type="button"
+        class="inline-flex shrink-0 items-center justify-center rounded-xl bg-rose-800 px-4 py-2 text-sm font-bold text-white dark:bg-rose-200 dark:text-rose-950"
+        @click="refresh()"
+      >
+        Retry
+      </button>
       <NuxtLink
         v-if="upgradeHref"
         :to="upgradeHref"
@@ -288,6 +340,32 @@ const participationOptions = computed(() => [
           : 'bg-rose-800 text-white dark:bg-rose-200 dark:text-rose-950'"
       >
         {{ subscriptionHoldError ? 'View subscription' : 'View plans' }}
+      </NuxtLink>
+    </div>
+
+    <p
+      v-if="snapshot && (updatedAt || comparisonNote)"
+      class="-mt-4 text-xs font-medium text-slate-400 print:hidden"
+    >
+      <span v-if="updatedAt">Updated {{ updatedAt }}. </span>{{ comparisonNote }}
+    </p>
+
+    <div
+      v-if="snapshot && hasNoData"
+      class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-5 py-6 text-sm font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-300"
+    >
+      <p class="font-bold text-slate-900 dark:text-white">
+        No events or registrations in this period yet.
+      </p>
+      <p class="mt-1">
+        Widen the date range, or publish an event and start selling tickets to see live analytics here.
+      </p>
+      <NuxtLink
+        v-if="audience === 'organizer' && !lockedEventId"
+        to="/organizer/events/create"
+        class="mt-3 inline-flex rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white dark:bg-white dark:text-slate-900"
+      >
+        Create an event
       </NuxtLink>
     </div>
 
@@ -303,7 +381,7 @@ const participationOptions = computed(() => [
     </div>
 
     <template v-if="snapshot">
-    <section>
+    <section v-if="!singleEvent">
       <h2 class="mb-3 text-sm font-bold uppercase tracking-wide text-slate-500">
         Overview
       </h2>
@@ -331,13 +409,13 @@ const participationOptions = computed(() => [
       </div>
       <div class="grid gap-4 lg:grid-cols-2">
         <AnalyticsLineChart
-          title="Registration, attendance and revenue"
-          subtitle="Compared with the selected grouping"
+          title="Registrations and check-ins"
+          subtitle="Registrations by sign-up date; check-ins by scan date"
+          shared-scale
           :series="activitySeries"
           :keys="[
             { key: 'registrations', label: 'Registrations', color: '#2563eb' },
-            { key: 'checkins', label: 'Check-ins', color: '#0f766e' },
-            { key: 'revenue', label: 'Revenue', color: '#d97706' }
+            { key: 'checkins', label: 'Check-ins', color: '#0f766e' }
           ]"
         />
         <AnalyticsDonutChart
@@ -347,16 +425,32 @@ const participationOptions = computed(() => [
       </div>
     </section>
 
-    <section class="grid gap-4 lg:grid-cols-2">
-      <AnalyticsDonutChart
-        title="Ticket categories"
-        :slices="breakdown('ticket_categories')"
-      />
-      <AnalyticsBarList
-        title="Ticket mix"
-        subtitle="Non-cancelled registrations by ticket type"
-        :slices="breakdown('ticket_categories')"
-      />
+    <section>
+      <h2 class="mb-3 text-sm font-bold uppercase tracking-wide text-slate-500">
+        Ticket sales
+      </h2>
+      <div class="grid gap-4 lg:grid-cols-3">
+        <AnalyticsDonutChart
+          title="Registrations by ticket"
+          :slices="breakdown('ticket_categories')"
+        />
+        <AnalyticsRankTable
+          class="lg:col-span-2"
+          title="Ticket sell-through"
+          subtitle="Tickets sold against inventory, with paid revenue per ticket type"
+          :currency="snapshot?.currency || 'TZS'"
+          :rows="ranking('ticket_performance')"
+          empty-label="No ticket types yet. Add tickets to an event to track sales."
+          :columns="[
+            { key: 'event', label: 'Event' },
+            { key: 'price', label: 'Price', money: true },
+            { key: 'sold', label: 'Sold' },
+            { key: 'quantity', label: 'Inventory' },
+            { key: 'sell_through', label: 'Sold %', suffix: '%' },
+            { key: 'revenue', label: 'Revenue', money: true }
+          ]"
+        />
+      </div>
     </section>
 
     <section>
@@ -409,7 +503,7 @@ const participationOptions = computed(() => [
             { key: 'type', label: 'Type' },
             { key: 'confirmed', label: 'Seats' },
             { key: 'checkins', label: 'Check-ins' },
-            { key: 'capacity_utilization', label: 'Capacity %' }
+            { key: 'capacity_utilization', label: 'Capacity %', suffix: '%' }
           ]"
         />
       </div>
@@ -435,11 +529,23 @@ const participationOptions = computed(() => [
         class="mb-4"
         title="Revenue vs platform fees"
         subtitle="Successful payments against fees on paid orders, for the selected grouping"
+        shared-scale
+        :format-value="formatMoney"
         :series="activitySeries"
         :keys="[
           { key: 'revenue', label: 'Revenue', color: '#1a6cf2' },
           { key: 'fees', label: 'Fees', color: '#7daef9' }
         ]"
+        empty-label="No settled payments in this window."
+      />
+      <AnalyticsLineChart
+        v-else
+        class="mb-4"
+        title="Revenue over time"
+        subtitle="Successful payment captures by payment date"
+        :format-value="formatMoney"
+        :series="activitySeries"
+        :keys="[{ key: 'revenue', label: 'Revenue', color: '#d97706' }]"
         empty-label="No settled payments in this window."
       />
       <div class="grid gap-4 lg:grid-cols-2">
@@ -450,6 +556,8 @@ const participationOptions = computed(() => [
         <AnalyticsBarList
           title="Revenue by ticket category"
           subtitle="Paid order line totals"
+          money
+          :currency="snapshot?.currency || 'TZS'"
           :slices="breakdown('revenue_by_ticket')"
         />
       </div>
@@ -459,7 +567,10 @@ const participationOptions = computed(() => [
       <h2 class="mb-3 text-sm font-bold uppercase tracking-wide text-slate-500">
         Geography
       </h2>
-      <div class="grid gap-4 lg:grid-cols-3">
+      <div
+        class="grid gap-4"
+        :class="singleEvent ? 'lg:grid-cols-2' : 'lg:grid-cols-3'"
+      >
         <AnalyticsBarList
           title="Attendees by region"
           subtitle="From profile locations only"
@@ -470,6 +581,7 @@ const participationOptions = computed(() => [
           :slices="breakdown('attendees_by_district')"
         />
         <AnalyticsBarList
+          v-if="!singleEvent"
           title="Events by venue"
           subtitle="City and country from event venue records"
           :slices="breakdown('events_by_location')"
@@ -477,24 +589,26 @@ const participationOptions = computed(() => [
       </div>
     </section>
 
-    <section>
+    <section v-if="!singleEvent">
       <h2 class="mb-3 text-sm font-bold uppercase tracking-wide text-slate-500">
         Event performance
       </h2>
       <div class="grid gap-4 lg:grid-cols-2">
         <AnalyticsRankTable
-          title="Top events by registrations"
+          title="Top events by confirmed attendees"
+          subtitle="Lifetime totals for events running in this period"
           :currency="snapshot?.currency || 'TZS'"
           :rows="ranking('top_events')"
           :columns="[
             { key: 'registrations', label: 'Registrations' },
             { key: 'checkins', label: 'Check-ins' },
-            { key: 'attendance_rate', label: 'Attendance %' },
+            { key: 'attendance_rate', label: 'Attendance %', suffix: '%' },
             { key: 'revenue', label: 'Revenue', money: true }
           ]"
         />
         <AnalyticsRankTable
           title="Most engaging events"
+          subtitle="Ranked by session feedback received"
           :rows="ranking('most_engaging_events')"
           :columns="[
             { key: 'feedback_count', label: 'Feedback' },
@@ -518,7 +632,7 @@ const participationOptions = computed(() => [
       ]"
     />
 
-    <section>
+    <section v-if="!singleEvent">
       <div class="mb-3 flex items-center justify-between">
         <h2 class="text-sm font-bold uppercase tracking-wide text-slate-500">
           Detailed event table
@@ -532,13 +646,14 @@ const participationOptions = computed(() => [
         :currency="snapshot?.currency || 'TZS'"
         :rows="table?.rows || []"
         :loading="tableLoading"
+        :paginate="false"
         :columns="[
           { key: 'status', label: 'Status' },
           { key: 'registrations', label: 'Registrations' },
           { key: 'confirmed', label: 'Confirmed' },
           { key: 'checkins', label: 'Check-ins' },
-          { key: 'attendance_rate', label: 'Attendance %' },
-          { key: 'capacity_utilization', label: 'Capacity %' },
+          { key: 'attendance_rate', label: 'Attendance %', suffix: '%' },
+          { key: 'capacity_utilization', label: 'Capacity %', suffix: '%' },
           { key: 'revenue', label: 'Revenue', money: true }
         ]"
       />

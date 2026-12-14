@@ -17,6 +17,8 @@ const eventsStore = useEventsStore()
 const notifications = useNotifications()
 
 const MAX = 2000
+// Payout methods the organiser already saved under Payments / Payouts. Offered as one-tap lines.
+const { methods: savedMethods } = useOrganizerPayoutMethods()
 const draft = ref(props.event.settings?.payment_instructions ?? '')
 const saving = ref(false)
 
@@ -32,6 +34,24 @@ const PLACEHOLDER = [
   'Bank: CRDB, A/C 0150000000000, Karibu Events Ltd',
   'Use your booking reference (KB-XXXXXXXX) as the payment reference.'
 ].join('\n')
+
+function methodLine(m: { name: string, description: string, accountHolder?: string }): string {
+  const base = [m.name, m.description].map(v => (v ?? '').trim()).filter(Boolean).join(': ')
+  const holder = (m.accountHolder ?? '').trim()
+  return holder && base ? `${base} (${holder})` : base
+}
+
+function hasMethod(m: { name: string, description: string, accountHolder?: string }): boolean {
+  return draft.value.includes(methodLine(m))
+}
+
+function addMethodLine(m: { name: string, description: string, accountHolder?: string }) {
+  const line = methodLine(m)
+  if (!line || hasMethod(m)) return
+  const base = draft.value.replace(/\s+$/, '')
+  const next = base ? `${base}\n${line}` : line
+  draft.value = next.slice(0, MAX)
+}
 
 async function save() {
   saving.value = true
@@ -78,6 +98,37 @@ async function save() {
         {{ saved ? 'Published' : 'Not set' }}
       </span>
     </header>
+
+    <div class="mb-3 rounded-xl border border-slate-200 bg-white/70 px-3 py-2.5 dark:border-slate-700 dark:bg-slate-900/40">
+      <p class="text-xs font-semibold text-slate-700 dark:text-slate-300">
+        Your saved payment methods
+      </p>
+      <div v-if="savedMethods.length" class="mt-2 flex flex-wrap gap-2">
+        <button
+          v-for="m in savedMethods"
+          :key="m.id"
+          type="button"
+          :disabled="!canEdit || hasMethod(m)"
+          class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-700 transition hover:border-primary-400 hover:text-primary-700 disabled:cursor-default disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          :title="methodLine(m)"
+          @click="addMethodLine(m)"
+        >
+          <AppLucideIcon :name="hasMethod(m) ? 'i-lucide-check' : 'i-lucide-plus'" class="size-3.5" />
+          {{ m.name }}
+        </button>
+      </div>
+      <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+        <template v-if="savedMethods.length">
+          Tap one to add it below. Only what ends up in the box is shown to attendees.
+        </template>
+        <template v-else>
+          You have none yet.
+        </template>
+        <NuxtLink to="/organizer/payouts" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">
+          Manage payment methods
+        </NuxtLink>
+      </p>
+    </div>
 
     <label for="payment-instructions" class="sr-only">Payment instructions</label>
     <textarea

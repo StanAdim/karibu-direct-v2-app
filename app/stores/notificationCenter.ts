@@ -120,7 +120,18 @@ export const useNotificationCenterStore = defineStore('notificationCenter', () =
   }
 
   async function dismiss(id: string) {
-    await api.post(`/notifications/${id}/dismiss`)
+    try {
+      await api.post(`/notifications/${id}/dismiss`, undefined, { suppressErrorToast: true })
+    }
+    catch (cause) {
+      const status = (cause as { statusCode?: number, status?: number }).statusCode
+        ?? (cause as { status?: number }).status
+      // Already dismissed/removed server-side: just drop it locally.
+      if (status !== 404) {
+        toast.error({ title: 'Error', description: 'Could not dismiss notification' })
+        throw cause
+      }
+    }
     const current = items.value.find(item => item.id === id)
     if (current && !current.read_at) unread.value = Math.max(0, unread.value - 1)
     items.value = items.value.filter(item => item.id !== id)

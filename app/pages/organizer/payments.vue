@@ -12,7 +12,8 @@ definePageMeta({
 const notifications = useNotifications()
 const { formatMoney } = useDisplayMoney()
 const store = useOrganizerFinanceStore()
-const { methods, primary, addMethod } = useOrganizerPayoutMethods()
+const { primary } = useOrganizerPayoutMethods()
+const methodsPanel = ref<{ openAdd: () => void } | null>(null)
 
 const searchQuery = ref('')
 const rangePreset = ref<'30' | '90' | '365'>('30')
@@ -21,7 +22,6 @@ const filterStatus = ref<'all' | OrganizerTxStatus>('all')
 const selectedEvent = ref('all')
 const page = ref(1)
 const perPage = 10
-const methodModalOpen = ref(false)
 
 const rangeModel = computed({
   get: () => rangePreset.value,
@@ -100,6 +100,26 @@ watch(searchQuery, useDebounceFn(() => {
 onMounted(() => {
   void load()
 })
+
+const hasActiveFilters = computed(() =>
+  Boolean(searchQuery.value)
+  || filterType.value !== 'all'
+  || filterStatus.value !== 'all'
+  || selectedEvent.value !== 'all'
+  || rangePreset.value !== '30'
+)
+
+function clearFilters(): void {
+  searchQuery.value = ''
+  filterType.value = 'all'
+  filterStatus.value = 'all'
+  selectedEvent.value = 'all'
+  rangePreset.value = '30'
+}
+
+function scrollToMethods(): void {
+  document.getElementById('payout-methods')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
 
 const lastPage = computed(() => Math.max(1, Math.ceil((finances.value?.total ?? 0) / perPage)))
 const showingFrom = computed(() => {
@@ -183,8 +203,17 @@ function nextSettlementLabel(): string {
         <AppButton
           color="neutral"
           size="sm"
+          icon="refresh"
+          :loading="store.financesLoading"
+          @click="load"
+        >
+          Refresh
+        </AppButton>
+        <AppButton
+          color="neutral"
+          size="sm"
           icon="account_balance"
-          to="/organizer/payouts"
+          @click="scrollToMethods"
         >
           Payout methods
         </AppButton>
@@ -200,9 +229,18 @@ function nextSettlementLabel(): string {
 
     <div
       v-if="store.financesError"
-      class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/35 dark:text-red-100"
+      role="alert"
+      class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/35 dark:text-red-100"
     >
-      {{ store.financesError }}
+      <span>{{ store.financesError }}</span>
+      <AppButton
+        color="neutral"
+        size="sm"
+        :loading="store.financesLoading"
+        @click="load"
+      >
+        Try again
+      </AppButton>
     </div>
 
     <section class="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -244,49 +282,34 @@ function nextSettlementLabel(): string {
             </p>
           </div>
         </div>
+        <div
+          v-if="!primary && (summary?.available_balance ?? 0) > 0"
+          class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-3"
+        >
+          <p class="text-xs text-amber-100">
+            You have funds ready but no payout method. Add one so settlements know where to go.
+          </p>
+          <AppButton
+            size="sm"
+            icon="add"
+            @click="methodsPanel?.openAdd()"
+          >
+            Add method
+          </AppButton>
+        </div>
         <p class="mt-4 text-[11px] text-slate-500">
-          Next settlement windows: {{ nextSettlementLabel() }}. Payouts are prepared from available balance after fees.
+          Next settlement windows: {{ nextSettlementLabel() }}.
+          <template v-if="primary">
+            Payouts are prepared for <span class="font-semibold text-slate-300">{{ primary.name }}</span> after fees.
+          </template>
+          <template v-else>
+            Payouts are prepared from available balance after fees.
+          </template>
         </p>
       </article>
 
-      <aside class="space-y-3">
-        <article
-          v-if="primary"
-          class="rounded-2xl bg-slate-900 p-5 text-slate-50 shadow-md"
-        >
-          <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">
-            {{ primary.type === 'wallet' ? 'Primary wallet' : 'Primary bank' }}
-          </p>
-          <p class="mt-2 text-sm font-semibold">
-            {{ primary.name }}
-          </p>
-          <p class="text-[11px] text-slate-400">
-            {{ primary.description }}
-          </p>
-        </article>
-        <article
-          v-else
-          class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-5 dark:border-slate-700 dark:bg-slate-900"
-        >
-          <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">
-            No payout method yet
-          </p>
-          <p class="mt-1 text-xs text-slate-500">
-            Add a destination on the payouts page. It is stored on this device until a processor is connected.
-          </p>
-        </article>
-        <p class="text-xs text-slate-500">
-          {{ methods.length }} saved method{{ methods.length === 1 ? '' : 's' }}
-        </p>
-        <AppButton
-          color="neutral"
-          size="sm"
-          icon="add"
-          block
-          @click="methodModalOpen = true"
-        >
-          Add method
-        </AppButton>
+      <aside>
+        <OrganizerPayoutMethodsPanel ref="methodsPanel" />
       </aside>
     </section>
 
@@ -341,6 +364,15 @@ function nextSettlementLabel(): string {
             :options="statusOptions"
             :show-selected-chip="false"
           />
+          <AppButton
+            v-if="hasActiveFilters"
+            color="neutral"
+            size="sm"
+            icon="close"
+            @click="clearFilters"
+          >
+            Clear
+          </AppButton>
         </div>
       </div>
 
@@ -384,9 +416,23 @@ function nextSettlementLabel(): string {
               >
                 <EmptyState
                   icon="i-lucide-credit-card"
-                  title="No payments in this window"
-                  description="Ticket checkouts and refunds for your events will show here."
+                  :title="hasActiveFilters ? 'No payments match these filters' : 'No payments in this window'"
+                  :description="hasActiveFilters
+                    ? 'Try a wider date range or clear the filters.'
+                    : 'Ticket checkouts and refunds for your events will show here.'"
                 />
+                <div
+                  v-if="hasActiveFilters"
+                  class="mt-3 flex justify-center"
+                >
+                  <AppButton
+                    color="neutral"
+                    size="sm"
+                    @click="clearFilters"
+                  >
+                    Clear filters
+                  </AppButton>
+                </div>
               </td>
             </tr>
             <tr
@@ -401,6 +447,16 @@ function nextSettlementLabel(): string {
                 </p>
                 <p class="text-[11px] text-slate-400">
                   {{ tx.customer }} · {{ tx.id }}
+                </p>
+                <p
+                  v-if="tx.method"
+                  class="mt-0.5 inline-flex items-center gap-1 text-[11px] text-slate-400"
+                >
+                  <AppLucideIcon
+                    name="credit_card"
+                    class="text-[12px]"
+                  />
+                  {{ tx.method }}
                 </p>
               </td>
               <td class="px-4 py-3 text-slate-600 sm:px-6 dark:text-slate-300">
@@ -460,10 +516,5 @@ function nextSettlementLabel(): string {
         />
       </div>
     </section>
-
-    <OrganizerPayoutMethodModal
-      v-model="methodModalOpen"
-      @save="addMethod($event)"
-    />
   </div>
 </template>

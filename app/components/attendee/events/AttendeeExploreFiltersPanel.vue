@@ -11,9 +11,16 @@ const filters = defineModel<{
   sort_by: EventExploreSortBy
 }>('filters', { required: true })
 
-defineProps<{
+withDefaults(defineProps<{
   showSort?: boolean
-}>()
+  /** `inline` lays the filters out in a horizontal grid (for use in a top bar). */
+  layout?: 'stack' | 'inline'
+  /**
+   * `selects` renders only Categories + City as compact label-less controls (for the search row);
+   * `price` renders only the price range inputs; `all` renders everything.
+   */
+  part?: 'all' | 'selects' | 'price'
+}>(), { part: 'all' })
 
 const { options: locationSelectOptions, loading: regionsLoading } = useLocationRegionOptions()
 
@@ -45,17 +52,67 @@ const sortSelectModel = computed({
   },
 })
 
-const priceMaxDisplay = computed(() => filters.value.price_max ?? PRICE_SLIDER_MAX)
+const priceInputClass = 'w-28 rounded-lg bg-slate-100 dark:bg-slate-800 border-0 h-9 px-3 text-sm placeholder:text-slate-400 focus:ring-2 focus:ring-primary-500/25 outline-none'
+
+function parsePrice(v: string | number | null): number | null {
+  if (v === '' || v == null) return null
+  const n = Number(v)
+  return Number.isFinite(n) ? Math.max(0, Math.round(n)) : null
+}
+
+// Empty min = 0; empty max = "Any" (represented by PRICE_SLIDER_MAX in the filters state).
+const priceMinModel = computed<string | number>({
+  get: () => (filters.value.price_min > 0 ? filters.value.price_min : ''),
+  set: (v) => {
+    filters.value.price_min = parsePrice(v) ?? 0
+  },
+})
+
+const priceMaxModel = computed<string | number>({
+  get: () => {
+    const max = filters.value.price_max
+    return max == null || max >= PRICE_SLIDER_MAX ? '' : max
+  },
+  set: (v) => {
+    filters.value.price_max = parsePrice(v) ?? PRICE_SLIDER_MAX
+  },
+})
 </script>
 
 <template>
-  <div class="space-y-5">
+  <div v-if="part === 'selects'" class="items-center gap-2">
+    <div class="w-56 shrink-0">
+      <EventCategoriesMultiSelect
+        v-model="filters.category_ids"
+        hide-label
+        hide-chips
+        size="sm"
+      />
+    </div>
+    <div class="w-48 shrink-0">
+      <AppSingleSelect
+        v-model="locationSelectModel"
+        label="City"
+        size="sm"
+        hide-label
+        placeholder="All cities"
+        :options="locationSelectOptions"
+        :disabled="regionsLoading"
+        :searchable="locationSelectOptions.length > 8"
+        :show-selected-chip="false"
+      />
+    </div>
+  </div>
+
+  <div v-else :class="layout === 'inline' ? 'grid gap-4 md:grid-cols-2 xl:grid-cols-3 items-start' : 'space-y-5'">
     <EventCategoriesMultiSelect
+      v-if="part === 'all'"
       v-model="filters.category_ids"
       hint="Match any selected category."
     />
 
     <AppSingleSelect
+      v-if="part === 'all'"
       v-model="locationSelectModel"
       label="City"
       size="sm"
@@ -77,36 +134,36 @@ const priceMaxDisplay = computed(() => filters.value.price_max ?? PRICE_SLIDER_M
       :show-selected-chip="false"
     />
 
-    <div class="space-y-3">
+    <div
+      :class="part === 'price' && layout === 'inline'
+        ? 'md:col-span-2 xl:col-span-3 flex flex-wrap items-center gap-x-3 gap-y-2'
+        : 'space-y-2'"
+    >
       <h2 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wide">
         Ticket price (TZS)
       </h2>
-      <div>
-        <p class="text-xs text-slate-500 dark:text-slate-400 mb-1">
-          Min · {{ filters.price_min.toLocaleString() }}
-        </p>
+      <div class="flex items-center gap-2">
         <input
-          v-model.number="filters.price_min"
-          type="range"
+          v-model.lazy="priceMinModel"
+          type="number"
+          inputmode="numeric"
           min="0"
           :max="PRICE_SLIDER_MAX"
-          step="10000"
-          class="w-full accent-primary-500"
+          step="1000"
+          placeholder="Min"
+          :class="priceInputClass"
           aria-label="Minimum ticket price"
         >
-      </div>
-      <div>
-        <p class="text-xs text-slate-500 dark:text-slate-400 mb-1">
-          Max ·
-          {{ priceMaxDisplay >= PRICE_SLIDER_MAX ? 'Any' : priceMaxDisplay.toLocaleString() }}
-        </p>
+        <span class="text-slate-400 text-sm" aria-hidden="true">–</span>
         <input
-          v-model.number="filters.price_max"
-          type="range"
+          v-model.lazy="priceMaxModel"
+          type="number"
+          inputmode="numeric"
           min="0"
           :max="PRICE_SLIDER_MAX"
-          step="10000"
-          class="w-full accent-primary-500"
+          step="1000"
+          placeholder="Any"
+          :class="priceInputClass"
           aria-label="Maximum ticket price"
         >
       </div>

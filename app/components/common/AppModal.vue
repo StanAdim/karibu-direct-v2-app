@@ -79,7 +79,7 @@ const maxWidthClass = computed(() => {
 })
 
 const alignmentClass = computed(() => {
-  return props.align === 'top' ? 'items-start pt-10' : 'items-center'
+  return props.align === 'top' ? 'items-start py-10' : 'items-center py-6'
 })
 
 const route = useRoute()
@@ -107,10 +107,10 @@ onBeforeUnmount(() => {
     >
       <div
         v-if="isOpen"
-        class="fixed inset-0 z-50 flex justify-center px-4 sm:px-4 lg:px-6"
+        class="fixed inset-0 z-50 flex justify-center overflow-y-auto overscroll-contain px-4 sm:px-4 lg:px-6"
       >
         <div
-          class="absolute inset-0 bg-black/40 backdrop-blur-sm"
+          class="fixed inset-0 bg-black/40 backdrop-blur-sm"
           @click="isOpen = false"
         />
 

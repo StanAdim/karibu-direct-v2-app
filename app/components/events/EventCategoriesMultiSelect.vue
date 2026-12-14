@@ -62,20 +62,31 @@ watch(
   { deep: true, immediate: true }
 )
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     label?: string
     hint?: string
     error?: string
     disabled?: boolean
+    /** Keep the label for screen readers only (compact toolbars). */
+    hideLabel?: boolean
+    /** Trigger size; `sm` matches the compact `AppSingleSelect`. */
+    size?: 'sm' | 'md'
+    /** Hide the selected-category chips under the trigger (e.g. when shown elsewhere). */
+    hideChips?: boolean
   }>(),
   {
     label: 'Categories',
     hint: undefined,
     error: undefined,
-    disabled: false
+    disabled: false,
+    hideLabel: false,
+    size: 'md',
+    hideChips: false
   }
 )
+
+const isCompact = computed(() => props.size === 'sm')
 
 const api = useApi()
 const open = ref(false)
@@ -166,7 +177,10 @@ const summary = computed(() => {
 
 <template>
   <div class="flex flex-col gap-1.5">
-    <label class="text-sm font-semibold text-slate-700 dark:text-slate-300 ml-1">
+    <label
+      class="text-sm font-semibold text-slate-700 dark:text-slate-300 ml-1"
+      :class="hideLabel ? 'sr-only' : ''"
+    >
       {{ label }}
     </label>
     <p
@@ -182,9 +196,12 @@ const summary = computed(() => {
     >
       <button
         type="button"
-        class="flex w-full min-h-11 items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-sm text-slate-900 transition-colors hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-slate-600"
+        class="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white text-left text-slate-900 transition-colors hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-slate-600"
         :disabled="disabled || loading"
-        :class="error ? 'border-red-500 dark:border-red-500' : ''"
+        :class="[
+          isCompact ? 'min-h-9 px-2.5 py-1.5 text-xs' : 'min-h-11 px-3 py-2 text-sm',
+          error ? 'border-red-500 dark:border-red-500' : ''
+        ]"
         @click="open = !open"
       >
         <span :class="model.length ? 'text-slate-900 dark:text-slate-100' : 'text-slate-500'">
@@ -192,8 +209,8 @@ const summary = computed(() => {
         </span>
         <AppLucideIcon
           name="i-lucide-chevron-down"
-          class="h-4 w-4 shrink-0 text-slate-400 transition-transform"
-          :class="{ 'rotate-180': open }"
+          class="shrink-0 text-slate-400 transition-transform"
+          :class="[isCompact ? 'h-3.5 w-3.5' : 'h-4 w-4', { 'rotate-180': open }]"
         />
       </button>
 
@@ -224,7 +241,8 @@ const summary = computed(() => {
           <label
             v-for="cat in categories"
             :key="cat.id"
-            class="flex cursor-pointer items-center gap-2 px-3 py-2 text-sm text-slate-800 hover:bg-slate-50 dark:text-slate-100 dark:hover:bg-slate-700/80"
+            class="flex cursor-pointer items-center gap-2 px-3 text-slate-800 hover:bg-slate-50 dark:text-slate-100 dark:hover:bg-slate-700/80"
+            :class="isCompact ? 'py-1.5 text-xs' : 'py-2 text-sm'"
           >
             <input
               type="checkbox"
@@ -238,7 +256,7 @@ const summary = computed(() => {
     </div>
 
     <div
-      v-if="model.length > 0"
+      v-if="model.length > 0 && !hideChips"
       class="flex flex-wrap gap-1.5 ml-0.5"
     >
       <span

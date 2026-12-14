@@ -3,6 +3,7 @@ import type { User } from '~/types'
 import { getFullName } from '~/types'
 import type { OrganizerNavItem } from '~/types/organizer'
 import HubSidebarNavItem from '~/components/common/HubSidebarNavItem.vue'
+import HubSidebarNavGroup from '~/components/common/HubSidebarNavGroup.vue'
 
 const props = defineProps<{
   appName: string
@@ -30,6 +31,35 @@ const workspaceItems = computed(() =>
 const accountItems = computed(() =>
   props.items.filter(item => accountIds.has(item.id))
 )
+
+function isGroupActive(item: OrganizerNavItem): boolean {
+  return Boolean(item.children?.some(child => props.isActiveRoute(props.activePathForItem(child))))
+}
+
+// Groups the user has expanded; the group holding the current page is always opened on navigation.
+const openGroups = ref<Set<string>>(new Set())
+
+const activeGroupId = computed(() =>
+  workspaceItems.value.find(item => item.children && isGroupActive(item))?.id ?? null
+)
+
+watch(activeGroupId, (id) => {
+  if (id) openGroups.value = new Set(openGroups.value).add(id)
+}, { immediate: true })
+
+function toggleGroup(id: string): void {
+  const next = new Set(openGroups.value)
+  if (next.has(id)) next.delete(id)
+  else next.add(id)
+  openGroups.value = next
+}
+
+function subItemClass(active: boolean, locked: boolean): string {
+  if (locked && active) return 'bg-amber-50 font-semibold text-amber-900 dark:bg-amber-950/40 dark:text-amber-100'
+  if (locked) return 'font-medium text-amber-800/80 hover:bg-amber-50 dark:text-amber-200/80 dark:hover:bg-amber-950/30'
+  if (active) return 'bg-white font-semibold text-primary-600 shadow-sm ring-1 ring-primary-500/15 dark:bg-slate-800 dark:text-primary-400 dark:ring-slate-700'
+  return 'font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/80 dark:hover:text-white'
+}
 
 const footerActionClass = [
   'flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium',
@@ -93,18 +123,57 @@ const footerActionClass = [
         Workspace
       </p>
 
-      <HubSidebarNavItem
+      <template
         v-for="item in workspaceItems"
         :key="item.id"
-        :to="activePathForItem(item)"
-        :icon="item.icon"
-        :label="item.label"
-        :active="isActiveRoute(activePathForItem(item))"
-        :accent="Boolean(item.accent)"
-        :locked="Boolean(item.restricted)"
-        :collapsed="!railExpanded"
-        @click="emit('close-mobile')"
-      />
+      >
+        <HubSidebarNavGroup
+          v-if="item.children?.length"
+          :to="item.to"
+          :icon="item.icon"
+          :label="item.label"
+          :active="isGroupActive(item)"
+          :accent="Boolean(item.accent)"
+          :locked="Boolean(item.restricted)"
+          :collapsed="!railExpanded"
+          :open="openGroups.has(item.id)"
+          @toggle="toggleGroup(item.id)"
+          @click="emit('close-mobile')"
+        >
+          <NuxtLink
+            v-for="child in item.children"
+            :key="child.id"
+            :to="activePathForItem(child)"
+            :class="[
+              'flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-[13px] transition-colors duration-200',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40',
+              subItemClass(isActiveRoute(activePathForItem(child)), Boolean(child.restricted))
+            ]"
+            @click="emit('close-mobile')"
+          >
+            <span class="min-w-0 flex-1 truncate">
+              {{ child.label }}
+            </span>
+            <AppLucideIcon
+              v-if="child.restricted"
+              name="i-lucide-lock"
+              :size="12"
+              class="shrink-0 text-amber-600 dark:text-amber-300"
+            />
+          </NuxtLink>
+        </HubSidebarNavGroup>
+        <HubSidebarNavItem
+          v-else
+          :to="activePathForItem(item)"
+          :icon="item.icon"
+          :label="item.label"
+          :active="isActiveRoute(activePathForItem(item))"
+          :accent="Boolean(item.accent)"
+          :locked="Boolean(item.restricted)"
+          :collapsed="!railExpanded"
+          @click="emit('close-mobile')"
+        />
+      </template>
 
       <p
         v-if="railExpanded"

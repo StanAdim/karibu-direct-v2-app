@@ -27,12 +27,11 @@ const emit = defineEmits<{
 }>()
 
 const notifications = useNotifications()
-const { order, loading, error, fetchOrder, initiatePayment, completeStubPayment, reportPayment, cancelRequest } = useCheckout()
+const { order, loading, error, fetchOrder, initiatePayment, completeStubPayment, cancelRequest } = useCheckout()
 const registrationStore = useRegistrationStore()
 const eventsStore = useEventsStore()
 
 const paying = ref(false)
-const reporting = ref(false)
 const withdrawing = ref(false)
 const verifyingTickets = ref(false)
 const pollTimer = ref<ReturnType<typeof setInterval> | null>(null)
@@ -154,21 +153,6 @@ async function onPay() {
   }
 }
 
-async function onReport(payload: { reference: string, method?: string, note?: string }) {
-  reporting.value = true
-  try {
-    await reportPayment(props.orderId, payload)
-    notifications.success('The organiser has been told you paid.')
-  }
-  catch (e: unknown) {
-    notifications.error(normalizeFetchError(e).message || 'Could not send your payment details')
-    await fetchOrder(props.orderId)
-  }
-  finally {
-    reporting.value = false
-  }
-}
-
 async function onWithdraw() {
   withdrawing.value = true
   try {
@@ -283,9 +267,7 @@ const statusLabel = computed(() => {
       :confirmed-tickets="confirmedTickets"
       :verifying-tickets="verifyingTickets"
       :embedded="embedded"
-      :reporting="reporting"
       :withdrawing="withdrawing"
-      @report="onReport"
       @withdraw="onWithdraw"
       @close="emit('close')"
     />

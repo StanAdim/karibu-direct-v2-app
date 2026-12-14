@@ -1,16 +1,29 @@
 <script setup lang="ts">
 import type { AnalyticsSlice } from '~/types'
+import { DEFAULT_CURRENCY } from '~/types/currency'
 
 const props = withDefaults(defineProps<{
   title: string
   subtitle?: string
   slices: AnalyticsSlice[]
   emptyLabel?: string
+  /** Render values as money in `currency`. */
+  money?: boolean
+  currency?: string
 }>(), {
-  emptyLabel: 'No location or category data in this window.'
+  emptyLabel: 'No location or category data in this window.',
+  money: false,
+  currency: DEFAULT_CURRENCY
 })
 
+const currencyStore = useCurrencyStore()
+
 const max = computed(() => Math.max(...props.slices.map(s => s.value), 1))
+
+function formatValue(value: number): string {
+  if (props.money) return currencyStore.formatDisplayAmount(value, props.currency)
+  return value.toLocaleString()
+}
 </script>
 
 <template>
@@ -40,7 +53,13 @@ const max = computed(() => Math.max(...props.slices.map(s => s.value), 1))
       >
         <div class="mb-1 flex items-center justify-between gap-3 text-sm">
           <span class="truncate font-medium text-slate-700 dark:text-slate-300">{{ slice.label }}</span>
-          <span class="font-bold tabular-nums text-slate-900 dark:text-white">{{ slice.value.toLocaleString() }}</span>
+          <span class="shrink-0 font-bold tabular-nums text-slate-900 dark:text-white">
+            {{ formatValue(slice.value) }}
+            <span
+              v-if="slice.percent"
+              class="ml-1 text-xs font-semibold text-slate-400"
+            >{{ slice.percent }}%</span>
+          </span>
         </div>
         <div class="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
           <div

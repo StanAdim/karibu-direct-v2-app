@@ -52,38 +52,64 @@ const billingAlert = computed(() => {
 
 const { can, organization } = useOrgAccess()
 
+function lockIfOperational(item: OrganizerNavItem): OrganizerNavItem {
+  return subscriptionHold.value && isOperationalNavId(item.id)
+    ? { ...item, restricted: true }
+    : item
+}
+
+/** Builds a collapsible group; a lone child is shown directly, an empty group is dropped. */
+function navGroup(
+  id: string,
+  label: string,
+  icon: string,
+  children: OrganizerNavItem[]
+): OrganizerNavItem[] {
+  const visible = children.map(lockIfOperational)
+  if (!visible.length) return []
+  if (visible.length === 1) return visible
+  return [{
+    id,
+    label,
+    icon,
+    to: visible[0]!.to,
+    accent: visible.some(child => child.accent),
+    restricted: visible.every(child => child.restricted),
+    children: visible
+  }]
+}
+
 const navigationItems = computed<OrganizerNavItem[]>(() => {
-  const items: OrganizerNavItem[] = [
-    { id: 'overview', label: 'Overview', icon: 'i-lucide-layout-dashboard', to: '/organizer/dashboard' }
-  ]
-  if (can('org.profile.view')) {
-    items.push({ id: 'account', label: 'My account', icon: 'i-lucide-user', to: '/organizer/organization' })
-  }
+  const events: OrganizerNavItem[] = []
   if (can('org.event.view')) {
-    items.push({ id: 'events', label: 'Events', icon: 'i-lucide-calendar', to: '/organizer/events' })
-  }
-  if (can('org.finance.view')) {
-    items.push({ id: 'tickets', label: 'Tickets', icon: 'i-lucide-ticket', to: '/organizer/ticket-sales' })
+    events.push({ id: 'events', label: 'All events', icon: 'i-lucide-calendar', to: '/organizer/events' })
   }
   if (can('org.registration.view')) {
-    items.push({ id: 'booking-requests', label: 'Booking requests', icon: 'i-lucide-inbox', to: '/organizer/booking-requests' })
-    items.push({ id: 'attendees', label: 'Attendees', icon: 'i-lucide-users', to: '/organizer/participants' })
+    events.push({ id: 'booking-requests', label: 'Booking requests', icon: 'i-lucide-inbox', to: '/organizer/booking-requests' })
+    events.push({ id: 'attendees', label: 'Attendees', icon: 'i-lucide-users', to: '/organizer/participants' })
   }
-  if (can('org.analytics.view')) {
-    items.push({ id: 'analytics', label: 'Analytics', icon: 'i-lucide-chart-line', to: '/organizer/analytics' })
-  }
-  if (can('org.communications.manage')) {
-    items.push({ id: 'communications', label: 'Communications', icon: 'i-lucide-megaphone', to: '/organizer/communications' })
-  }
+
+  const sales: OrganizerNavItem[] = []
   if (can('org.finance.view')) {
-    items.push({ id: 'payouts', label: 'Payouts', icon: 'i-lucide-wallet', to: '/organizer/payouts' })
-    items.push({ id: 'payments', label: 'Payments', icon: 'i-lucide-credit-card', to: '/organizer/payments' })
+    sales.push({ id: 'tickets', label: 'Tickets', icon: 'i-lucide-ticket', to: '/organizer/ticket-sales' })
+    sales.push({ id: 'payments', label: 'Payments', icon: 'i-lucide-credit-card', to: '/organizer/payments' })
+    sales.push({ id: 'payouts', label: 'Payouts', icon: 'i-lucide-wallet', to: '/organizer/payouts' })
+  }
+
+  const insights: OrganizerNavItem[] = []
+  if (can('org.analytics.view')) {
+    insights.push({ id: 'analytics', label: 'Analytics', icon: 'i-lucide-chart-line', to: '/organizer/analytics' })
   }
   if (can('org.export.view')) {
-    items.push({ id: 'exports', label: 'Exports', icon: 'i-lucide-file-down', to: '/organizer/exports' })
+    insights.push({ id: 'exports', label: 'Exports', icon: 'i-lucide-file-down', to: '/organizer/exports' })
+  }
+
+  const organization: OrganizerNavItem[] = []
+  if (can('org.team.manage')) {
+    organization.push({ id: 'team', label: 'Team', icon: 'i-lucide-users-round', to: '/organizer/team' })
   }
   if (can('org.billing.view')) {
-    items.push({
+    organization.push({
       id: 'billing',
       label: 'Billing',
       icon: 'i-lucide-badge-dollar-sign',
@@ -91,16 +117,28 @@ const navigationItems = computed<OrganizerNavItem[]>(() => {
       accent: subscriptionHold.value
     })
   }
-  if (can('org.team.manage')) {
-    items.push({ id: 'team', label: 'Team', icon: 'i-lucide-users-round', to: '/organizer/team' })
+  organization.push({ id: 'governance', label: 'Responsibilities', icon: 'i-lucide-scale', to: '/organizer/governance' })
+
+  const items: OrganizerNavItem[] = [
+    lockIfOperational({ id: 'overview', label: 'Overview', icon: 'i-lucide-layout-dashboard', to: '/organizer/dashboard' }),
+    ...navGroup('group-events', 'Events', 'i-lucide-calendar-days', events),
+    ...navGroup('group-sales', 'Sales', 'i-lucide-ticket', sales),
+    ...navGroup('group-insights', 'Insights', 'i-lucide-pie-chart', insights)
+  ]
+  if (can('org.communications.manage')) {
+    items.push(lockIfOperational({ id: 'communications', label: 'Communications', icon: 'i-lucide-megaphone', to: '/organizer/communications' }))
   }
-  items.push({ id: 'governance', label: 'Responsibilities', icon: 'i-lucide-scale', to: '/organizer/governance' })
-  return items.map(item => (
-    subscriptionHold.value && isOperationalNavId(item.id)
-      ? { ...item, restricted: true }
-      : item
-  ))
+  items.push(...navGroup('group-organization', 'Organization', 'i-lucide-building', organization))
+  if (can('org.profile.view')) {
+    items.push({ id: 'account', label: 'My account', icon: 'i-lucide-user', to: '/organizer/organization' })
+  }
+  return items
 })
+
+/** Flat list (groups expanded) for title lookup. */
+const flatNavigationItems = computed(() =>
+  navigationItems.value.flatMap(item => item.children ?? [item])
+)
 
 const userMenuItems = computed(() => [
   [{
@@ -169,8 +207,9 @@ const pageTitle = computed(() => {
   if (route.path.startsWith('/organizer/analytics')) return 'Analytics'
   if (route.path.startsWith('/organizer/billing')) return 'Billing'
   if (route.path.startsWith('/organizer/payouts')) return 'Payouts'
+  if (route.path.startsWith('/organizer/events')) return 'Events'
   if (route.path.startsWith('/organizer/dashboard') || route.path === '/organizer') return 'Overview'
-  const currentItem = navigationItems.value.find(item => isActiveRoute(activePathForItem(item)))
+  const currentItem = flatNavigationItems.value.find(item => isActiveRoute(activePathForItem(item)))
   return currentItem?.label || 'Overview'
 })
 </script>

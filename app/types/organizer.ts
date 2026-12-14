@@ -7,6 +7,8 @@ export interface OrganizerNavItem {
   restricted?: boolean
   /** Draw attention to an available action, such as billing during a hold. */
   accent?: boolean
+  /** Sub-items. When present, `to` is the first child's path and the item renders as a collapsible group. */
+  children?: OrganizerNavItem[]
 }
 
 /** Organizer application workflow types (aligned with API `OrganizationProfile` + admin review). */
