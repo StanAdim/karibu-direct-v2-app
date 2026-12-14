@@ -148,17 +148,12 @@ function cancel() {
           placeholder="https://example.com/photo.jpg"
         />
 
-        <UFormField
+        <AppTextarea
+          v-model="form.bio"
           label="Bio"
-          orientation="vertical"
-          size="md"
-        >
-          <UTextarea
-            v-model="form.bio"
-            placeholder="Short speaker biography"
-            :rows="4"
-          />
-        </UFormField>
+          placeholder="Short speaker biography"
+          :rows="4"
+        />
 
         <div class="flex justify-end gap-3 border-t border-gray-200 pt-6 dark:border-gray-700">
           <AppButton

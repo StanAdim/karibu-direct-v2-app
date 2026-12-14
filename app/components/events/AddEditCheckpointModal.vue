@@ -138,17 +138,12 @@ function cancel() {
           placeholder="e.g., Building A, Ground Floor"
         />
 
-        <UFormField
+        <AppTextarea
+          v-model="form.description"
           label="Description"
-          orientation="vertical"
-          size="md"
-        >
-          <UTextarea
-            v-model="form.description"
-            placeholder="Optional description"
-            :rows="3"
-          />
-        </UFormField>
+          placeholder="Optional description"
+          :rows="3"
+        />
 
         <div class="flex justify-end gap-3 border-t border-gray-200 pt-6 dark:border-gray-700">
           <AppButton

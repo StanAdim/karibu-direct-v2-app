@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import ToastContainer from '~/components/common/ToastContainer.vue'
 
 interface NavLink {
   label: string
@@ -45,6 +44,5 @@ const props = withDefaults(defineProps<Props>(), {
 
     <PublicFooter v-if="showFooter" class="relative z-[1]" />
 
-    <ToastContainer />
   </div>
 </template>

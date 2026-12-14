@@ -6,20 +6,28 @@ const { toasts, remove } = useAppToast()
 </script>
 
 <template>
-  <div class="pointer-events-none fixed top-5 right-5 z-[9999] flex flex-col items-end gap-3">
-    <TransitionGroup
-      name="toast-slide"
-      tag="div"
-      class="flex flex-col items-end gap-3"
-    >
-      <ToastItem
-        v-for="toast in toasts"
-        :key="toast.id"
-        :toast="toast"
-        @close="remove"
-      />
-    </TransitionGroup>
-  </div>
+  <!--
+    Teleported to <body> and rendered above every dialog/modal (AppModal and
+    inline dialogs use z-50) so toasts stay visible when a dialog action fails.
+  -->
+  <ClientOnly>
+    <Teleport to="body">
+      <div class="pointer-events-none fixed top-5 right-5 z-[10000] flex flex-col items-end gap-3">
+        <TransitionGroup
+          name="toast-slide"
+          tag="div"
+          class="flex flex-col items-end gap-3"
+        >
+          <ToastItem
+            v-for="toast in toasts"
+            :key="toast.id"
+            :toast="toast"
+            @close="remove"
+          />
+        </TransitionGroup>
+      </div>
+    </Teleport>
+  </ClientOnly>
 </template>
 
 <style scoped>

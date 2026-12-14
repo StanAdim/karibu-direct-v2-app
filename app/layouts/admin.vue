@@ -2,7 +2,6 @@
 import { useDark } from '@vueuse/core'
 import { getFullName } from '~/types'
 import UserAccountMenu from '~/components/common/UserAccountMenu.vue'
-import ToastContainer from '~/components/common/ToastContainer.vue'
 import AdminSidebar from '~/components/admin/AdminSidebar.vue'
 
 const { user, logout } = useAuth()
@@ -265,6 +264,5 @@ function toggleColorMode() {
       </main>
     </div>
 
-    <ToastContainer />
   </div>
 </template>

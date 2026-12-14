@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import ToastContainer from '~/components/common/ToastContainer.vue'
 
 const config = useRuntimeConfig()
 
@@ -172,7 +171,6 @@ onUnmounted(() => {
         </p>
       </div>
     </div>
-    <ToastContainer />
   </div>
 </template>
 

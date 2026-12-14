@@ -10,6 +10,10 @@ const props = defineProps<{
   modelValue: boolean
   data?: TicketType | null
   loading?: boolean
+  /** Event creation timestamp; default for "Sales start" on new ticket types. */
+  eventCreatedAt?: string | null
+  /** Event start date/time; "Sales end" defaults to one day before this. */
+  eventStartDate?: string | null
 }>()
 
 const emit = defineEmits<{
@@ -89,6 +93,25 @@ function setFormFromData(data?: TicketType | null) {
   form.sales_start = isoToLocalInput(data?.sales_start ?? null)
   form.sales_end = isoToLocalInput(data?.sales_end ?? null)
   form.status = (data?.status as TicketTypeStatus) ?? 'available'
+
+  if (!data?.id) applyDefaultSalesWindow()
+}
+
+/** New ticket types: sales start the day the event was created, end a day before the event starts. */
+function applyDefaultSalesWindow() {
+  const created = props.eventCreatedAt ? new Date(props.eventCreatedAt) : null
+  const eventStart = props.eventStartDate ? new Date(props.eventStartDate) : null
+  const hasCreated = created && !Number.isNaN(created.getTime())
+  const hasStart = eventStart && !Number.isNaN(eventStart.getTime())
+
+  if (hasCreated) form.sales_start = isoToLocalInput(created.toISOString())
+
+  if (hasStart) {
+    const dayBefore = new Date(eventStart.getTime() - 24 * 60 * 60 * 1000)
+    // If the event starts within a day of creation, don't end sales before they start.
+    const end = hasCreated && dayBefore.getTime() < created.getTime() ? eventStart : dayBefore
+    form.sales_end = isoToLocalInput(end.toISOString())
+  }
 }
 
 watch(

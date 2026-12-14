@@ -76,7 +76,7 @@ const venueGeo = computed({
 
 function resetForm() {
   form.title = ''
-  form.description = 'Event in details description'
+  form.description = ''
   form.short_description = ''
   form.start_date = ''
   form.end_date = ''
@@ -235,10 +235,10 @@ function handleCancel() {
               Description
               <span class="text-red-500">*</span>
             </label>
-            <Textarea
+            <textarea
               v-model="form.description"
               placeholder="Detailed event description"
-              :rows="6"
+              rows="6"
               class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100
           focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all outline-none p-3"
             />

@@ -100,10 +100,10 @@ function handleSubmit() {
         <label class="text-sm font-semibold text-slate-700 dark:text-slate-300 ml-1">
           Description
         </label>
-        <Textarea
+        <textarea
           v-model="form.description"
           placeholder="Opening keynote on AI trends"
-          :rows="5"
+          rows="5"
           class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100
             focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all outline-none p-3"
         />

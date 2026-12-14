@@ -2,7 +2,6 @@
 import { getFullName } from '~/types'
 import type { OrganizerNavItem } from '~/types/organizer'
 import UserAccountMenu from '~/components/common/UserAccountMenu.vue'
-import ToastContainer from '~/components/common/ToastContainer.vue'
 import OrganizerSidebar from '~/components/organizer/OrganizerSidebar.vue'
 import OrganizerHeader from '~/components/organizer/OrganizerHeader.vue'
 
@@ -307,7 +306,6 @@ const pageTitle = computed(() => {
       </footer>
     </main>
 
-    <ToastContainer />
 
     <LegalDocumentDialog
       :model-value="legalDialogKind !== null"

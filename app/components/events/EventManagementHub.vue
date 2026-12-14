@@ -1187,6 +1187,8 @@ onUnmounted(() => {
       v-model="showTicketTypeModal"
       :data="editingTicketType"
       :loading="ticketTypesStore.loadingWrite"
+      :event-created-at="event?.created_at"
+      :event-start-date="event?.start_date"
       @saved="onTicketTypeSaved"
       @update:model-value="onTicketTypeModalUpdate"
     />
