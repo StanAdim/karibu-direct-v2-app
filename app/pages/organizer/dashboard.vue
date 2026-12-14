@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { getEventListingImageUrl } from '~/utils/eventImage'
+import EventCreateModal from '~/components/events/EventCreateModal.vue'
+import type { EventCreateInput } from '~/types'
 
 definePageMeta({
   layout: 'organizer',
@@ -7,6 +9,28 @@ definePageMeta({
 })
 
 const { user } = useAuth()
+const eventsStore = useEventsStore()
+const notifications = useNotifications()
+const router = useRouter()
+
+const showCreateModal = ref(false)
+const savingCreate = ref(false)
+
+async function handleCreateEventSubmit(payload: EventCreateInput) {
+  try {
+    savingCreate.value = true
+    const event = await eventsStore.createEvent(payload)
+    notifications.success('Event created successfully')
+    showCreateModal.value = false
+    await router.push(`/organizer/events/${event.id}`)
+  }
+  catch {
+    notifications.error('Failed to create event')
+  }
+  finally {
+    savingCreate.value = false
+  }
+}
 const { formatMoney } = useDisplayMoney()
 const workspace = useOrganizerWorkspaceStore()
 const config = useRuntimeConfig()
@@ -89,8 +113,9 @@ const eventBuckets = computed(() => ({
           Refresh
         </AppButton>
         <AppButton
-          to="/organizer/events/create"
+          type="button"
           icon="i-lucide-plus"
+          @click="showCreateModal = true"
         >
           Create event
         </AppButton>
@@ -364,5 +389,11 @@ const eventBuckets = computed(() => ({
         </div>
       </div>
     </section>
+
+    <EventCreateModal
+      v-model="showCreateModal"
+      :loading="savingCreate"
+      @created="handleCreateEventSubmit"
+    />
   </div>
 </template>

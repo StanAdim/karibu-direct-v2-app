@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { EventCreateInput } from '~/types'
+import EventCreateModal from '~/components/events/EventCreateModal.vue'
 
 definePageMeta({
   layout: 'organizer',
@@ -12,14 +13,18 @@ const notifications = useNotifications()
 const router = useRouter()
 
 const loading = ref(false)
+const open = ref(true)
+let created = false
 
-async function handleSubmit(data: EventCreateInput) {
+async function handleCreated(data: EventCreateInput) {
   loading.value = true
 
   try {
     const event = await eventsStore.createEvent(data)
+    created = true
     notifications.success('Event created successfully')
-    router.push(`/organizer/events/${event.id}`)
+    open.value = false
+    await router.push(`/organizer/events/${event.id}`)
   }
   catch {
     notifications.error('Failed to create event')
@@ -29,24 +34,19 @@ async function handleSubmit(data: EventCreateInput) {
   }
 }
 
-function handleCancel() {
-  router.push('/organizer/events')
-}
+watch(open, (isOpen) => {
+  if (!isOpen && !created) {
+    router.push('/organizer/events')
+  }
+})
 </script>
 
 <template>
   <div>
-    <PageHeader
-      title="Create Event"
-      description="Fill in the details to create a new event"
+    <EventCreateModal
+      v-model="open"
+      :loading="loading"
+      @created="handleCreated"
     />
-
-    <UCard>
-      <EventForm
-        :loading="loading"
-        @submit="handleSubmit"
-        @cancel="handleCancel"
-      />
-    </UCard>
   </div>
 </template>
